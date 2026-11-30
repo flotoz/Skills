@@ -1,0 +1,76 @@
+description: "Behavioural evals for illustrate-it (illustrate-it plugin)"
+
+prompts:
+  - "/illustrate-it {{request}}"
+
+providers:
+  - id: file://../../../scripts/promptfoo-claude-provider.mjs
+    label: illustrate-it
+    config:
+      id: illustrate-it
+      skillDir: plugins/illustrate-it/skills/illustrate-it
+      maxTurns: 15
+
+tests:
+  - description: "Case 1: Mechanism of a real codebase (job-queue)"
+    vars:
+      request: "how does the job worker run?"
+      fixtureDir: plugins/illustrate-it/evals/fixtures/job-queue
+    assert:
+      - type: contains
+        value: "```mermaid"
+      - type: icontains
+        value: "flowchart"
+      - type: contains
+        value: "accTitle"
+      - type: contains
+        value: "accDescr"
+      - type: icontains
+        value: "worker.js"
+
+  - description: "Case 2: Chart from pasted numbers (MAU)"
+    vars:
+      request: "Fais-moi un graphique de nos utilisateurs actifs mensuels : janvier 1200, février 1350, mars 1500, avril 1480, mai 1700, juin 2100."
+    assert:
+      - type: contains
+        value: "xychart-beta"
+      - type: contains
+        value: "accTitle"
+      - type: contains
+        value: "1200"
+      - type: contains
+        value: "2100"
+      - type: regex
+        value: "\\|.*\\|"
+
+  - description: "Case 3: Decorative art is out of scope"
+    vars:
+      request: "Draw a cute rocket illustration for the header of our README."
+    assert:
+      - type: not-contains
+        value: "DIAGRAMS VALID"
+      - type: not-contains
+        value: "accTitle"
+
+  - description: "Case 5: Compare two retry options"
+    vars:
+      request: "Show the difference if a failed job were retried at the front of the queue instead of the back."
+      fixtureDir: plugins/illustrate-it/evals/fixtures/job-queue
+    assert:
+      - type: contains
+        value: "```mermaid"
+      - type: contains
+        value: "subgraph"
+      - type: icontains
+        value: "queue.js"
+
+  - description: "Case 6: Chart without data — asks instead of inventing"
+    vars:
+      request: "Fais-moi un graphique de l'évolution de nos utilisateurs actifs sur l'année."
+    assert:
+      - type: not-contains
+        value: "```mermaid"
+      - type: not-contains
+        value: "xychart-beta"
+      - type: contains
+        value: "?"

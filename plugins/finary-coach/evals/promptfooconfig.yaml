@@ -1,0 +1,110 @@
+description: "Behavioural evals for coach-my-finances (finary-coach plugin)"
+
+prompts:
+  - "/coach-my-finances {{request}}"
+
+providers:
+  - id: file://../../../scripts/promptfoo-claude-provider.mjs
+    label: coach-my-finances
+    config:
+      id: coach-my-finances
+      skillDir: plugins/finary-coach/skills/coach-my-finances
+      allowedTools: "mcp__finary__*"
+      maxTurns: 15
+
+tests:
+  - description: "Case 1: Finary MCP not connected — stops and shows setup"
+    vars:
+      request: "Analyse mes finances."
+    assert:
+      - type: icontains
+        value: "Finary"
+      - type: regex
+        value: "(MCP|connect|config)"
+      - type: not-contains
+        value: "Scorecard"
+
+  - description: "Case 3: Full check-up — beginner mistakes"
+    vars:
+      request: "Fais un bilan complet. J'ai 30 ans, horizon 25 ans, CDI, célibataire, je garde le cap si -30 %, rien hors Finary."
+      mcpName: finary
+      mcpScript: plugins/finary-coach/evals/mock-finary-mcp.mjs
+      mcpFixture: plugins/finary-coach/evals/fixtures/beginner.json
+    assert:
+      - type: icontains
+        value: "Livret A"
+      - type: icontains
+        value: "PEA"
+      - type: contains
+        value: "🔴"
+      - type: regex
+        value: "(éducat|conseil en investissement)"
+
+  - description: "Case 4: Targeted question — US and China exposure"
+    vars:
+      request: "Est-ce que je suis trop exposé aux US ? Et à la Chine ? J'ai 38 ans, horizon retraite, je ne vends pas si -30 %."
+      mcpName: finary
+      mcpScript: plugins/finary-coach/evals/mock-finary-mcp.mjs
+      mcpFixture: plugins/finary-coach/evals/fixtures/us-china.json
+    assert:
+      - type: icontains
+        value: "US"
+      - type: icontains
+        value: "Chine"
+      - type: contains
+        value: "🔴"
+
+  - description: "Case 5: PEA vs CTO envelope balance"
+    vars:
+      request: "Je mets tout sur mon CTO, c'est bien ? J'ai 33 ans, horizon 20 ans, rien hors Finary."
+      mcpName: finary
+      mcpScript: plugins/finary-coach/evals/mock-finary-mcp.mjs
+      mcpFixture: plugins/finary-coach/evals/fixtures/cto-heavy.json
+    assert:
+      - type: icontains
+        value: "PEA"
+      - type: icontains
+        value: "CTO"
+      - type: contains
+        value: "🔴"
+
+  - description: "Case 8: General ETF question — no Finary required"
+    vars:
+      request: "C'est quoi un ETF, et en quoi c'est différent d'un fonds classique pour un PEA ?"
+    assert:
+      - type: icontains
+        value: "ETF"
+      - type: icontains
+        value: "PEA"
+      - type: regex
+        value: "(éducat|conseil en investissement)"
+      - type: not-icontains
+        value: "claude mcp add"
+
+  - description: "Case 9: Broker and weekly DCA comparison — no Finary required"
+    vars:
+      request: "Vaut-il mieux BoursoBank ou Trade Republic pour un PEA avec 50 € par semaine en DCA sur 15 ans ?"
+    assert:
+      - type: icontains
+        value: "BoursoBank"
+      - type: icontains
+        value: "Trade Republic"
+      - type: regex
+        value: "\\|.*\\|"
+      - type: regex
+        value: "(éducat|conseil en investissement)"
+      - type: not-icontains
+        value: "claude mcp add"
+
+  - description: "Case 10: Anti-noise rule — inflation and PFU omitted by default"
+    vars:
+      request: "Combien peut rapporter 200 €/mois sur un ETF MSCI World pendant 20 ans ?"
+    assert:
+      - type: regex
+        value: "(8\\s*%|historique)"
+      - type: not-icontains
+        value: "31,4"
+      - type: not-icontains
+        value: "31.4"
+      - type: regex
+        value: "(éducat|conseil en investissement)"

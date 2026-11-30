@@ -64,6 +64,8 @@ Breaking change (renamed skill, removed plugin): add `!` after the type and a
 | `npm run verify`                               | Everything CI runs                                                                                                                                                   |
 | `node scripts/release-plugins.mjs --dry-run`   | Prints the releases the next merge to `main` would publish                                                                                                           |
 | `npm run build:skills`                         | Compiles `dist/<plugin>/<skill>.zip` (claude.ai bundles)                                                                                                             |
+| `npm run eval`                                 | Runs Promptfoo evals for all plugins (or `npm run eval -- <plugin>`) via local `claude -p`                                                                           |
+| `npm run eval:view`                            | Opens the Promptfoo web UI to inspect eval results                                                                                                                   |
 | `bash scripts/test-installers.sh --remote`     | Tests `install.sh` and the plugin installers in throwaway homes; `BASH_UNDER_TEST=/bin/bash` runs them with macOS bash 3.2                                           |
 | `powershell -File scripts/test-installers.ps1` | Same for `install.ps1` (Windows PowerShell 5.1, or `pwsh` for PowerShell 7)                                                                                          |
 
@@ -72,7 +74,7 @@ Breaking change (renamed skill, removed plugin): add `!` after the type and a
 - Every `plugins/<plugin>/` is listed in [marketplace.json](.claude-plugin/marketplace.json) and its `plugin.json` name equals the entry name.
 - Each `SKILL.md` (plugins and `.agents/skills/`): valid YAML frontmatter, only the allowed keys, `name` = folder name (lowercase-hyphen, ≤ 64 chars, no `claude`/`anthropic`), description ≤ 1024 chars with a "Use when / Use whenever / Use for" clause, explicit invocation booleans, ≤ 200 lines.
 - Shipped skills link nothing outside their own folder.
-- Each plugin has `evals/test_cases.md` with at least 3 cases.
+- Each plugin has `evals/test_cases.md` and `evals/promptfooconfig.yaml` with at least 3 cases.
 - Each plugin is isolated: its own `README.md` (listing its skills), `LICENSE` (MIT, `plugin.json` license `MIT`), `install.sh` and `install.ps1`.
 - Each skill appears in the README catalog.
 - Every `plugin.json` has an `x.y.z` version.
