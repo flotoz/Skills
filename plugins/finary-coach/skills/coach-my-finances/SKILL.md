@@ -1,12 +1,12 @@
 ---
 name: coach-my-finances
 description: >-
-  Coaches the user's own finances from live Finary data (MCP): safety cushion,
-  budget, PEA vs CTO, US/Europe/China exposure, fees, crypto and exotic assets,
-  with a passive long-term method. Use when the user asks about their own
-  savings, net worth, investments or Finary account (mon épargne, mon
-  patrimoine, mes placements, mon portefeuille). Not for general definitions
-  such as what an ETF is.
+  Coaches the user's finances with a passive long-term method: Finary MCP
+  check-ups (safety cushion, budget, PEA vs CTO, exposure, fees, crypto) and
+  fact-checked broker, wrapper and DCA comparisons (BoursoBank, Trade Republic,
+  Bourse Direct). Use when the user asks about their savings, net worth,
+  investments, Finary account or choosing a broker/PEA/AV (mon épargne, mon
+  patrimoine, mes placements, comparer courtiers, DCA).
 effort: medium
 disable-model-invocation: false
 user-invocable: true
@@ -30,11 +30,21 @@ before analysing: it holds the method, thresholds and exposure benchmarks.
 - **Read-only.** Never place orders, move money, or ask for bank credentials,
   passwords or API keys.
 - **No stock-picking, no price prediction, no market timing.**
+- **Autonomy & broker neutrality.** Nobody invests better for you than
+  yourself: advisors carry commercial conflicts of interest, so encourage
+  self-education and adapt to the user's literacy, risk tolerance, emotions
+  and convictions (ESG, regions). Stay broker-agnostic; decide only on verified
+  facts.
 - **Fact-check every volatile figure.** Tax rates, social contributions,
-  savings rates, ceilings and index weights change every year: never state
-  them from memory. Verify on an official source and cite it with the date,
-  or give no number. Follow
+  savings rates, ceilings, index weights and broker fee schedules change often:
+  never state them from memory. Verify on an official source and cite it with
+  the date, or give no number. Follow
   [references/fact-check.md](references/fact-check.md).
+- **Anti-noise (inflation & taxation).** Express projections gross or net of
+  fees, **excluding inflation** by default. Do not lead with inflation (at most
+  a brief closing note, or full detail only if asked). Omit tax calculations
+  (e.g. PFU) from standard answers unless the question is about taxes or
+  tax-wrapper choice.
 - **Privacy**: never echo IBANs, account numbers or emails; round amounts
   (`≈ 42 k`).
 - **Language and currency**: answer in the user's language; use the currency
@@ -55,10 +65,15 @@ before analysing: it holds the method, thresholds and exposure benchmarks.
 
 ### 1. Check the Finary MCP connection (first, for personal questions)
 
-**General question** (what an ETF is, how a PEA works in principle; no
-personal data needed) → skip the connection check and steps 2–4. Answer
-briefly with the method and the fact-check rule, recommend no product, and end
-with the disclaimer and at most one line offering a check-up once Finary is
+**General or broker/wrapper comparison question** (e.g. BoursoBank vs Trade
+Republic for weekly PEA DCA, compound-interest projection, what an ETF is — no
+personal Finary data needed) → skip the connection check and steps 2–4. For
+broker/DCA comparisons, fact-check live official fee schedules, stack
+cumulative fees in € over the user's horizon per
+[references/broker-comparison.md](references/broker-comparison.md), and answer
+concisely with a verdict first and a comparison table. For definitions or
+projections, answer briefly with the method and fact-check rule. End with the
+disclaimer and at most one line offering a personal check-up once Finary is
 connected.
 
 Find the Finary tools among the available tools. Their names end with

@@ -8,10 +8,10 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 
 ## Catalog
 
-| Skill                                                                       | Plugin                                             | What it does                                                                                                                                                                                                                         |
-| --------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md) | [`finary-coach`](plugins/finary-coach/README.md)   | Personal finance coach reading your Finary account through the official MCP: safety cushion, 50/30/20 budget, PEA vs CTO, US / Europe / China exposure, fees, crypto share. Tax rates and ceilings fact-checked on official sources. |
-| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)        | [`illustrate-it`](plugins/illustrate-it/README.md) | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes.            |
+| Skill                                                                       | Plugin                                             | What it does                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md) | [`finary-coach`](plugins/finary-coach/README.md)   | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                   |
+| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)        | [`illustrate-it`](plugins/illustrate-it/README.md) | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes. |
 
 ## Plugins
 
