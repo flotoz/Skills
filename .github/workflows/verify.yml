@@ -46,10 +46,7 @@ jobs:
             fixture="$(ls "$(dirname "$f")"/fixtures/*.json | head -1)"
             echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node "$f" "$fixture" | grep -q '"tools"'
           done
-          shopt -s nullglob
           for s in plugins/*/evals/*.sh plugins/*/install.sh install.sh; do bash -n "$s"; done
-          node --check scripts/promptfoo-claude-provider.mjs
-          node --check scripts/run-evals.mjs
 
       - name: The installer puts every skill in place
         run: |

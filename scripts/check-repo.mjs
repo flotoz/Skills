@@ -218,22 +218,6 @@ function checkPlugin(pluginDir, entry, marketplaceFile) {
     if (count < MIN_TEST_CASES)
       fail(testCases, `${count} cases, min ${MIN_TEST_CASES}`);
   }
-  const promptfooConfig = join(pluginDir, "evals", "promptfooconfig.yaml");
-  if (!existsSync(promptfooConfig)) {
-    fail(pluginDir, "missing evals/promptfooconfig.yaml");
-  } else {
-    try {
-      const parsed = parseYaml(readFileSync(promptfooConfig, "utf8"));
-      const count = Array.isArray(parsed?.tests) ? parsed.tests.length : 0;
-      if (count < MIN_TEST_CASES)
-        fail(
-          promptfooConfig,
-          `${count} Promptfoo tests, min ${MIN_TEST_CASES}`,
-        );
-    } catch (error) {
-      fail(promptfooConfig, `invalid YAML (${error.message.split("\n")[0]})`);
-    }
-  }
   return skills.map((name) => checkSkill(join(skillsDir, name)));
 }
 

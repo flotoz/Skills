@@ -43,9 +43,9 @@ If the conversation already holds the workflow ("turn this into a skill"),
 extract its steps, tools, corrections and output formats first. Then ask only
 what is missing, in one message: the job and what "done" looks like, the words
 users type (in which languages), external services, side effects, and the
-plugin it joins. Restate the intent in 2–3 lines and get a yes. Before drafting
-a new skill, scan public `SKILL.md` prior art for missing edge cases, and for
-tools or APIs research official docs from
+plugin it joins. Restate the intent in 2–3 lines and get a yes. For a new
+skill touching tools or APIs, research their official docs (in parallel
+subagents when available), starting from
 [references/external-docs.md](references/external-docs.md).
 
 ## 1. Decide where it lives
@@ -71,9 +71,7 @@ shipped skill is a breaking change (`feat!:` + `BREAKING CHANGE:` footer).
 
 ## 3. Write the test cases first
 
-Distributed: `plugins/<plugin>/evals/test_cases.md` and
-`plugins/<plugin>/evals/promptfooconfig.yaml` (using
-`scripts/promptfoo-claude-provider.mjs`, ≥ 3 tests). Internal: `test_cases.md`
+Distributed: `plugins/<plugin>/evals/test_cases.md`. Internal: `test_cases.md`
 in the skill folder. At least 3 `## Case N: …` sections, each with **Input**
 and **Expected Output**:
 
@@ -171,10 +169,11 @@ Fix the cause of a failure, never the check. Never `--no-verify`.
 
 ## 7. Evaluate
 
-For distributed skills, run `npm run eval -- <plugin>` (`npm run eval:view` to
-inspect results). Otherwise start a **fresh agent** per case with only the
-skill and input (never expected output), grade, fix and re-run failing cases.
-A behaviour change without a re-run eval is not done. Details:
+For each test case, start a **fresh agent** that gets only the skill and the
+case input — never the expected output — and grade its answer against the
+case. Fix the skill, re-run the failing cases. A behaviour change without a
+re-run eval is not done. If you cannot start agents, say so and hand the cases
+to the caller. Baseline runs, grading and iteration:
 [references/evals-with-subagents.md](references/evals-with-subagents.md).
 
 ## Updating a skill

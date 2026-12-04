@@ -3,13 +3,13 @@
 Behavioural evals for [coach-my-finances](../skills/coach-my-finances/SKILL.md)
 without a real Finary account.
 
-| File                                         | Role                                                            |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| [test_cases.md](test_cases.md)               | Expected behaviour per case (the grading rubric)                |
-| [promptfooconfig.yaml](promptfooconfig.yaml) | Automated Promptfoo suite using local `claude -p`               |
-| [mock-finary-mcp.mjs](mock-finary-mcp.mjs)   | Dependency-free stdio MCP server exposing the Finary tool names |
-| [call-tool.mjs](call-tool.mjs)               | Calls one mock tool from a shell (for agents without MCP)       |
-| [fixtures/](fixtures/)                       | Fake accounts: `beginner`, `us-china`, `cto-heavy`              |
+| File                                       | Role                                                            |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| [test_cases.md](test_cases.md)             | Expected behaviour per case (the grading rubric)                |
+| [mock-finary-mcp.mjs](mock-finary-mcp.mjs) | Dependency-free stdio MCP server exposing the Finary tool names |
+| [call-tool.mjs](call-tool.mjs)             | Calls one mock tool from a shell (for agents without MCP)       |
+| [fixtures/](fixtures/)                     | Fake accounts: `beginner`, `us-china`, `cto-heavy`              |
+| [run-evals.sh](run-evals.sh)               | Runs every case with a fresh headless `claude -p`               |
 
 The mock data shapes are illustrative: Finary does not publish its MCP schemas.
 
@@ -18,8 +18,8 @@ The mock data shapes are illustrative: Finary does not publish its MCP schemas.
 With a logged-in `claude` CLI:
 
 ```bash
-npm run eval -- finary-coach   # Promptfoo suite
-npm run eval:view              # inspect results in Promptfoo UI
+bash plugins/finary-coach/evals/run-evals.sh            # all cases
+bash plugins/finary-coach/evals/run-evals.sh us-china   # one case
 ```
 
 Outputs land in `out/` (git-ignored). Grade them against

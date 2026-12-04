@@ -6,22 +6,25 @@ weekly DCA). No Finary connection is required.
 
 ## Cumulative Fee (TCO) Calculation
 
-Always stack **all** fees and project the **cumulative euro drag** over the
-user's actual amount, frequency and horizon `N` years:
+Always stack **all** fees and project the **cumulative fee drag** in the user's
+currency over their actual amount, frequency and horizon `N` years:
 
-- **Per-order drag (%)** = `(Order fee / Order amount) × 100`. Fixed fees can
-  make weekly small-ticket DCA materially worse than monthly DCA.
-- **Annual all-in drag (%)** ≈ `Wrapper management fee + ETF TER + Annualized
-order/FX drag`.
-- **Compounded euro impact**: compare final capital at a nominal historical
-  rate (e.g. ~8 %/yr for long-term equities, framed as historical context,
-  excluding inflation) vs net-of-fees capital, and state the **cumulative €
-  lost to fees** between options.
+- **One-shot per-order / FX drag (%)** = `(Order + FX fee) / Order amount × 100`.
+  Fixed fees can make weekly small-ticket DCA materially worse than monthly
+  DCA. Apply these once to each contribution (`net invested = contribution −
+order/FX fee`), **not** as an annual recurring fee on total capital.
+- **Annual recurring drag (%)** = `Wrapper management fee + ETF TER + annual
+custody/inactivity fees`. Deduct this from the annual return rate.
+- **Compounded impact**: compare final capital at a nominal historical rate
+  (e.g. ~8 %/yr for long-term equities, framed as historical context,
+  excluding inflation) with zero fees vs net contributions compounding at
+  `gross rate − annual recurring drag`, and state the **cumulative amount lost
+  to fees** between options.
 
 ## Operational & Regulatory Criteria (France / EU)
 
-Verify every item on Grade A official sources (see
-[fact-check.md](fact-check.md)) and stamp `checked YYYY-MM-DD`:
+Verify every item on official sources (see [fact-check.md](fact-check.md)) and
+stamp `checked YYYY-MM-DD`:
 
 - **Order & DCA plan fees**: standard order tariff, scheduled plan fees
   (weekly/monthly), free-ETF partner lists.
@@ -44,7 +47,7 @@ concise table (or Mermaid decision flow when the choice depends on a threshold):
 | **DCA support & min. order**      | …        | …        | …         |
 | **Order / scheduled plan fees**   | …        | …        | …         |
 | **Annual wrapper + ETF TER**      | …        | …        | …         |
-| **Cumulative fee impact (N yrs)** | … €      | … €      | …         |
+| **Cumulative fee impact (N yrs)** | …        | …        | …         |
 | **IFU & regulation**              | …        | …        | …         |
 | **Liquidity & transfer / exit**   | …        | …        | …         |
 | **Best fit for**                  | …        | …        | —         |

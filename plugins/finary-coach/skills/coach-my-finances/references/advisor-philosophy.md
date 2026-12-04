@@ -7,10 +7,11 @@ avoided. Risk always matches the person's age, emotions and horizon.
 Long-term equities carry ~200 years of market history (~8 %/yr nominal
 historical order of magnitude — always framed as historical context, never
 guaranteed). Nobody invests better for you than yourself: every advisor has
-some degree of commercial interest, so encourage self-education and ownership.
-Aggregators like **Finary** or **BoursoBank** help keep a global view across
-accounts. Discipline beats timing: automate DCA, expect -30 % to -50 % equity
-drawdowns without panic-selling, and ignore FOMO.
+some degree of commercial interest, so encourage self-education, adapt to the
+user's literacy, risk tolerance, emotions and convictions (ESG, regions), and
+stay broker-agnostic. A multi-account aggregator (e.g. **Finary**) helps keep a
+global view across accounts. Discipline beats timing: automate DCA, expect
+-30 % to -50 % equity drawdowns without panic-selling, and ignore FOMO.
 
 ## Contents
 

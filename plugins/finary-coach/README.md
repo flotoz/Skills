@@ -15,6 +15,9 @@ releases tagged `finary-coach-v*`
 
 ## Prerequisites
 
+Required for personal check-ups (optional for broker, wrapper and DCA
+comparisons):
+
 - A [Finary](https://finary.com) account with **Security → Allow AI assistants
   (MCP)** enabled.
 - The official Finary MCP server (`https://public-api.finary.com/mcp`,
