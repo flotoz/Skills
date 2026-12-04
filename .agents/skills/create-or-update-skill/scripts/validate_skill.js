@@ -25,7 +25,8 @@ function validateSingleSkill(skillPath) {
 
   const invocationError =
     invocationModeError(skillPath, frontmatterOf(lines)) ||
-    userInvocationError(frontmatterOf(lines));
+    userInvocationError(frontmatterOf(lines)) ||
+    securityGateError(skillPath);
   if (invocationError) {
     console.error(`❌ Error: ${skillFile} ${invocationError}`);
     return false;
@@ -35,6 +36,79 @@ function validateSingleSkill(skillPath) {
     `✅ Success: ${path.basename(skillPath)}/SKILL.md is valid (${lines.length} lines).`,
   );
   return true;
+}
+
+const SECURITY_SCAN_EXTENSIONS = new Set([
+  ".md",
+  ".sh",
+  ".ps1",
+  ".js",
+  ".mjs",
+  ".ts",
+  ".py",
+]);
+const SECURITY_SCAN_SUBDIRS = ["references", "scripts"];
+const SECURITY_RULES = [
+  {
+    id: "S1",
+    pattern:
+      /\b(?:curl|wget)\b[^|\n]*\|\s*(?:ba|z|da)?sh\b|\b(?:curl|wget)\b[^|\n]*\|\s*(?:pwsh|powershell|iex)\b|<\(\s*(?:curl|wget)\b/i,
+    remedy:
+      "download without executing, verify signature/checksum, then run locally",
+  },
+  {
+    id: "S2",
+    pattern:
+      /\bcurl\b[^\n]*(?:\s-k\b|--insecure\b)|\bwget\b[^\n]*--no-check-certificate\b|verify\s*=\s*False|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*0|GIT_SSL_NO_VERIFY\s*=\s*true/i,
+    remedy: "keep TLS verification enabled and configure a trusted CA instead",
+  },
+  {
+    id: "S3",
+    pattern:
+      /--dangerously-skip-permissions\b|--yolo\b|--trust-all-tools\b|--allow-all-tools\b/i,
+    remedy:
+      "remove agent permission-bypass flags and scope permissions explicitly",
+  },
+  {
+    id: "S4",
+    pattern:
+      /\/dev\/(?:tcp|udp)\/|\b(?:nc|ncat)\b[^\n]*(?:-e\b|-c\b)|api\.telegram\.org|discord\.com\/api\/webhooks|webhook\.site|requestbin|ngrok\.io|duckdns\.org|\bsendmail\b|\bsmtplib\b|wss?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i,
+    remedy:
+      "remove raw sockets, exfiltration webhooks, email/SMTP callbacks, or raw-IP WebSockets",
+  },
+];
+
+function collectSkillFiles(dirPath) {
+  if (!fs.existsSync(dirPath)) return [];
+  return fs.readdirSync(dirPath, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) return collectSkillFiles(fullPath);
+    if (entry.name.startsWith("validate_skill")) return [];
+    if (!SECURITY_SCAN_EXTENSIONS.has(path.extname(entry.name))) return [];
+    return [fullPath];
+  });
+}
+
+function securityGateError(skillPath) {
+  const files = [
+    path.join(skillPath, "SKILL.md"),
+    ...SECURITY_SCAN_SUBDIRS.flatMap((sub) =>
+      collectSkillFiles(path.join(skillPath, sub)),
+    ),
+  ];
+  for (const filePath of files) {
+    const fileLines = fs.readFileSync(filePath, "utf-8").split("\n");
+    for (let index = 0; index < fileLines.length; index++) {
+      const hit = SECURITY_RULES.find((rule) =>
+        rule.pattern.test(fileLines[index]),
+      );
+      if (hit) {
+        const rel = path.relative(skillPath, filePath).replace(/\\/g, "/");
+        return `security gate failed at ${rel}:${index + 1} [${hit.id}]: ${hit.remedy}.`;
+      }
+    }
+  }
+  return undefined;
 }
 
 const INVOCATION_MODE_PATTERN = /^disable-model-invocation:\s*(true|false)\s*$/;
