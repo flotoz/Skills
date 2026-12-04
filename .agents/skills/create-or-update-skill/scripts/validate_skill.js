@@ -69,6 +69,13 @@ const SECURITY_RULES = [
     remedy:
       "remove agent permission-bypass flags and scope permissions explicitly",
   },
+  {
+    id: "S4",
+    pattern:
+      /\/dev\/(?:tcp|udp)\/|\b(?:nc|ncat)\b[^\n]*(?:-e\b|-c\b)|api\.telegram\.org|discord\.com\/api\/webhooks|webhook\.site|requestbin|ngrok\.io|duckdns\.org|\bsendmail\b|\bsmtplib\b|wss?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i,
+    remedy:
+      "remove raw sockets, exfiltration webhooks, email/SMTP callbacks, or raw-IP WebSockets",
+  },
 ];
 
 function collectSkillFiles(dirPath) {

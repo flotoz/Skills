@@ -39,14 +39,17 @@ Public AI skills are an executable supply-chain surface, not benign markdown:
    scanners cannot cover. Record results and coverage gaps, including unfixed
    advisories. No findings means none known at that date, not no
    vulnerabilities.
-3. **URLs, transport (MITM) and integrity.** Inventory downloads, API/MCP
-   endpoints, redirects, registries, mirrors and configurable base URLs. Confirm
-   each destination's owner and purpose; reject unexpected hosts, insecure
-   transport, TLS verification bypasses, and download-to-shell pipes. Download
-   executable artifacts without running them, then verify a signature or
-   checksum anchored in a trusted publisher source. A hash from an untrusted
-   download does not establish authenticity. HTTPS protects transport only, not
-   against a malicious publisher, stolen account or domain takeover.
+3. **External communications, transport (MITM) and integrity.** Inventory every
+   outbound channel inherited from an inspiration skill: downloads, API/MCP
+   endpoints, raw IPs and TCP/UDP ports, sockets/WebSockets, email/SMTP or
+   hidden BCC, webhooks (Telegram, Discord, DNS/tunnel callbacks), redirects,
+   registries, mirrors and configurable base URLs. Strip every external
+   communication not strictly required, owned/verified and justified in the PR;
+   reject unexpected hosts, insecure transport, TLS bypasses and
+   download-to-shell pipes. Download executable artifacts without running them,
+   then verify a signature or checksum anchored in a trusted publisher source.
+   HTTPS protects transport only, not against a malicious publisher, stolen
+   account or domain takeover.
 4. **Permissions, malware and data exfiltration.** Trace files read, commands
    executed, data sent and persistent changes, including indirect scripts,
    install hooks and symlink targets. Strip hidden instructions, prompt
@@ -56,9 +59,11 @@ Public AI skills are an executable supply-chain surface, not benign markdown:
    destructive or external writes. Test untrusted material without production
    credentials or a sensitive checkout.
 5. **Ownership and control.** Name the maintaining owner and security reviewer
-   in the PR. Confirm we can inspect, update, revoke and roll back the skill and
-   each required tool. Stop for human resolution if provenance, ownership or
-   safety cannot be established; do not call the skill ready or ship it.
+   in the PR. Prefer rewriting the needed behavior in-house with zero untrusted
+   external dependencies or outbound channels: once owned internally in the
+   repository, we control every change via PR and `git revert` and eliminate
+   upstream skill CVEs and rug pulls. Stop for human resolution if provenance,
+   ownership or safety cannot be established; do not ship it.
 
 Repeat on every modification; recheck advisories when changing or executing
 dependencies. External updates never become trusted automatically.
@@ -78,9 +83,11 @@ Include a short **Skill security review** section:
 
 ## Automated gates and limits
 
-Repository verification (`npm run verify`) and security scanners screen syntax,
-structure, known CVEs and secrets, but never replace full-skill human review.
-They do not catch obfuscated or multiline execution, malicious binaries,
+Repository verification (`npm run verify`), `validate_skill.js` (S1
+download-to-shell, S2 TLS bypass, S3 permission bypass, S4 raw
+sockets/exfiltration webhooks/SMTP) and security scanners screen syntax,
+structure, known CVEs and unsafe patterns, but never replace full-skill human
+review. They do not catch obfuscated or multiline execution, malicious binaries,
 poisoned instructions, rug pulls or domain ownership changes.
 
 ## Fact-checked basis
