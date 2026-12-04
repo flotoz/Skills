@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-04)
+
+- feat(coach-my-finances): add broker comparisons and anti-noise rules (#16) (6f74e64)
+
 ## 1.0.1 (2026-10-19)
 
 - fix(coach-my-finances): answer general questions without asking for Finary (#12) (194dbaf)
