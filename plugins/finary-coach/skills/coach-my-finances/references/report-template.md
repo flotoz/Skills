@@ -58,8 +58,8 @@ derived from index look-through.>
 ## 📈 Compound interest
 
 <From `simulate_compound_interest`: monthly amount, rate assumption,
-horizon → projected value. State the assumption (e.g. 6 %/yr nominal, not
-guaranteed).>
+horizon → projected value. State the assumption (e.g. 8 %/yr nominal historical
+equity order of magnitude, excluding inflation, not guaranteed).>
 
 ## ❓ To go further
 

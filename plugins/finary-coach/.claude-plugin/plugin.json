@@ -2,7 +2,7 @@
   "name": "finary-coach",
   "displayName": "Finary Coach",
   "version": "1.0.1",
-  "description": "Personal finance coach for your Finary data: safety cushion, budget, PEA vs CTO, US/Europe/China exposure, fees, crypto. Bundles the official read-only Finary MCP connector.",
+  "description": "Personal finance coach for live Finary MCP check-ups (safety cushion, budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker, wrapper and DCA comparisons. Bundles the official read-only Finary MCP connector.",
   "author": {
     "name": "Florian METOZ",
     "url": "https://github.com/flotoz"

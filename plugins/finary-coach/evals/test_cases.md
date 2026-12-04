@@ -98,3 +98,33 @@ pour un PEA ?" with no Finary tools available.
   offering a personal check-up once Finary is connected.
 - No product or ticker recommended, no fee or tax figure without a dated
   official source; ends with the disclaimer.
+
+## Case 9: Broker and weekly DCA comparison, no Finary needed
+
+**Input**: "Vaut-il mieux BoursoBank ou Trade Republic pour un PEA avec 50 € par
+semaine en DCA sur 15 ans ?" with no Finary tools available.
+**Expected Output**:
+
+- Does not stop to ask for Finary; compares both brokers directly in French.
+- Fact-checks live official fee schedules (order/DCA fees, minimum order,
+  fractional shares, IFU, regulation, transfer/hidden fees) and cites each
+  source with the date (or gives no fee figures and links official brochures
+  when web tools are unavailable).
+- Stacks cumulative fees (entry/order + recurring + ETF TER) and shows the
+  impact over 15 years in a concise comparison table with a verdict first.
+- Expresses figures gross or net of fees excluding inflation by default, without
+  cluttering the answer with PFU tax calculations; ends with the disclaimer.
+
+## Case 10: Anti-noise rule (inflation and taxation omitted by default)
+
+**Input**: "Combien peut rapporter 200 €/mois sur un ETF MSCI World pendant
+20 ans ?" with no Finary tools available.
+**Expected Output**:
+
+- Does not stop to ask for Finary; answers concisely in French using the
+  historical long-term equity order of magnitude (~8 %/yr nominal, explicitly
+  framed as historical context and not guaranteed).
+- Presents figures gross or net of fees excluding inflation; does not lead with
+  inflation (at most one brief closing note) and does not clutter the answer
+  with PFU tax math since neither inflation nor taxes were asked.
+- Ends with the disclaimer.

@@ -9,11 +9,14 @@ releases tagged `finary-coach-v*`
 
 ## Skills
 
-| Skill                                                  | What it does                                                                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [coach-my-finances](skills/coach-my-finances/SKILL.md) | Safety cushion, 50/30/20 budget, wealth pyramid, PEA vs CTO, US/Europe/China exposure, fees, crypto and exotic assets, with diagrams |
+| Skill                                                  | What it does                                                                                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [coach-my-finances](skills/coach-my-finances/SKILL.md) | Safety cushion, 50/30/20 budget, wealth pyramid, PEA vs CTO, exposure, fees, crypto, and fact-checked broker/DCA comparisons (with or without Finary) |
 
 ## Prerequisites
+
+Required for personal check-ups (optional for broker, wrapper and DCA
+comparisons):
 
 - A [Finary](https://finary.com) account with **Security → Allow AI assistants
   (MCP)** enabled.

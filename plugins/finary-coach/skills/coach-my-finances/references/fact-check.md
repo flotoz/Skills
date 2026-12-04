@@ -19,6 +19,7 @@ social contributions on most capital income rose from 17.2 % to 18.6 %.
 | PER deduction ceilings, income tax brackets                               | impots.gouv.fr                                                     |
 | Index country / sector weights (MSCI, FTSE, S&P)                          | index provider factsheet (msci.com, ftserussell.com, spglobal.com) |
 | An ETF's fees, index, PEA eligibility                                     | issuer's factsheet / KID (amundi, ishares, bnpparibas-am…)         |
+| Broker / AV fees, DCA minimums, fractional shares, IFU, regulation        | official broker brochure tarifaire, contract DIC, regafi.fr / amf  |
 
 Stable principles need no check (PEA tax advantage after 5 years, life
 insurance after 8 years, diversification, compound interest).
