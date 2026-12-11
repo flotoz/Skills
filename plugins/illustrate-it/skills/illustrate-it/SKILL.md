@@ -9,6 +9,9 @@ description: >-
   graphique), even if they do not say "diagram". Not for logos, icons or
   artwork.
 effort: low
+version: "0.1.0"
+author: Florian METOZ
+license: MIT
 disable-model-invocation: false
 user-invocable: true
 ---

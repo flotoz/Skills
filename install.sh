@@ -91,7 +91,12 @@ fi
 SKILL_DIRS=()
 while IFS= read -r skill_md; do
   SKILL_DIRS+=("$(dirname "$skill_md")")
-done < <(find "$SRC/skills" "$SRC/plugins" -mindepth 1 -name SKILL.md -not -path '*/node_modules/*' 2>/dev/null | sort)
+done < <(
+  {
+    find "$SRC/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true
+    find "$SRC/plugins" -mindepth 4 -maxdepth 4 -path '*/skills/*/SKILL.md' 2>/dev/null || true
+  } | sort
+)
 
 if [[ ${#SKILL_DIRS[@]} -eq 0 ]]; then
   echo "❌ No skills found in $SRC." >&2

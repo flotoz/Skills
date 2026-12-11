@@ -115,12 +115,29 @@ if (releases.length === 0 || DRY_RUN) {
 // Version and changelog, committed once for all plugins.
 const today = new Date().toISOString().slice(0, 10);
 for (const { dir, manifestFile, version, next, commits } of releases) {
+  const touched = [manifestFile];
   if (next !== version) {
     const manifest = readFileSync(manifestFile, "utf8");
     writeFileSync(
       manifestFile,
       manifest.replace(/("version"\s*:\s*")[^"]+(")/, `$1${next}$2`),
     );
+    const skillsDir = join(ROOT, dir, "skills");
+    if (existsSync(skillsDir)) {
+      for (const skill of readdirSync(skillsDir)) {
+        const skillFile = join(skillsDir, skill, "SKILL.md");
+        if (!existsSync(skillFile)) continue;
+        const content = readFileSync(skillFile, "utf8");
+        const updated = content.replace(
+          /^(version:\s*["']?)[^"'\r\n]+(["']?)/m,
+          `$1${next}$2`,
+        );
+        if (updated !== content) {
+          writeFileSync(skillFile, updated);
+          touched.push(skillFile);
+        }
+      }
+    }
   }
   const changelogFile = join(ROOT, dir, "CHANGELOG.md");
   const changelog = existsSync(changelogFile)
@@ -132,7 +149,7 @@ for (const { dir, manifestFile, version, next, commits } of releases) {
       `# Changelog\n\n## ${next} (${today})\n\n${notesOf(commits)}\n\n${changelog}`.trimEnd() +
         "\n",
     );
-  git("add", manifestFile, changelogFile);
+  git("add", ...touched, changelogFile);
 }
 if (git("diff", "--cached", "--name-only")) {
   const summary = releases.map(({ plugin, next }) => `${plugin} ${next}`);

@@ -13,6 +13,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ALLOWED_FRONTMATTER = [
   "name",
   "description",
+  "version",
+  "author",
+  "license",
   "effort",
   "disable-model-invocation",
   "user-invocable",
@@ -62,7 +65,7 @@ function walk(dir, files = []) {
 
 // shipped: installed on users' machines (plugins/), so it must be self-contained.
 // Repo-internal skills (.agents/skills/) may link to the repository docs.
-function checkSkill(skillDir, { shipped = true } = {}) {
+function checkSkill(skillDir, { shipped = true, manifest } = {}) {
   const file = join(skillDir, "SKILL.md");
   const content = readFileSync(file, "utf8");
   const lines = content.split(/\r?\n/);
@@ -128,6 +131,28 @@ function checkSkill(skillDir, { shipped = true } = {}) {
   for (const key of ["disable-model-invocation", "user-invocable"]) {
     if (typeof frontmatter[key] !== "boolean")
       fail(file, `${key} must be written out as true or false`);
+  }
+  if (shipped) {
+    const { version, author, license } = frontmatter;
+    if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) {
+      fail(file, 'version must be a semver string "x.y.z"');
+    } else if (manifest?.version && version !== manifest.version) {
+      fail(
+        file,
+        `version "${version}" must equal plugin.json version "${manifest.version}"`,
+      );
+    }
+    if (typeof author !== "string" || author.trim().length === 0) {
+      fail(file, "author is required");
+    } else if (manifest?.author?.name && author !== manifest.author.name) {
+      fail(
+        file,
+        `author "${author}" must equal plugin.json author "${manifest.author.name}"`,
+      );
+    }
+    if (license !== "MIT") {
+      fail(file, 'license must be "MIT"');
+    }
   }
   if (/\]\([^)]*\\/.test(content)) fail(file, "use forward slashes in links");
 
@@ -218,7 +243,9 @@ function checkPlugin(pluginDir, entry, marketplaceFile) {
     if (count < MIN_TEST_CASES)
       fail(testCases, `${count} cases, min ${MIN_TEST_CASES}`);
   }
-  return skills.map((name) => checkSkill(join(skillsDir, name)));
+  return skills.map((name) =>
+    checkSkill(join(skillsDir, name), { shipped: true, manifest }),
+  );
 }
 
 function checkLinks(files) {

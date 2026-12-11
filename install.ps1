@@ -52,9 +52,13 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot '.claude-plugin/marke
 
 try {
   # Every directory holding a SKILL.md under skills/ or plugins/*/skills/ is a skill.
-  $roots = @('skills', 'plugins') | ForEach-Object { Join-Path $src $_ } | Where-Object { Test-Path $_ }
-  $skillDirs = @($roots | ForEach-Object { Get-ChildItem -Path $_ -Recurse -Filter 'SKILL.md' -File } |
-    ForEach-Object { $_.Directory } | Sort-Object Name)
+  $skillDirs = @(
+    @(
+      (Join-Path $src 'skills/*/SKILL.md'),
+      (Join-Path $src 'plugins/*/skills/*/SKILL.md')
+    ) | ForEach-Object { Get-Item -Path $_ -ErrorAction SilentlyContinue } |
+    ForEach-Object { $_.Directory } | Sort-Object Name
+  )
 
   if ($skillDirs.Count -eq 0) { throw "No skills found in $src." }
 
