@@ -4,6 +4,9 @@ description: >-
   <Outcome in one sentence: what the agent achieves, on which data or tool>.
   Use when <the words users type, in their languages>, even if they don't say
   "<obvious keyword>".
+version: "0.1.0"
+author: Florian METOZ
+license: MIT
 effort: medium
 disable-model-invocation: false
 user-invocable: true

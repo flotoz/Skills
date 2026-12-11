@@ -1,9 +1,10 @@
 # Frontmatter
 
-This repository uses exactly five keys. `npm run verify:rules` rejects any
-other key and any YAML that does not parse. Repo-internal skills in
-`.agents/skills/` add a sixth, required one, `metadata:` → `internal: true`:
-`npx skills` scans `.agents/skills/` and would otherwise offer them to users.
+This repository uses eight top-level keys on shipped skills (no `metadata:`
+block). `npm run verify:rules` rejects any other key and any YAML that does not
+parse. Repo-internal skills in `.agents/skills/` omit `version`/`author`/`license`
+and add `metadata:` → `internal: true`: `npx skills` scans `.agents/skills/`
+and would otherwise offer them to users.
 
 ```yaml
 ---
@@ -12,6 +13,9 @@ description: >-
   Coaches personal finances from live Finary data (MCP): safety cushion,
   budget, PEA vs CTO … Use for any question on savings, net worth or Finary
   (épargne, patrimoine, placements).
+version: "1.1.0"
+author: Florian METOZ
+license: MIT
 effort: medium
 disable-model-invocation: false
 user-invocable: true
@@ -22,6 +26,9 @@ user-invocable: true
 | -------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `name`                     | lowercase-hyphen, ≤ 64 chars, = folder name, imperative verb + object, no `claude` / `anthropic` | It becomes the `/command`; reserved words are refused by Anthropic |
 | `description`              | third person, ≤ 1024 chars (~250 ideal), what it does then `Use when …` / `Use for …`            | Only text every agent sees before loading the skill                |
+| `version`                  | semver string `"x.y.z"` matching `plugin.json` (shipped skills)                                  | Kept in sync automatically by `scripts/release-plugins.mjs`        |
+| `author`                   | non-empty string matching `plugin.json` `author.name` (shipped skills)                           | Declares skill provenance directly in `SKILL.md`                   |
+| `license`                  | `MIT` (shipped skills)                                                                           | Matches `plugin.json` and the plugin `LICENSE`                     |
 | `effort`                   | `low` · `medium` · `high` · `xhigh` · `max`                                                      | Claude Code reasoning effort while the skill runs                  |
 | `disable-model-invocation` | `true` / `false`, always written                                                                 | Whether the agent may start the skill on its own                   |
 | `user-invocable`           | `true` / `false`, always written                                                                 | Whether it appears in the `/` menu                                 |
@@ -67,6 +74,6 @@ savings account good?") make an Auto skill.
 
 `npm run build:skills` writes `dist/<plugin>/<skill>.zip` for claude.ai and
 the Claude API. Those only accept `name`, `description`, `license`,
-`allowed-tools`, `metadata`, `compatibility`, so the build drops `effort` and
-the invocation keys. Claude Code, Codex and Cursor install from the repository
-and keep the full frontmatter.
+`allowed-tools`, `metadata`, `compatibility`, so the build keeps `license` and
+drops `version`, `author`, `effort` and the invocation keys. Claude Code, Codex
+and Cursor install from the repository and keep the full frontmatter.
