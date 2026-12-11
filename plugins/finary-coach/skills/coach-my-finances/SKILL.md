@@ -8,7 +8,7 @@ description: >-
   broker/PEA/AV (mon épargne, mon patrimoine, mes placements, comparer
   courtiers, DCA). Not for general definitions such as what an ETF is.
 effort: medium
-version: "1.1.0"
+version: "1.2.0"
 author: Florian METOZ
 license: MIT
 disable-model-invocation: false
