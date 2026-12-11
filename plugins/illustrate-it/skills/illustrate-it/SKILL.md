@@ -8,7 +8,7 @@ description: >-
   map, diagram, chart, animate, record or visualize how something works or
   what it is made of (schéma, diagramme, dessine-moi, graphique), even if
   they do not say "diagram". Not for logos, icons or artwork.
-version: "0.2.0"
+version: "0.3.0"
 author: Florian METOZ
 license: MIT
 effort: medium

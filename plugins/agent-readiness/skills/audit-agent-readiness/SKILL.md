@@ -9,7 +9,7 @@ description: >-
   frontmatter, or prepare a repo for coding agents (note de complétude, audit
   agent readiness, préparer ce repo pour les agents, évaluer mes skills). Not
   for general conceptual questions without a repository to inspect.
-version: "0.1.0"
+version: "0.2.0"
 author: Florian METOZ
 license: MIT
 effort: medium
