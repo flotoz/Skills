@@ -62,15 +62,23 @@ Copy this checklist and tick each step as you go:
 
 ### 1. Confirm target and scope
 
-- Default target is the current working directory; default scope is `all`.
-- If the user asks only about `AGENTS.md`, `.agents/`, or `SKILL.md`
-  frontmatter/triggers, use `--scope=context` or `--scope=skills`.
+- Default target is the current working directory. Pick `--scope` from the
+  request:
+
+| Request                                        | `--scope` |
+| ---------------------------------------------- | --------- |
+| Full repository readiness audit                | `all`     |
+| `AGENTS.md`, `.agents/` and skills together    | `context` |
+| Only `SKILL.md` frontmatter, triggers or links | `skills`  |
+
 - If the request is a general question with no repository to audit, stop here
   and answer directly without this workflow.
 
 ### 2. Run the deterministic audit script
 
-Execute (do not read the script unless debugging) from the skill folder:
+`<skill-dir>` is the folder that contains this `SKILL.md` (e.g.
+`${CLAUDE_SKILL_DIR}` in Claude Code). Execute (do not read the script unless
+debugging):
 
 ```bash
 node <skill-dir>/scripts/audit-readiness.mjs "<target-dir>" --scope=<all|context|skills>

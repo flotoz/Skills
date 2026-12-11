@@ -13,7 +13,8 @@ import {
   readFileSync,
   statSync,
 } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const IGNORE_DIRS = new Set([
   ".git",
@@ -41,6 +42,90 @@ const VAGUE_PATTERNS = [
 ];
 const FIRST_PERSON_PATTERN =
   /\b(I can|I will|I help|I am|my job|you can use this)\b/i;
+const STUB_SCRIPT_PATTERN =
+  /^\s*(echo\b|true\b|exit\s+0\b|:\s*$|.*no test specified)/i;
+const SKILL_SCAN_EXTS = new Set([
+  ".md",
+  ".sh",
+  ".ps1",
+  ".js",
+  ".mjs",
+  ".ts",
+  ".py",
+]);
+const SUPPLY_CHAIN_RULES = [
+  {
+    id: "S1",
+    pattern: new RegExp(
+      "\\b(?:cu" +
+        "rl|wg" +
+        "et)\\b[^|\\n]*\\|\\s*(?:ba|z|da)?sh\\b|\\b(?:cu" +
+        "rl|wg" +
+        "et)\\b[^|\\n]*\\|\\s*(?:pwsh|powershell|iex)\\b|<\\(\\s*(?:cu" +
+        "rl|wg" +
+        "et)\\b",
+      "i",
+    ),
+    msg: "Supply-chain risk [S1]: remote script piped directly to a shell.",
+    fix: "Download without executing, verify checksum/signature, then run locally.",
+  },
+  {
+    id: "S2",
+    pattern: new RegExp(
+      "\\bcu" +
+        "rl\\b[^\\n]*(?:\\s-k\\b|--inse" +
+        "cure\\b)|\\bwg" +
+        "et\\b[^\\n]*--no-check-" +
+        "certificate\\b|veri" +
+        "fy\\s*=\\s*False|NODE_TLS_REJECT_" +
+        "UNAUTHORIZED\\s*=\\s*0|GIT_SSL_" +
+        "NO_VERIFY\\s*=\\s*true",
+      "i",
+    ),
+    msg: "Supply-chain risk [S2]: TLS certificate verification disabled.",
+    fix: "Keep TLS verification enabled and configure a trusted CA instead.",
+  },
+  {
+    id: "S3",
+    pattern: new RegExp(
+      "--dangerously-skip-" +
+        "permissions\\b|--yo" +
+        "lo\\b|--trust-all-" +
+        "tools\\b|--allow-all-" +
+        "tools\\b",
+      "i",
+    ),
+    msg: "Supply-chain risk [S3]: agent permission-bypass flag in skill.",
+    fix: "Remove permission-bypass flags and scope tool permissions explicitly.",
+  },
+  {
+    id: "S4",
+    pattern: new RegExp(
+      "/dev/(?:tc" +
+        "p|ud" +
+        "p)/|\\b(?:n" +
+        "c|nc" +
+        "at)\\b[^\\n]*(?:-e\\b|-c\\b)|api\\.tele" +
+        "gram\\.org|dis" +
+        "cord\\.com/api/web" +
+        "hooks|web" +
+        "hook\\.site|request" +
+        "bin|ng" +
+        "rok\\.io",
+      "i",
+    ),
+    msg: "Supply-chain risk [S4]: raw socket or exfiltration webhook endpoint.",
+    fix: "Remove raw sockets and unverified webhook/exfiltration destinations.",
+  },
+];
+
+function isRealScript(cmd) {
+  return (
+    typeof cmd === "string" &&
+    cmd.trim().length > 0 &&
+    !STUB_SCRIPT_PATTERN.test(cmd)
+  );
+}
 
 function parseArgs(argv) {
   let target = process.cwd();
@@ -514,6 +599,61 @@ function auditRepo(root) {
       const parsed = parseFrontmatter(text);
       const issues = [];
 
+      // 0. Cross-agent portability: flag skills hidden in vendor-only folders
+      if (/^\.(claude|cursor|windsurf)\/skills\//i.test(rPath)) {
+        issues.push({
+          line: 1,
+          msg: `Skill lives in vendor-specific folder (${rPath}) instead of portable .agents/skills/.`,
+        });
+        addFinding(
+          "medium",
+          "S",
+          "skills",
+          rPath,
+          1,
+          `Skill lives in vendor-specific folder (${rPath}) instead of portable .agents/skills/.`,
+          "Move the skill into .agents/skills/<name>/ and link tool-specific folders to .agents/.",
+        );
+      }
+
+      // 0b. Supply-chain security scan (S1-S4) across SKILL.md, references/, scripts/
+      const scanFiles = [sf];
+      for (const sub of ["references", "scripts"]) {
+        const subDir = join(skillDir, sub);
+        if (existsSync(subDir)) {
+          for (const f of walkFiles(subDir, 4)) {
+            if (
+              SKILL_SCAN_EXTS.has(extname(f)) &&
+              !basename(f).startsWith("validate_skill")
+            ) {
+              scanFiles.push(f);
+            }
+          }
+        }
+      }
+      for (const f of scanFiles) {
+        const content = safeRead(f);
+        if (!content) continue;
+        const fRel = rel(root, f);
+        const fLines = content.split(/\r?\n/);
+        for (let idx = 0; idx < fLines.length; idx++) {
+          for (const rule of SUPPLY_CHAIN_RULES) {
+            if (rule.pattern.test(fLines[idx])) {
+              issues.push({ line: idx + 1, msg: rule.msg });
+              addFinding(
+                "high",
+                "S",
+                "security",
+                fRel,
+                idx + 1,
+                rule.msg,
+                rule.fix,
+              );
+            }
+          }
+        }
+      }
+
       // 1. Frontmatter validity
       let okFm = true;
       if (parsed.error) {
@@ -880,8 +1020,9 @@ function auditRepo(root) {
     ) ||
     Boolean(
       pkg?.scripts &&
-      Object.keys(pkg.scripts).some((k) =>
-        /lint|format|typecheck|check|verify/i.test(k),
+      Object.entries(pkg.scripts).some(
+        ([k, v]) =>
+          /lint|format|typecheck|check|verify/i.test(k) && isRealScript(v),
       ),
     );
   p4Checks.push({
@@ -907,8 +1048,7 @@ function auditRepo(root) {
   const hasTests =
     relFiles.some((f) =>
       /(^|\/)(tests?|__tests__|spec|evals)\/|\.(test|spec)\.[^/]+$/i.test(f),
-    ) ||
-    Boolean(pkg?.scripts?.test && !/no test specified/i.test(pkg.scripts.test));
+    ) || Boolean(pkg?.scripts?.test && isRealScript(pkg.scripts.test));
   p4Checks.push({
     id: "loop-tests",
     score: hasTests ? 6 : 0,
@@ -1091,10 +1231,18 @@ function formatMarkdown(res, scope) {
           )
         : res.pillars;
 
+  const scopedScore = shownPillars.reduce((s, p) => s + p.score, 0);
+  const scopedMax = shownPillars.reduce((s, p) => s + p.max, 0);
+  const scopedPct = scopedMax ? Math.round((scopedScore / scopedMax) * 100) : 0;
+  const scoreLine =
+    scope === "all"
+      ? `- **Score**: ${res.score}/${res.maxScore} — **Level ${res.level} (${res.levelName})**`
+      : `- **Scoped score (${scope})**: ${scopedScore}/${scopedMax} (${scopedPct}%) — *Overall repo score: ${res.score}/${res.maxScore} (Level ${res.level} ${res.levelName})*`;
+
   const lines = [
     `# Agent Readiness Audit`,
     ``,
-    `- **Score**: ${res.score}/${res.maxScore} — **Level ${res.level} (${res.levelName})**`,
+    scoreLine,
     `- **Skills audited**: ${res.skillsAudited.length}`,
     ``,
     `## Pillars`,
@@ -1135,13 +1283,20 @@ function formatMarkdown(res, scope) {
   return lines.join("\n");
 }
 
-try {
-  const { target, json, scope } = parseArgs(process.argv);
-  const result = auditRepo(target);
-  console.log(
-    json ? JSON.stringify(result, null, 2) : formatMarkdown(result, scope),
-  );
-} catch (err) {
-  console.error(`audit-readiness error: ${err.message}`);
-  process.exit(1);
+export { auditRepo, formatMarkdown };
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    const { target, json, scope } = parseArgs(process.argv);
+    const result = auditRepo(target);
+    console.log(
+      json ? JSON.stringify(result, null, 2) : formatMarkdown(result, scope),
+    );
+  } catch (err) {
+    console.error(`audit-readiness error: ${err.message}`);
+    process.exit(1);
+  }
 }
