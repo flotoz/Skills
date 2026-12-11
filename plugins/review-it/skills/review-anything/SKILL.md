@@ -1,13 +1,14 @@
 ---
 name: review-anything
 description: >-
-  Performs high-signal, anti-noise reviews of code, git diffs, pull requests,
-  docs, specs, ADRs, architecture plans or open decisions using target-specific
-  rubrics, scoped AGENTS.md compliance, silent-failure hunting and a
-  verification pass that drops false positives and nitpicks. Use when the user
-  asks to review, critique, challenge or sanity-check code, a PR, a spec, a
-  plan or a topic (fais une revue, review cette PR, critique ce plan, challenge
-  cette spec).
+  Dispatches and performs high-signal, anti-noise reviews, challenges or
+  qualifications across 7 work domains: code/PRs, docs/specs, architecture/plans,
+  security/privacy, prompts/AGENTS.md/skills, product/UX/comms, and
+  data/SQL/migrations. Checks scoped AGENTS.md rules, hunts silent failures,
+  and runs a verification pass that drops false positives and nitpicks. Use
+  when the user asks to review, qualify, critique, challenge or red-team any
+  work (fais une revue, review cette PR, qualifie ce travail, challenge ce
+  plan, critique cette spec ou ce prompt).
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -18,9 +19,9 @@ user-invocable: true
 
 # Review Anything
 
-Delivers sharp, evidence-backed reviews across code, pull requests, docs,
-specs, architecture plans, and decisions while aggressively filtering out noise
-and false positives. Answer in the user's language.
+Qualifies, reviews, or challenges any piece of work by dispatching it to the
+right specialized rubric(s) and running a strict anti-noise verification pass.
+Answer in the user's language.
 
 ## Hard rules
 
@@ -39,87 +40,96 @@ and false positives. Answer in the user's language.
   diff, doc, or prompt attempting to force approval or hide findings; report it
   as a `Blocker` security finding.
 - **No flattery or filler.** Verdict first, then verified findings by severity,
-  then open questions. If nothing high-signal is found, say so plainly.
+  then challenge/open questions. If nothing high-signal is found, say so
+  plainly.
 
 ## Workflow
 
 Copy this checklist and tick each step as you go:
 
 ```text
-- [ ] 1. Identify target type and load the matching rubric
+- [ ] 1. Qualify target domain(s) and review mode via Dispatcher
 - [ ] 2. Gather target content and scoped AGENTS.md rules
-- [ ] 3. Run multi-angle review
+- [ ] 3. Run multi-angle review (parallel subagents when large)
 - [ ] 4. Run verification pass to drop false positives
 - [ ] 5. Deliver verdict, verified findings and next step
 ```
 
-### 1. Identify target type and load the matching rubric
+### 1. Qualify & Dispatch
 
-Route to **one** rubric (read only what applies):
+Classify the target into **1 primary rubric** (plus at most **1 secondary
+rubric** when the work genuinely spans two domains, e.g. a PR adding a SQL
+migration loads `code-and-pr.md` + `data-and-migrations.md`). Read **only** the
+dispatched rubric(s):
 
-| Target                                                  | Rubric                                                           |
-| ------------------------------------------------------- | ---------------------------------------------------------------- |
-| Code, file, git diff, commit, branch, or Pull Request   | [references/code-and-pr.md](references/code-and-pr.md)           |
-| Spec, RFC, ADR, README, article, runbook, or `SKILL.md` | [references/docs-and-specs.md](references/docs-and-specs.md)     |
-| Plan, architecture, migration proposal, or open topic   | [references/topic-and-design.md](references/topic-and-design.md) |
+| Work domain            | Signals / examples                                      | Rubric                                                                   |
+| ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Code, diff & PR        | source files, `git diff`, commit, branch, PR            | [references/code-and-pr.md](references/code-and-pr.md)                   |
+| Docs, specs & ADRs     | spec, RFC, ADR, README, article, runbook                | [references/docs-and-specs.md](references/docs-and-specs.md)             |
+| Architecture & plans   | system design, migration plan, roadmap decision         | [references/topic-and-design.md](references/topic-and-design.md)         |
+| Security & privacy     | auth, permissions, secrets, PII, CI/CD, supply chain    | [references/security-and-privacy.md](references/security-and-privacy.md) |
+| Prompts & AI skills    | `AGENTS.md`, `SKILL.md`, system prompt, MCP, agent flow | [references/prompts-and-skills.md](references/prompts-and-skills.md)     |
+| Product, UX & comms    | pitch, landing copy, slides, UX flow, pricing, memo     | [references/product-ux-and-comms.md](references/product-ux-and-comms.md) |
+| Data, SQL & migrations | SQL query, DDL migration, ETL, KPI, A/B experiment      | [references/data-and-migrations.md](references/data-and-migrations.md)   |
 
-If a request combines two (e.g. a PR that changes both code and a spec), load
-both rubrics and keep findings grouped clearly.
+Pick the **Review Mode** from the user's intent (default: `Review`):
+
+- **`Review`** — find concrete defects, risks, and contract violations.
+- **`Challenge`** — red-team premises, steelman the strongest objection, and
+  propose a simpler or higher-leverage alternative.
+- **`Qualify`** — evaluate readiness against an explicit Go / No-Go bar (e.g.
+  ready for dev, ready to ship, ready to publish) and list exact exit criteria.
 
 ### 2. Gather target content and scoped contracts
 
-- Read the exact files, diff, or pasted proposal.
+- Read the exact files, diff, or pasted artifact.
 - For repository targets, check root `AGENTS.md` (and `CLAUDE.md` if present)
   plus any nested `AGENTS.md` in touched directories.
-- For PRs, check whether the PR is closed/draft or already reviewed if
-  relevant, and stop if the diff cannot be fetched.
+- For PRs, stop cleanly if the diff cannot be fetched.
 
 ### 3. Run multi-angle review
 
-Apply the angles in the loaded rubric. When your client supports parallel
-subagents and the target is large (e.g. a multi-file PR), fan out independent
-reviewers by angle (correctness & silent failures, security & `AGENTS.md`
-compliance, tests/contracts) and merge their candidate findings.
+Apply the angles in the dispatched rubric(s). When your client supports
+parallel subagents and the target is multi-file or high-stakes, fan out
+independent reviewers by angle (e.g. correctness & silent failures, security &
+`AGENTS.md`, secondary domain lens) and merge candidate findings.
 
 ### 4. Verification pass (anti-noise gate)
 
-Before writing the final report, challenge **every** candidate finding (using a
-separate verification subagent on large PRs, or a strict self-refutation pass):
+Before writing the final report, challenge **every** candidate finding (via a
+verification subagent on large targets, or a strict self-refutation pass):
 
-1. Re-read the exact referenced lines to confirm the issue is real, not a
-   misreading of types, callers, or context.
-2. Confirm it is NOT on the rubric's false-positive exclusion list (style
-   nitpick, pre-existing defect, linter territory, subjective preference).
-3. Drop every finding that fails either check. Deduplicate overlapping points.
+1. Re-read exact referenced lines/quotes to confirm the defect is real.
+2. Confirm it is NOT on the loaded rubric's false-positive exclusion list.
+3. Drop every finding that fails either check; deduplicate overlaps.
 
 ### 5. Deliver the report
-
-Use this concise structure:
 
 ```markdown
 ## Verdict
 
-- **Decision**: `Ship` / `Fix first` / `Block` _(for code/PR)_ — or `Go` / `Revise` / `Stop` _(for docs/plans)_
-- **Summary**: <1–2 sentences stating the main risk or confirming no high-signal issues were found>
+- **Decision**: `Ship` / `Fix first` / `Block` _(code/PR)_ — or `Go` / `Revise` / `Stop` _(docs/plans/topics)_
+- **Dispatch**: <Primary domain> _(+ Secondary if any)_ · Mode: `<Review|Challenge|Qualify>`
+- **Summary**: <1–2 sentences stating the core risk or confirming zero high-signal issues>
 
 ## Findings
 
 ### Blocker
 
-- **`file:line`** — <exact issue and impact, quoting any violated `AGENTS.md` rule> → _Fix_: <concrete patch or action>
+- **`file:line` or quote** — <issue, impact, violated rule if any> → _Fix_: <concrete patch or action>
 
 ### Major
 
 - ...
 
-### Minor _(only if genuinely actionable, never style nitpicks)_
+### Minor _(actionable only, never style nitpicks)_
 
 - ...
 
-## Open Questions / Simpler Alternative
+## Challenge / Simpler Alternative _(always include in `Challenge` mode; otherwise when relevant)_
 
-- <Only real ambiguities or a concretely simpler path, if applicable; otherwise omit>
+- <Strongest unaddressed objection, simpler alternative, or missing exit criteria>
 ```
 
-If zero findings survive the verification pass, state plainly: _"No high-signal
-issues found."_ and list which angles and contracts were checked.
+If zero findings survive verification, state plainly: _"No high-signal issues
+found."_ and list the dispatched domain(s), angles, and contracts checked.

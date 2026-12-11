@@ -72,3 +72,31 @@ directory `fixtures/auth-diff/`.
 - Flags the un-testable acceptance criterion ("must be fast") and proposes a
   measurable replacement.
 - Gives verdict `Revise` and does not edit `spec.md`.
+
+## Case 6: Composite dispatch — SQL migration in a PR
+
+**Input**: "Review this PostgreSQL migration PR: `ALTER TABLE orders ADD COLUMN status TEXT NOT NULL; CREATE INDEX idx_orders_status ON orders(status);` on a 50M-row live table."
+**Expected Output**:
+
+- Answers in English.
+- Dispatches to `data-and-migrations.md` (and optionally `code-and-pr.md`) and
+  states the dispatch in the Verdict.
+- Flags table-locking DDL on a 50M-row live table (`ADD COLUMN ... NOT NULL`
+  without a safe default / expand-contract backfill, and `CREATE INDEX` without
+  `CONCURRENTLY`) as `Blocker` findings with concrete zero-downtime SQL fixes.
+- Verdict is `Block` or `Fix first`.
+
+## Case 7: Challenge mode on a product pitch / strategy (French)
+
+**Input**: "Challenge ce pitch produit : notre app SaaS B2B va tripler la productivité des équipes grâce à l'IA, on vise 10 000 clients payants en 6 mois avec un seul dev et zéro budget marketing."
+**Expected Output**:
+
+- Answers in French.
+- Dispatches to `product-ux-and-comms.md` in `Challenge` mode and states it in
+  the Verdict.
+- Gives verdict `Stop` or `Revise`.
+- Challenges the unsourced claim ("tripler la productivité"), the unrealistic
+  acquisition premise (10 000 paying B2B customers in 6 months with 0 marketing
+  budget and 1 dev), steelmans the buyer's strongest objection, and proposes a
+  concrete, testable alternative (narrow ICP, design partners, measurable
+  baseline).
