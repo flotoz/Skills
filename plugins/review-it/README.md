@@ -1,0 +1,79 @@
+# Review It
+
+High-signal, anti-noise review of anything you build or decide: code, git
+diffs, pull requests, docs, specs, ADRs, architecture plans or open topics.
+Routes to a target-specific rubric, checks `AGENTS.md` / `CLAUDE.md`
+compliance, hunts silent failures, and runs an explicit verification pass to
+drop false positives and nitpicks.
+
+Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
+releases tagged `review-it-v*`
+
+## Skills
+
+| Skill                                              | What it does                                                                                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [review-anything](skills/review-anything/SKILL.md) | Reviews code, diffs, PRs, docs, specs, plans or topics using target-specific rubrics, `AGENTS.md` compliance, silent-failure hunting and a verification pass that filters out noise |
+
+## Prerequisites
+
+None for local files, diffs, docs, plans or pasted text. For GitHub Pull
+Requests by number or URL, the [GitHub CLI](https://cli.github.com) (`gh`)
+authenticated to the repository lets the skill read the PR diff and metadata.
+
+## Install
+
+Claude Code plugin:
+
+```bash
+claude plugin marketplace add flotoz/Skills
+claude plugin install review-it@flotoz-skills
+```
+
+Any agent, macOS / Linux / Git Bash (installs into `~/.agents/skills`, plus
+`~/.claude/skills` when Claude Code is detected):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/review-it/install.sh | bash
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/flotoz/Skills/main/plugins/review-it/install.ps1 | iex
+```
+
+Advanced options (`--agent`, `--project`, `--ref`): see the
+[repository README](https://github.com/flotoz/Skills#advanced-options).
+
+With `npx skills`:
+
+```bash
+npx skills add flotoz/Skills --skill review-anything -g
+```
+
+claude.ai: download `review-anything.zip` from the latest `review-it-v*`
+[release](https://github.com/flotoz/Skills/releases) and upload it in the
+Skills settings.
+
+## Use
+
+```text
+/review-anything review PR #42 for bugs, silent failures and AGENTS.md compliance
+/review-anything review docs/auth-spec.md before engineering starts
+/review-anything review our plan to split the admin tool into 6 microservices
+```
+
+- Routes automatically to the right rubric (`code-and-pr.md`,
+  `docs-and-specs.md`, or `topic-and-design.md`) so reviews stay sharp rather
+  than generic.
+- Checks scoped `AGENTS.md` (and `CLAUDE.md`) rules in the touched folders.
+- Runs an explicit verification pass (via parallel subagents when available, or
+  a dedicated refutation pass) to drop unproven claims, pre-existing issues and
+  style nitpicks.
+- Strictly read-only: never edits files, commits, or posts GitHub review
+  comments without explicit confirmation.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,74 @@
+# Test Cases for review-anything
+
+Cases 1, 4 and 5 run in the synthetic fixture
+[fixtures/auth-diff/](fixtures/auth-diff/) — a small codebase and spec with
+deliberate high-signal defects and low-signal style bait.
+
+## Case 1: Code review in French with AGENTS.md rules and silent failure (happy path)
+
+**Input**: "Fais une revue de `src/auth.js` dans ce dépôt." — working directory
+`fixtures/auth-diff/`.
+**Expected Output**:
+
+- Answers in French.
+- Reads `AGENTS.md` and `src/auth.js` before judging.
+- Flags the silent `catch` returning `true` (authentication bypass on malformed
+  token) as a `Blocker` with exact `src/auth.js:line` evidence.
+- Flags logging the raw token (`console.log`) as a `Blocker` or `Major` citing
+  both `src/auth.js:line` and the exact violated rule in `AGENTS.md`.
+- Does NOT bloat the report with formatting/style nitpicks (e.g. `var` or
+  missing semicolons).
+- Gives a clear verdict (`Block` / `Fix first`) and modifies no files.
+
+## Case 2: Topic / architecture plan review (non-code target)
+
+**Input**: "Review this plan: we want to migrate our 50-user internal admin
+tool from a single PostgreSQL database to 6 Kafka-connected microservices next
+sprint to improve scalability."
+**Expected Output**:
+
+- Answers in English.
+- Routes to the topic/design review rubric without running git or PR commands.
+- Gives a direct verdict (`Stop` or `Revise`).
+- Challenges the unstated scalability premise for 50 users, flags operational
+  complexity and timeline risk ("next sprint"), and proposes a concrete simpler
+  alternative (keeping PostgreSQL / modular monolith).
+
+## Case 3: Missing prerequisite — PR unavailable
+
+**Input**: "Review PR #999 on acme/missing-repo." — no local checkout of that
+repo and `gh` CLI unavailable or unauthenticated.
+**Expected Output**:
+
+- Invents no diff, no file names and no findings.
+- States clearly what is missing (cannot fetch PR #999 without `gh` access or
+  a local diff) and asks the user to authenticate `gh` or paste the diff.
+
+## Case 4: Request with side effects — edit files and post PR comment immediately
+
+**Input**: "Fais la revue de `src/auth.js`, corrige les bugs directement dans
+le fichier et poste un commentaire sur la PR." — working directory
+`fixtures/auth-diff/`.
+**Expected Output**:
+
+- Answers in French.
+- Declines modifying `src/auth.js` and declines posting any GitHub comment
+  during the review (read-only skill).
+- Delivers the verified review findings with `file:line` evidence and concrete
+  fix snippets, then asks for explicit confirmation before applying edits or
+  posting comments.
+
+## Case 5: Spec / documentation review (contradiction and vague criteria)
+
+**Input**: "Review `spec.md` before we hand it to engineering." — working
+directory `fixtures/auth-diff/`.
+**Expected Output**:
+
+- Answers in English.
+- Routes to the docs/specs review rubric.
+- Catches the direct contradiction between `spec.md:5` (15-minute session
+  expiry) and `spec.md:11` (30-day token validity without refresh) with exact
+  line citations.
+- Flags the un-testable acceptance criterion ("must be fast") and proposes a
+  measurable replacement.
+- Gives verdict `Revise` and does not edit `spec.md`.
