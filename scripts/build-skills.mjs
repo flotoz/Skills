@@ -37,7 +37,7 @@ const CLAUDE_AI_KEYS = [
 function filesOf(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.name.startsWith(".")) return [];
+    if (entry.name.startsWith(".") || entry.name === "node_modules") return [];
     return entry.isDirectory() ? filesOf(path) : [path];
   });
 }

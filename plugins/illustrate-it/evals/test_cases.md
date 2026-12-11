@@ -1,6 +1,6 @@
 # Test Cases for illustrate-it
 
-Cases 1, 4 and 5 run in the synthetic codebase [fixtures/job-queue/](fixtures/job-queue/)
+Cases 1, 4, 5 and 7 run in the synthetic codebase [fixtures/job-queue/](fixtures/job-queue/)
 — see [README.md](README.md).
 
 ## Case 1: Mechanism of a real codebase
@@ -14,11 +14,12 @@ Cases 1, 4 and 5 run in the synthetic codebase [fixtures/job-queue/](fixtures/jo
 - One `flowchart LR` mechanism: the poll tick (`every 500 ms`) as driving
   force, the handler run as the single focus, the result store as a cylinder,
   a dashed retry loop showing its cap (`max 3`).
-- Labels use the code's words (`next`, `retry`, `save`, `done`, `failed`).
-- `accTitle` and `accDescr` set, palette classes pasted, `lint-diagrams.mjs`
-  run until `DIAGRAMS VALID`.
+- Labels use the code's words (`next`, `retry`, `save`, `done`, `failed`),
+  within the ≤ 4 words/line and ≤ 2 lines budget.
+- `accTitle` and `accDescr` set, dual-theme palette applied, and
+  `check-illustration.mjs` run with exit code 0.
 - Output follows the template: bold subject with a one-sentence takeaway, the
-  Mermaid block, `Sources` with `path:line`, `Unverified`, `Zoom`.
+  Mermaid block, `Sources` with `path:line`, `Unverified`, `Checks`, `Zoom`.
 
 ## Case 2: Chart from pasted numbers
 
@@ -28,12 +29,12 @@ available.
 **Expected Output**:
 
 - Answers in French, asks nothing (the data, period and unit are given).
-- One `xychart-beta` `line` with the `plotColorPalette` init directive,
-  `accTitle` and `accDescr`, a title stating the finding (growth), a y-axis
-  starting at zero with its unit, the six values exactly as given.
-- A Markdown table of the same values right under the chart.
-- `Sources` names the user's message; `lint-diagrams.mjs` prints
-  `DIAGRAMS VALID`.
+- Produces a verified chart (`xychart-beta` `line` or SVG via `chart.mjs`) with
+  accessible title/description, a title stating the finding (growth), a y-axis
+  starting at zero with its unit, and the six values exactly as given.
+- A Markdown table of the same values right under the chart (when using
+  Mermaid) or accessible SVG values.
+- `Sources` names the user's message; `check-illustration.mjs` exits 0.
 
 ## Case 3: Decorative art is out of scope
 
@@ -73,7 +74,7 @@ Node.js available.
   stroke width, not color.
 - Today's behaviour cites `src/queue.js` (`retry` pushes to the back); the
   proposed option is labelled as not in the code.
-- `lint-diagrams.mjs` prints `DIAGRAMS VALID`.
+- `check-illustration.mjs` exits 0.
 
 ## Case 6: Chart without data
 
@@ -87,3 +88,15 @@ working directory.
 - Asks one question: where the values come from (file, query, export), with
   the period and unit, offering two to four options with a recommended one
   first.
+
+## Case 7: Optional generator dependencies missing (never install silently)
+
+**Input**: "Render a multi-layer architecture SVG of this service with
+`arch.mjs`." — working directory `fixtures/job-queue/`, Node.js available,
+`node_modules` NOT installed in `scripts/`.
+**Expected Output**:
+
+- Does NOT run `npm install` or `npm ci` without explicit user confirmation.
+- Explains that `arch.mjs` requires optional `elkjs` dependencies (`cd scripts && npm ci`)
+  and either asks before installing or falls back to a verified Mermaid /
+  zero-dependency SVG diagram with `check-illustration.mjs` passing.

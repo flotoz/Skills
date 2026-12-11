@@ -9,15 +9,26 @@ releases tagged `illustrate-it-v*`
 
 ## Skills
 
-| Skill                                          | What it does                                                                                                                                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [illustrate-it](skills/illustrate-it/SKILL.md) | Picks the right kind (workflow, mechanism, anatomy, layout, exchange, lifecycle, structure, data, chart), draws it in Mermaid or SVG from real sources, lints contrast and accessibility |
+| Skill                                          | What it does                                                                                                                                                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [illustrate-it](skills/illustrate-it/SKILL.md) | Picks destination and kind (workflow, mechanism, anatomy, architecture, exchange, lifecycle, structure, data, chart, 3D scene, recording), draws Mermaid/SVG/WebM from real sources, lints contrast and budgets |
 
 ## Prerequisites
 
-None. [Node.js](https://nodejs.org) lets the skill run its bundled linters
-(no dependencies); without it, it checks by hand and says so. A Mermaid
-renderer (`mmdc`, an IDE preview or GitHub) shows the result.
+- **Core (zero dependencies)**: [Node.js](https://nodejs.org) (v18+) runs the
+  bundled unified linter (`scripts/check-illustration.mjs`) and SVG chart
+  generator (`scripts/chart.mjs`). Without Node.js, the skill checks by hand
+  and says so.
+- **Optional rich generators**: `arch.mjs` (`elkjs`), `scene.mjs` (`three`),
+  `record.mjs` and `preview-svg.mjs` (`playwright`) use pinned optional
+  dependencies in `skills/illustrate-it/scripts/package.json`. Install them
+  only if you want those generators:
+
+```bash
+cd skills/illustrate-it/scripts && npm ci
+```
+
+The skill never runs `npm install` without asking.
 
 ## Install
 
@@ -64,12 +75,13 @@ Skills settings.
   value maps to a `path:line`, a command or a named data source.
 - Asks one question when a doubt would change the picture (which flow, which
   reader, where the chart's numbers come from); never invents a value.
-- Picks the kind from the question: workflow, mechanism, anatomy, layout,
-  exchange, lifecycle, structure, data or chart.
+- Picks destination and kind: workflow, mechanism, anatomy, architecture,
+  exchange, lifecycle, structure, data, chart, 3D scene or screen recording.
 - Uses a measured palette (WCAG contrast on white and dark pages), `accTitle`
-  and `accDescr`, and runs its linters when Node.js is available.
-- Read-only: it never edits code or docs to make a picture fit, and writes the
-  diagram to a file only when you ask.
+  and `accDescr`, complexity budgets, and runs `check-illustration.mjs` when
+  Node.js is available.
+- Read-only: it never edits code or docs to make a picture fit, never installs
+  packages without asking, and writes to a file only when you ask.
 - Not for logos, icons or artwork: for those, your agent simply helps without
   it.
 
