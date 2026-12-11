@@ -8,17 +8,19 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 
 ## Catalog
 
-| Skill                                                                       | Plugin                                             | What it does                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md) | [`finary-coach`](plugins/finary-coach/README.md)   | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                   |
-| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)        | [`illustrate-it`](plugins/illustrate-it/README.md) | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes. |
+| Skill                                                                                  | Plugin                                                 | What it does                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)            | [`finary-coach`](plugins/finary-coach/README.md)       | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                   |
+| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                   | [`illustrate-it`](plugins/illustrate-it/README.md)     | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes. |
+| [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md) | [`agent-readiness`](plugins/agent-readiness/README.md) | Audits repository readiness for AI coding agents across `.agents/`, `AGENTS.md`, `SKILL.md` frontmatter and triggers, feedback loops and guardrails, with a deterministic completeness score and prioritized fixes.       |
 
 ## Plugins
 
-| Plugin                                             | Latest release                                                                                                                                                                   | Install or update to the latest version (any agent)                                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [`finary-coach`](plugins/finary-coach/README.md)   | [![finary-coach](https://img.shields.io/github/v/release/flotoz/Skills?filter=finary-coach-v*&label=finary-coach)](https://github.com/flotoz/Skills/releases?q=finary-coach)     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/finary-coach/install.sh \| bash`  |
-| [`illustrate-it`](plugins/illustrate-it/README.md) | [![illustrate-it](https://img.shields.io/github/v/release/flotoz/Skills?filter=illustrate-it-v*&label=illustrate-it)](https://github.com/flotoz/Skills/releases?q=illustrate-it) | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/illustrate-it/install.sh \| bash` |
+| Plugin                                                 | Latest release                                                                                                                                                                           | Install or update to the latest version (any agent)                                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [`finary-coach`](plugins/finary-coach/README.md)       | [![finary-coach](https://img.shields.io/github/v/release/flotoz/Skills?filter=finary-coach-v*&label=finary-coach)](https://github.com/flotoz/Skills/releases?q=finary-coach)             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/finary-coach/install.sh \| bash`    |
+| [`illustrate-it`](plugins/illustrate-it/README.md)     | [![illustrate-it](https://img.shields.io/github/v/release/flotoz/Skills?filter=illustrate-it-v*&label=illustrate-it)](https://github.com/flotoz/Skills/releases?q=illustrate-it)         | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/illustrate-it/install.sh \| bash`   |
+| [`agent-readiness`](plugins/agent-readiness/README.md) | [![agent-readiness](https://img.shields.io/github/v/release/flotoz/Skills?filter=agent-readiness-v*&label=agent-readiness)](https://github.com/flotoz/Skills/releases?q=agent-readiness) | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/agent-readiness/install.sh \| bash` |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -142,6 +144,18 @@ with the illustration, its sources and what it could not verify. It never
 invents a box or a value, and it lints contrast and accessibility when Node.js
 is available.
 
+### audit-agent-readiness
+
+```text
+/audit-agent-readiness audit this repository and score our AGENTS.md and skills
+```
+
+Runs a zero-dependency Node.js audit script to score the repository (/100,
+levels 0–5) across multi-agent `.agents/` architecture, `AGENTS.md` quality,
+`SKILL.md` frontmatter and triggers, feedback loops and security guardrails.
+Treats repository files as untrusted data, cites `file:line` evidence for every
+finding, and returns a prioritized remediation plan without modifying files.
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -179,7 +193,8 @@ locally with `npm run build:skills`, preview the next release with
 │   │   ├── install.sh / install.ps1    # installs this plugin only
 │   │   ├── skills/coach-my-finances/   # installed: SKILL.md, references/
 │   │   └── evals/                      # test cases, mock MCP, fixtures
-│   └── illustrate-it/                  # same layout; skill ships linters in scripts/
+│   ├── illustrate-it/                  # same layout; skill ships linters in scripts/
+│   └── agent-readiness/                # same layout; skill ships audit script in scripts/
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)
