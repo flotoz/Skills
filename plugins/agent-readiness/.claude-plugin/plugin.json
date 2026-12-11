@@ -1,7 +1,7 @@
 {
   "name": "agent-readiness",
   "displayName": "Agent Readiness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Audits how ready a repository is for AI coding agents across .agents/, AGENTS.md, SKILL.md frontmatter, feedback loops and guardrails, with a deterministic completeness score and prioritized fixes.",
   "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
   "homepage": "https://github.com/flotoz/Skills",
