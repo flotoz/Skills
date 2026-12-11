@@ -1,0 +1,19 @@
+{
+  "name": "review-it",
+  "displayName": "Review It",
+  "version": "0.1.0",
+  "description": "High-signal, anti-noise review of code, diffs, pull requests, docs, specs, architectures or decisions, with AGENTS.md compliance, silent-failure hunting and a verification pass to drop false positives.",
+  "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "review",
+    "code-review",
+    "pr-review",
+    "architecture",
+    "spec",
+    "quality",
+    "security"
+  ]
+}

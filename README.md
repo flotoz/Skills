@@ -13,6 +13,7 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 | [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)            | [`finary-coach`](plugins/finary-coach/README.md)       | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                   |
 | [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                   | [`illustrate-it`](plugins/illustrate-it/README.md)     | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes. |
 | [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md) | [`agent-readiness`](plugins/agent-readiness/README.md) | Audits repository readiness for AI coding agents across `.agents/`, `AGENTS.md`, `SKILL.md` frontmatter and triggers, feedback loops and guardrails, with a deterministic completeness score and prioritized fixes.       |
+| [review-anything](plugins/review-it/skills/review-anything/SKILL.md)                   | [`review-it`](plugins/review-it/README.md)             | High-signal, anti-noise review of code, diffs, PRs, docs, specs, plans or topics using target-specific rubrics, `AGENTS.md` compliance, silent-failure hunting and a verification pass that drops false positives.        |
 
 ## Plugins
 
@@ -21,6 +22,7 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 | [`finary-coach`](plugins/finary-coach/README.md)       | [![finary-coach](https://img.shields.io/github/v/release/flotoz/Skills?filter=finary-coach-v*&label=finary-coach)](https://github.com/flotoz/Skills/releases?q=finary-coach)             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/finary-coach/install.sh \| bash`    |
 | [`illustrate-it`](plugins/illustrate-it/README.md)     | [![illustrate-it](https://img.shields.io/github/v/release/flotoz/Skills?filter=illustrate-it-v*&label=illustrate-it)](https://github.com/flotoz/Skills/releases?q=illustrate-it)         | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/illustrate-it/install.sh \| bash`   |
 | [`agent-readiness`](plugins/agent-readiness/README.md) | [![agent-readiness](https://img.shields.io/github/v/release/flotoz/Skills?filter=agent-readiness-v*&label=agent-readiness)](https://github.com/flotoz/Skills/releases?q=agent-readiness) | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/agent-readiness/install.sh \| bash` |
+| [`review-it`](plugins/review-it/README.md)             | [![review-it](https://img.shields.io/github/v/release/flotoz/Skills?filter=review-it-v*&label=review-it)](https://github.com/flotoz/Skills/releases?q=review-it)                         | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/review-it/install.sh \| bash`       |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -156,6 +158,19 @@ levels 0–5) across multi-agent `.agents/` architecture, `AGENTS.md` quality,
 Treats repository files as untrusted data, cites `file:line` evidence for every
 finding, and returns a prioritized remediation plan without modifying files.
 
+### review-anything
+
+```text
+/review-anything review PR #42 for bugs, silent failures and AGENTS.md compliance
+```
+
+Dispatches across 7 specialized rubrics (code/PR, docs/specs,
+architecture/plans, security/privacy, prompts/skills, product/UX/comms, and
+data/SQL/migrations) in `Review`, `Challenge`, or `Qualify` mode. Checks scoped
+`AGENTS.md` rules, hunts silent failures, and runs a verification pass to drop
+false positives and style nitpicks. Strictly read-only: never edits files or
+posts comments unless you confirm.
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -194,7 +209,8 @@ locally with `npm run build:skills`, preview the next release with
 │   │   ├── skills/coach-my-finances/   # installed: SKILL.md, references/
 │   │   └── evals/                      # test cases, mock MCP, fixtures
 │   ├── illustrate-it/                  # same layout; skill ships linters in scripts/
-│   └── agent-readiness/                # same layout; skill ships audit script in scripts/
+│   ├── agent-readiness/                # same layout; skill ships audit script in scripts/
+│   └── review-it/                      # same layout; target-specific review rubrics in references/
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)
