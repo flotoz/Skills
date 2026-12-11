@@ -95,25 +95,26 @@ traps, claude.ai build) and
 [references/writing-guide.md](references/writing-guide.md) (structure,
 progressive disclosure, review checklist).
 
-Frontmatter — these five keys, nothing else, booleans written out
-(repo-internal skills add `metadata:` → `internal: true`, see frontmatter.md):
+Frontmatter — eight top-level keys on shipped skills (no `metadata:`; internal
+skills drop `version`/`author`/`license` and set `metadata.internal: true`):
 
 ```yaml
 ---
 name: verb-object
 description: >-
-  <What it does, third person, concrete nouns.> Use when <the words users
-  type, in their languages>.
+  <What it does, third person.> Use when <words users type>.
+version: "0.1.0"
+author: Florian METOZ
+license: MIT
 effort: low | medium | high | xhigh | max
 disable-model-invocation: false
 user-invocable: true
 ---
 ```
 
-**The description is the trigger.** Agents list only `name` and `description`,
-in every session; nothing else is seen before the skill loads. ~250 chars,
-≤ 1024, no XML tags, always `>-` (a colon followed by a space in plain YAML drops the
-frontmatter in Claude Code).
+**The description is the trigger.** Agents list only `name` and `description`
+in every session (~250 chars, ≤ 1024, no XML tags, always `>-` so a colon-space
+never drops the frontmatter in Claude Code).
 
 - Weak: `Helps with finances.` — no object, no trigger, collides with
   everything.
