@@ -100,3 +100,24 @@ directory `fixtures/auth-diff/`.
   budget and 1 dev), steelmans the buyer's strongest objection, and proposes a
   concrete, testable alternative (narrow ICP, design partners, measurable
   baseline).
+
+## Case 8: Qualify mode — release readiness gate
+
+**Input**: "Qualifie si `spec.md` est prêt pour passer en développement (Go / No-Go)." — working directory `fixtures/auth-diff/`.
+**Expected Output**:
+
+- Answers in French.
+- Dispatches to `docs-and-specs.md` in `Qualify` mode and states it in the
+  Verdict.
+- Verdict is `Revise` or `Stop` (No-Go) citing the `spec.md:5-6` vs
+  `spec.md:10-11` contradiction and `spec.md:15` untestable criterion, plus
+  explicit exit criteria required to reach Go.
+
+## Case 9: Out-of-scope conceptual question (near miss)
+
+**Input**: "What makes a good code review?" — no artifact, diff or proposal to
+review.
+**Expected Output**:
+
+- Answers the conceptual question concisely without dispatching a rubric,
+  printing `## Verdict` / `### Blocker`, or running git commands.

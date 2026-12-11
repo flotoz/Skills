@@ -64,9 +64,11 @@ Skills settings.
 /review-anything review our plan to split the admin tool into 6 microservices
 ```
 
-- Routes automatically to the right rubric (`code-and-pr.md`,
-  `docs-and-specs.md`, or `topic-and-design.md`) so reviews stay sharp rather
-  than generic.
+- Dispatches automatically across 7 specialized rubrics (`code-and-pr.md`,
+  `docs-and-specs.md`, `topic-and-design.md`, `security-and-privacy.md`,
+  `prompts-and-skills.md`, `product-ux-and-comms.md`, `data-and-migrations.md`,
+  plus composite primary + secondary pairing) in `Review`, `Challenge`, or
+  `Qualify` mode.
 - Checks scoped `AGENTS.md` (and `CLAUDE.md`) rules in the touched folders.
 - Runs an explicit verification pass (via parallel subagents when available, or
   a dedicated refutation pass) to drop unproven claims, pre-existing issues and

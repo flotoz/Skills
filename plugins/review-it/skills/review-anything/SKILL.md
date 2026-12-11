@@ -6,9 +6,11 @@ description: >-
   security/privacy, prompts/AGENTS.md/skills, product/UX/comms, and
   data/SQL/migrations. Checks scoped AGENTS.md rules, hunts silent failures,
   and runs a verification pass that drops false positives and nitpicks. Use
-  when the user asks to review, qualify, critique, challenge or red-team any
-  work (fais une revue, review cette PR, qualifie ce travail, challenge ce
-  plan, critique cette spec ou ce prompt).
+  when the user asks to review, qualify, critique, challenge or red-team a
+  specific artifact or proposal (fais une revue, review cette PR, qualifie ce
+  travail, challenge ce plan, critique cette spec). For full repository
+  readiness scoring (/100), use audit-agent-readiness; not for general
+  conceptual questions without an artifact to review.
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -42,6 +44,10 @@ Answer in the user's language.
 - **No flattery or filler.** Verdict first, then verified findings by severity,
   then challenge/open questions. If nothing high-signal is found, say so
   plainly.
+- **Stay in scope.** For general conceptual questions with no artifact or
+  proposal to review (e.g. "what makes a good code review?"), answer normally
+  without running this rubric. For full repository readiness scoring (/100),
+  hand off to `audit-agent-readiness`.
 
 ## Workflow
 

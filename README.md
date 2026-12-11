@@ -164,10 +164,12 @@ finding, and returns a prioritized remediation plan without modifying files.
 /review-anything review PR #42 for bugs, silent failures and AGENTS.md compliance
 ```
 
-Routes automatically to the right rubric (code/PR, docs/specs, or
-topic/architecture), checks scoped `AGENTS.md` rules, hunts silent failures,
-and runs a verification pass to filter out false positives and style nitpicks.
-Strictly read-only: never edits files or posts comments unless you confirm.
+Dispatches across 7 specialized rubrics (code/PR, docs/specs,
+architecture/plans, security/privacy, prompts/skills, product/UX/comms, and
+data/SQL/migrations) in `Review`, `Challenge`, or `Qualify` mode. Checks scoped
+`AGENTS.md` rules, hunts silent failures, and runs a verification pass to drop
+false positives and style nitpicks. Strictly read-only: never edits files or
+posts comments unless you confirm.
 
 ## Releases
 
