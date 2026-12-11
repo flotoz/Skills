@@ -1,0 +1,602 @@
+#!/usr/bin/env node
+// Render a chart spec (JSON) as an SVG that follows the GitHub light and dark
+// themes: highlighted bars, direct labels, a reference line and annotations,
+// which Mermaid's xychart cannot draw, and Sankey diagrams, which Mermaid's
+// sankey-beta draws unreadable on the dark theme. The spec is the source; the SVG is
+// written next to it. --table prints the Markdown table that goes under it.
+// --animate also writes <name>-animated.svg, a sankey whose flows fill once,
+// left to right, for a website or a slide; a doc keeps the still SVG.
+// Usage: node chart.mjs <chart.json>... [--table] [--animate]
+import { readFileSync, writeFileSync } from "node:fs";
+
+const WIDTH = 720;
+const MARGIN = 16;
+const CHAR_PX = 7.2; // average advance of the 13 px system font
+const SERIES_COUNT = 3;
+const DASHES = ["", "6 4", "2 4"];
+const LABEL_GAP = 16;
+
+const STYLE = `
+    .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; }
+    text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; font-variant-numeric: tabular-nums; }
+    .title { font-size: 15px; font-weight: 600; }
+    .muted { font-size: 12px; fill: #59636e; }
+    .value { font-size: 12px; font-weight: 600; }
+    .end { text-anchor: end; } .middle { text-anchor: middle; }
+    .grid { stroke: #d1d9e0; stroke-width: 1; stroke-dasharray: 2 4; }
+    .axis { stroke: #59636e; stroke-width: 1; }
+    .reference { stroke: #59636e; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .annotation { stroke: #59636e; stroke-width: 1; stroke-dasharray: 2 3; }
+    .bar { fill: #8B949E; } .bar-focus { fill: #0072B2; }
+    .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .series-0 { stroke: #0072B2; } .series-1 { stroke: #D55E00; } .series-2 { stroke: #009E73; }
+    .dot-0 { fill: #0072B2; } .dot-1 { fill: #D55E00; } .dot-2 { fill: #009E73; }
+    .node { fill: #8B949E; } .node-focus { fill: #0072B2; } .node-risk { fill: #D55E00; }
+    .link { fill: #8B949E40; } .link-focus { fill: #0072B240; } .link-risk { fill: #D55E0033; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; stroke: #3d444d; }
+      text { fill: #e6edf3; } .muted { fill: #9198a1; }
+      .grid { stroke: #3d444d; } .axis, .reference, .annotation { stroke: #9198a1; }
+    }`;
+
+const escape = (text) =>
+  String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+let decimals = 0; // one precision per chart keeps the figures aligned
+const format = (value, unit = "") =>
+  `${value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
+
+const textWidth = (text) => String(text).length * CHAR_PX;
+
+const ticks = (min, max) => {
+  const raw = (max - min || 1) / 4;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw);
+  const values = [];
+  for (
+    let v = Math.floor(min / step) * step;
+    v <= Math.ceil(max / step) * step + step / 2;
+    v += step
+  )
+    values.push(Number(v.toFixed(10)));
+  return values;
+};
+
+const validate = (spec, path) => {
+  const fail = (message) => {
+    throw new Error(`${path}: ${message}`);
+  };
+  if (!["bar", "barh", "line", "sankey"].includes(spec.type))
+    fail("type must be bar, barh, line or sankey");
+  if (!spec.title || !spec.description)
+    fail("title and description (the claim) are required");
+  if (spec.type === "sankey") return validateFlows(spec, fail);
+  if (
+    !Array.isArray(spec.categories) ||
+    !Array.isArray(spec.series) ||
+    spec.series.length === 0
+  )
+    fail("categories and series are required");
+  if (spec.type !== "line" && spec.series.length > 1)
+    fail("bars take one series: draw small multiples or a line");
+  if (spec.series.length > SERIES_COUNT)
+    fail(`at most ${SERIES_COUNT} series: split into small multiples`);
+  for (const series of spec.series)
+    if (series.values.length !== spec.categories.length)
+      fail(`series ${series.name} needs one value per category`);
+};
+
+const WIPE_SECONDS = 2.4;
+const FADE_SECONDS = 0.4;
+const ANIMATION = `
+    .wipe { animation: wipe ${WIPE_SECONDS}s ease-out 1 both; }
+    .fade { animation: fade ${FADE_SECONDS}s ease-out 1 both; }
+    @keyframes wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .wipe, .fade { animation: none; } }`;
+
+const header = (spec, height, animate = false) => {
+  const subtitle = spec.subtitle
+    ? `\n  <text class="muted" x="${MARGIN}" y="${MARGIN + 34}">${escape(spec.subtitle)}</text>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="t" aria-describedby="d">
+  <!-- Generated by .agents/skills/illustrate-it/scripts/chart.mjs from the .json next to it: edit the spec, not this file. -->
+  <title id="t">${escape(spec.title)}</title>
+  <desc id="d">${escape(spec.description)}</desc>
+  <style>${STYLE}${animate ? ANIMATION : ""}
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="${WIDTH - 1}" height="${height - 1}" rx="8"/>
+  <text class="title" x="${MARGIN}" y="${MARGIN + 14}">${escape(spec.title)}</text>${subtitle}`;
+};
+
+const plotTop = (spec) =>
+  MARGIN + (spec.subtitle ? 56 : 40) + (spec.annotations?.length ? 24 : 0);
+
+const isFocus = (spec, index) =>
+  !spec.focus || spec.focus.includes(spec.categories[index]);
+
+const referenceLine = (spec, left, right, y) =>
+  spec.reference
+    ? `\n  <line class="reference" x1="${left}" y1="${y(spec.reference.value)}" x2="${right}" y2="${y(spec.reference.value)}"/>` +
+      `\n  <text class="muted end" x="${right}" y="${y(spec.reference.value) - 6}">${escape(spec.reference.label)}</text>`
+    : "";
+
+const annotations = (spec, top, x, stop) =>
+  (spec.annotations ?? [])
+    .map(({ at, label }) => {
+      const index = spec.categories.indexOf(at);
+      const ax = x(index);
+      return (
+        `\n  <line class="annotation" x1="${ax}" y1="${top - 8}" x2="${ax}" y2="${stop(index)}"/>` +
+        `\n  <text class="muted" x="${ax + 6}" y="${top - 10}">${escape(label)}</text>`
+      );
+    })
+    .join("");
+
+const verticalBars = (spec) => {
+  const height = spec.height ?? 320;
+  const [series] = spec.series;
+  const top = plotTop(spec);
+  const bottom = height - MARGIN - 24;
+  const left = MARGIN;
+  const right = WIDTH - MARGIN;
+  const max = Math.max(...series.values, spec.reference?.value ?? 0);
+  const y = (value) => bottom - (value / max) * (bottom - top - 20);
+  const band = (right - left) / spec.categories.length;
+  const x = (index) => left + band * index + band / 2;
+  const barWidth = Math.min(band * 0.6, 64);
+  const bars = series.values
+    .map((value, index) => {
+      const cls = isFocus(spec, index) ? "bar-focus" : "bar";
+      return (
+        `\n  <rect class="${cls}" x="${x(index) - barWidth / 2}" y="${y(value)}" width="${barWidth}" height="${bottom - y(value)}" rx="2"/>` +
+        `\n  <text class="value middle" x="${x(index)}" y="${y(value) - 6}">${escape(format(value, spec.unit))}</text>` +
+        `\n  <text class="muted middle" x="${x(index)}" y="${bottom + 18}">${escape(spec.categories[index])}</text>`
+      );
+    })
+    .join("");
+  return (
+    header(spec, height) +
+    annotations(spec, top, x, (index) => y(series.values[index]) - 22) +
+    bars +
+    `\n  <line class="axis" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>` +
+    referenceLine(spec, left, right, y) +
+    "\n</svg>\n"
+  );
+};
+
+const horizontalBars = (spec) => {
+  const [series] = spec.series;
+  const rowHeight = 32;
+  const barHeight = 18;
+  const top = plotTop(spec);
+  const height = top + rowHeight * spec.categories.length + MARGIN;
+  const left = MARGIN + Math.max(...spec.categories.map(textWidth)) + 12;
+  const valueWidth =
+    Math.max(...series.values.map((v) => textWidth(format(v, spec.unit)))) + 8;
+  const right = WIDTH - MARGIN - valueWidth;
+  const max = Math.max(...series.values, spec.reference?.value ?? 0);
+  const x = (value) => left + (value / max) * (right - left);
+  const rows = series.values
+    .map((value, index) => {
+      const rowY = top + rowHeight * index;
+      const cls = isFocus(spec, index) ? "bar-focus" : "bar";
+      return (
+        `\n  <text class="end" x="${left - 12}" y="${rowY + barHeight - 4}">${escape(spec.categories[index])}</text>` +
+        `\n  <rect class="${cls}" x="${left}" y="${rowY}" width="${x(value) - left}" height="${barHeight}" rx="2"/>` +
+        `\n  <text class="value" x="${x(value) + 8}" y="${rowY + barHeight - 4}">${escape(format(value, spec.unit))}</text>`
+      );
+    })
+    .join("");
+  const reference = spec.reference
+    ? `\n  <line class="reference" x1="${x(spec.reference.value)}" y1="${top - 8}" x2="${x(spec.reference.value)}" y2="${height - MARGIN}"/>` +
+      `\n  <text class="muted" x="${x(spec.reference.value) + 6}" y="${top - 10}">${escape(spec.reference.label)}</text>`
+    : "";
+  return (
+    header(spec, height) +
+    rows +
+    `\n  <line class="axis" x1="${left}" y1="${top - 4}" x2="${left}" y2="${height - MARGIN - rowHeight + barHeight + 4}"/>` +
+    reference +
+    "\n</svg>\n"
+  );
+};
+
+const spreadLabels = (labels, top, bottom, gap = LABEL_GAP) => {
+  const sorted = [...labels].sort((a, b) => a.y - b.y);
+  sorted.forEach((label, index) => {
+    if (index > 0) label.y = Math.max(label.y, sorted[index - 1].y + gap);
+  });
+  const overflow = Math.max(0, sorted.at(-1).y - bottom);
+  sorted.forEach((label) => (label.y = Math.max(top, label.y - overflow)));
+  return labels;
+};
+
+const lines = (spec) => {
+  const height = spec.height ?? 320;
+  const top = plotTop(spec);
+  const bottom = height - MARGIN - 24;
+  const values = spec.series
+    .flatMap((s) => s.values)
+    .concat(spec.reference ? [spec.reference.value] : []);
+  const scale = ticks(spec.yMin ?? 0, Math.max(...values));
+  const [min, max] = [scale[0], scale.at(-1)];
+  const left = MARGIN + Math.max(...scale.map((t) => textWidth(format(t)))) + 8;
+  const right =
+    WIDTH -
+    MARGIN -
+    Math.max(
+      ...spec.series.map((s) =>
+        textWidth(`${s.name} ${format(s.values.at(-1), spec.unit)}`),
+      ),
+    ) -
+    16;
+  const y = (value) => bottom - ((value - min) / (max - min)) * (bottom - top);
+  const x = (index) =>
+    left + ((right - left) * index) / Math.max(1, spec.categories.length - 1);
+  const every = Math.ceil(spec.categories.length / 8);
+  const grid = scale
+    .map(
+      (t) =>
+        `\n  <line class="grid" x1="${left}" y1="${y(t)}" x2="${right}" y2="${y(t)}"/>` +
+        `\n  <text class="muted end" x="${left - 8}" y="${y(t) + 4}">${escape(format(t))}</text>`,
+    )
+    .join("");
+  const xLabels = spec.categories
+    .map((category, index) =>
+      index % every === 0 || index === spec.categories.length - 1
+        ? `\n  <text class="muted middle" x="${x(index)}" y="${bottom + 18}">${escape(category)}</text>`
+        : "",
+    )
+    .join("");
+  const ends = spreadLabels(
+    spec.series.map((s, index) => ({
+      index,
+      y: y(s.values.at(-1)) + 4,
+      text: s.name,
+      value: format(s.values.at(-1), spec.unit),
+    })),
+    top,
+    bottom,
+  );
+  const paths = spec.series
+    .map((s, index) => {
+      const d = s.values
+        .map(
+          (v, i) =>
+            `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+        )
+        .join(" ");
+      const dash = DASHES[index] ? ` stroke-dasharray="${DASHES[index]}"` : "";
+      const end = ends[index];
+      return (
+        `\n  <path class="line series-${index}" d="${d}"${dash}/>` +
+        `\n  <circle class="dot-${index}" cx="${x(s.values.length - 1)}" cy="${y(s.values.at(-1))}" r="3.5"/>` +
+        `\n  <text x="${right + 10}" y="${end.y}">${escape(end.text)} <tspan class="value">${escape(end.value)}</tspan></text>`
+      );
+    })
+    .join("");
+  return (
+    header(spec, height) +
+    grid +
+    annotations(spec, top, x, () => bottom) +
+    referenceLine(spec, left, right, y) +
+    paths +
+    xLabels +
+    "\n</svg>\n"
+  );
+};
+
+// ---------- Sankey: what flows from where to where ----------
+
+const MAX_FLOW_NODES = 15;
+const MAX_FLOW_COLUMNS = 5;
+const NODE_WIDTH = 12;
+const NODE_GAP = 14;
+const LINE_HEIGHT = 15;
+const BALANCE_TOLERANCE = 0.005; // rounding only: a node that leaks is missing a link
+
+const flowNodes = (links) => [
+  ...new Set(links.flatMap(({ source, target }) => [source, target])),
+];
+
+const flowTotals = (spec) => {
+  const inflow = new Map();
+  const outflow = new Map();
+  for (const { source, target, value } of spec.links) {
+    outflow.set(source, (outflow.get(source) ?? 0) + value);
+    inflow.set(target, (inflow.get(target) ?? 0) + value);
+  }
+  return { inflow, outflow };
+};
+
+const flowColumns = (spec, nodes) => {
+  const column = new Map(nodes.map((node) => [node, 0]));
+  for (let pass = 0; pass <= nodes.length; pass++) {
+    let moved = false;
+    for (const { source, target } of spec.links)
+      if (column.get(target) < column.get(source) + 1)
+        (column.set(target, column.get(source) + 1), (moved = true));
+    if (!moved) return column;
+  }
+  return null; // still moving after |nodes| passes: a cycle
+};
+
+const validateFlows = (spec, fail) => {
+  if (!Array.isArray(spec.links) || spec.links.length === 0)
+    fail("a sankey needs links: [{ source, target, value }]");
+  for (const link of spec.links) {
+    if (!link.source || !link.target || link.source === link.target)
+      fail("each link needs a source and a different target");
+    if (!(typeof link.value === "number" && link.value > 0))
+      fail(`link ${link.source} → ${link.target} needs a positive value`);
+  }
+  const nodes = flowNodes(spec.links);
+  if (nodes.length > MAX_FLOW_NODES)
+    fail(
+      `${nodes.length} nodes: at most ${MAX_FLOW_NODES}, group the small flows into Other`,
+    );
+  const column = flowColumns(spec, nodes);
+  if (!column)
+    fail(
+      "the links loop: a Sankey diagram reads one way, draw a loop as a flowchart",
+    );
+  if (Math.max(...column.values()) + 1 > MAX_FLOW_COLUMNS)
+    fail(`at most ${MAX_FLOW_COLUMNS} stages: split the flow`);
+  const { inflow, outflow } = flowTotals(spec);
+  for (const node of nodes) {
+    const [inValue, outValue] = [inflow.get(node), outflow.get(node)];
+    if (
+      inValue &&
+      outValue &&
+      Math.abs(inValue - outValue) >
+        BALANCE_TOLERANCE * Math.max(inValue, outValue)
+    )
+      fail(
+        `${node} receives ${inValue} but sends ${outValue}: add the missing link (left over, loss) so every flow balances`,
+      );
+  }
+  for (const name of [...(spec.focus ?? []), ...(spec.risk ?? [])])
+    if (!nodes.includes(name))
+      fail(`focus or risk node ${name} is not in the links`);
+};
+
+const flowRole = (spec, node) =>
+  spec.risk?.includes(node)
+    ? "risk"
+    : spec.focus?.includes(node)
+      ? "focus"
+      : "";
+
+const sankey = (spec, animate = false) => {
+  const height = spec.height ?? 360;
+  const nodes = flowNodes(spec.links);
+  const { inflow, outflow } = flowTotals(spec);
+  const value = (node) =>
+    Math.max(inflow.get(node) ?? 0, outflow.get(node) ?? 0);
+  const depth = flowColumns(spec, nodes);
+  const last = Math.max(...depth.values());
+  const column = (node) => depth.get(node); // a loss leaves at the stage it happens, beside the flow that goes on
+  const columns = Array.from({ length: last + 1 }, (_, index) =>
+    nodes.filter((node) => column(node) === index),
+  );
+  const total = columns[0].reduce((sum, node) => sum + value(node), 0);
+  const label = (node) => {
+    const share = spec.share
+      ? ` · ${Math.round((value(node) / total) * 100)}%`
+      : "";
+    return { name: node, figure: `${format(value(node), spec.unit)}${share}` };
+  };
+  const labelWidth = (node) =>
+    textWidth(`${label(node).name} ${label(node).figure}`);
+
+  const top = plotTop(spec);
+  const bottom = height - MARGIN;
+  const left = MARGIN + Math.max(...columns[0].map(labelWidth)) + 10;
+  const right =
+    WIDTH - MARGIN - Math.max(...columns[last].map(labelWidth)) - 10;
+  const scale = Math.min(
+    ...columns.map(
+      (list) =>
+        (bottom - top - NODE_GAP * (list.length - 1)) /
+        list.reduce((sum, node) => sum + value(node), 0),
+    ),
+  );
+  const x = (index) =>
+    left + ((right - left - NODE_WIDTH) * index) / Math.max(1, last);
+  const box = new Map();
+  for (const [index, list] of columns.entries()) {
+    const used =
+      list.reduce((sum, node) => sum + value(node) * scale, 0) +
+      NODE_GAP * (list.length - 1);
+    let y = top + (bottom - top - used) / 2;
+    for (const node of list) {
+      box.set(node, {
+        x: x(index),
+        y,
+        height: value(node) * scale,
+        out: 0,
+        in: 0,
+      });
+      y += value(node) * scale + NODE_GAP;
+    }
+  }
+
+  const byTargetY = [...spec.links].sort(
+    (a, b) => box.get(a.target).y - box.get(b.target).y,
+  );
+  const sourceY = new Map(
+    byTargetY.map((link) => {
+      const from = box.get(link.source);
+      const y = from.y + from.out;
+      from.out += link.value * scale;
+      return [link, y];
+    }),
+  );
+  const links = [...spec.links]
+    .sort((a, b) => box.get(a.source).y - box.get(b.source).y)
+    .map((link) => {
+      const [from, to] = [box.get(link.source), box.get(link.target)];
+      const [x0, x1] = [from.x + NODE_WIDTH, to.x];
+      const [y0, y1, band] = [
+        sourceY.get(link),
+        to.y + to.in,
+        link.value * scale,
+      ];
+      to.in += band;
+      const mid = (x0 + x1) / 2;
+      const role = flowRole(spec, link.target) || flowRole(spec, link.source);
+      const d =
+        `M${x0},${y0.toFixed(1)} C${mid},${y0.toFixed(1)} ${mid},${y1.toFixed(1)} ${x1},${y1.toFixed(1)} ` +
+        `L${x1},${(y1 + band).toFixed(1)} C${mid},${(y1 + band).toFixed(1)} ${mid},${(y0 + band).toFixed(1)} ${x0},${(y0 + band).toFixed(1)} Z`;
+      return `\n  <path class="link${role ? `-${role}` : ""}" d="${d}"><title>${escape(`${link.source} → ${link.target}: ${format(link.value, spec.unit)}`)}</title></path>`;
+    })
+    .join("");
+
+  const bars = nodes
+    .map((node) => {
+      const { x: nx, y, height: h } = box.get(node);
+      const role = flowRole(spec, node);
+      return `\n  <rect class="node${role ? `-${role}` : ""}" x="${nx}" y="${y.toFixed(1)}" width="${NODE_WIDTH}" height="${Math.max(1, h).toFixed(1)}" rx="2"/>`;
+    })
+    .join("");
+  const room = x(1) - x(0) - NODE_WIDTH - 16; // a middle label sits between its node and the next stage
+  const texts = columns
+    .flatMap((list, index) => {
+      const onLeft = index === 0;
+      const stacked = index > 0 && index < last; // name over figure, so the label fits between two stages
+      const widest = Math.max(
+        ...list.map((node) =>
+          Math.max(textWidth(label(node).name), textWidth(label(node).figure)),
+        ),
+      );
+      if (stacked && widest > room)
+        throw new Error(
+          `the labels of stage ${index + 1} need ${Math.ceil(widest)} px between two stages, ${Math.floor(room)} px are left: shorten the names, drop "share" or remove a stage`,
+        );
+      const placed = spreadLabels(
+        list.map((node) => ({
+          node,
+          y:
+            box.get(node).y +
+            box.get(node).height / 2 +
+            (stacked ? 4 - LINE_HEIGHT / 2 : 4),
+        })),
+        top + 12,
+        bottom - 4 - (stacked ? LINE_HEIGHT : 0),
+        stacked ? LABEL_GAP + LINE_HEIGHT : LABEL_GAP,
+      );
+      return placed.map(({ node, y }) => {
+        const tx = onLeft
+          ? box.get(node).x - 8
+          : box.get(node).x + NODE_WIDTH + 8;
+        const { name, figure } = label(node);
+        const classes = [onLeft ? "end" : "", animate ? "fade" : ""]
+          .filter(Boolean)
+          .join(" ");
+        const delay = animate
+          ? ` style="animation-delay: ${((WIPE_SECONDS * index) / Math.max(1, last)).toFixed(1)}s"`
+          : "";
+        const value = stacked
+          ? `<tspan class="value" x="${tx}" dy="${LINE_HEIGHT}">${escape(figure)}</tspan>`
+          : ` <tspan class="value">${escape(figure)}</tspan>`;
+        return `\n  <text${classes ? ` class="${classes}"` : ""}${delay} x="${tx}" y="${y.toFixed(1)}">${escape(name)}${value}</text>`;
+      });
+    })
+    .join("");
+  const flows = animate
+    ? `\n  <defs><clipPath id="reveal"><rect class="wipe" x="0" y="0" width="${WIDTH}" height="${height}"/></clipPath></defs>` +
+      `\n  <g clip-path="url(#reveal)">${links.replace(/\n/g, "\n  ")}${bars.replace(/\n/g, "\n  ")}\n  </g>`
+    : links + bars;
+  return header(spec, height, animate) + flows + texts + "\n</svg>\n";
+};
+
+const flowTable = (spec) => {
+  const total = flowNodes(spec.links)
+    .filter((node) => !spec.links.some((link) => link.target === node))
+    .reduce(
+      (sum, node) =>
+        sum +
+        spec.links
+          .filter((link) => link.source === node)
+          .reduce((s, link) => s + link.value, 0),
+      0,
+    );
+  return [
+    "| From | To | Amount | Share of total |",
+    "|---|---|---:|---:|",
+    ...spec.links.map(
+      (link) =>
+        `| ${link.source} | ${link.target} | ${format(link.value, spec.unit)} | ${Math.round((link.value / total) * 100)}% |`,
+    ),
+  ].join("\n");
+};
+
+const RENDERERS = {
+  bar: verticalBars,
+  barh: horizontalBars,
+  line: lines,
+  sankey,
+};
+
+const table = (spec) =>
+  spec.type === "sankey"
+    ? flowTable(spec)
+    : [
+        `| ${["", ...spec.series.map((s) => s.name)].join(" | ")} |`,
+        `|${["---", ...spec.series.map(() => "---:")].join("|")}|`,
+        ...spec.categories.map(
+          (category, index) =>
+            `| ${[category, ...spec.series.map((s) => format(s.values[index], spec.unit))].join(" | ")} |`,
+        ),
+      ].join("\n");
+
+const args = process.argv.slice(2);
+const printTable = args.includes("--table");
+const animate = args.includes("--animate");
+const paths = args.filter((arg) => !arg.startsWith("--"));
+if (paths.length === 0) {
+  console.error("usage: chart.mjs <chart.json>... [--table] [--animate]");
+  process.exit(2);
+}
+for (const path of paths) {
+  const spec = JSON.parse(readFileSync(path, "utf8"));
+  try {
+    validate(spec, path);
+  } catch ({ message }) {
+    console.error(message);
+    process.exit(1);
+  }
+  const figures =
+    spec.type === "sankey"
+      ? spec.links.map((link) => link.value)
+      : spec.series.flatMap((s) => s.values);
+  decimals = Math.max(
+    ...figures.map((v) => (String(v).split(".")[1] ?? "").length),
+  );
+  const out = path.replace(/\.json$/, ".svg");
+  try {
+    writeFileSync(out, RENDERERS[spec.type](spec));
+  } catch ({ message }) {
+    console.error(`${path}: ${message}`);
+    process.exit(1);
+  }
+  console.log(`Wrote ${out}`);
+  if (animate) {
+    if (spec.type !== "sankey") {
+      console.error(
+        `${path}: only a sankey animates; a ${spec.type} chart stays still`,
+      );
+      process.exit(1);
+    }
+    const animated = path.replace(/\.json$/, "-animated.svg");
+    writeFileSync(animated, RENDERERS.sankey(spec, true));
+    console.log(
+      `Wrote ${animated} (website or slide only: a doc embeds the still SVG)`,
+    );
+  }
+  if (printTable) console.log(`\n${table(spec)}\n`);
+}
