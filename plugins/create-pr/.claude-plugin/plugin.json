@@ -1,0 +1,19 @@
+{
+  "name": "create-pr",
+  "displayName": "Create PR",
+  "version": "0.1.0",
+  "description": "Manual-only workflow to open structured GitHub Pull Requests using Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt) with a zero-dependency debt scorer.",
+  "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "pull-request",
+    "git",
+    "github",
+    "ship-show-ask",
+    "conventional-commits",
+    "delivery",
+    "technical-debt"
+  ]
+}

@@ -77,3 +77,9 @@ the Claude API. Those only accept `name`, `description`, `license`,
 `allowed-tools`, `metadata`, `compatibility`, so the build keeps `license` and
 drops `version`, `author`, `effort` and the invocation keys. Claude Code, Codex
 and Cursor install from the repository and keep the full frontmatter.
+
+Runtime-specific extensions such as Claude Code's `paths`, `argument-hint`,
+`arguments`, `context: fork` or `model` are intentionally omitted and rejected
+by `verify:rules` on shipped skills: other runtimes (Codex, Antigravity, Warp)
+read only `name` and `description` at discovery time, so trigger conditions and
+manual-only rules must live in the `description` itself.
