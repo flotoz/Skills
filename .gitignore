@@ -1,5 +1,7 @@
 node_modules/
 dist/
+__pycache__/
+*.pyc
 
 # Agent config lives in .agents/ (committed). .claude is a local link to it,
 # created by `npm run setup` — never commit it, never write into it by hand.

@@ -13,6 +13,9 @@ branches, or GitHub Pull Requests.
 - Locate scoped instruction files: root `AGENTS.md` (and `CLAUDE.md` if
   present) plus any nested `AGENTS.md` in directories containing touched files.
   Ignore rules that belong to untouched packages.
+- Check recent **git history** on heavily modified lines (`git log -n 5` /
+  `git blame`) and prior PR comments when available to catch regressions
+  against earlier fixes or stale TODOs/comments.
 
 ## 2. High-signal review angles
 
@@ -30,6 +33,10 @@ parallel subagents when the client supports them):
    rule and its file).
 4. **High-risk test gaps**: missing tests only where the change introduces
    non-trivial branching, security boundaries, or regression risk.
+5. **Coherence & readability**: severe comprehension bottlenecks (deeply nested
+   control flow, misleading names, comments explaining _what_ instead of _why_),
+   mismatches with surrounding codebase patterns/conventions, or unnecessary
+   abstraction (YAGNI). Keep this pragmatic — never flag linter-handled style.
 
 ## 3. False positives — DO NOT flag
 

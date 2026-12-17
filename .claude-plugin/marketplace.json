@@ -67,6 +67,37 @@
         "quality",
         "security"
       ]
+    },
+    {
+      "name": "create-pr",
+      "source": "./plugins/create-pr",
+      "description": "Manual-only workflow to open structured GitHub Pull Requests using Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt) with a zero-dependency debt scorer.",
+      "category": "development",
+      "tags": [
+        "pull-request",
+        "git",
+        "github",
+        "ship-show-ask",
+        "conventional-commits",
+        "delivery",
+        "technical-debt"
+      ]
+    },
+    {
+      "name": "create-presentation",
+      "source": "./plugins/create-presentation",
+      "description": "Builds timed, fact-checked talk decks from a single self-contained 1920x1080 slides.html (sourced figures, speaker notes, WCAG contrast and font checks) and exports static PDF + presenter PPTX outside any git repository.",
+      "category": "productivity",
+      "tags": [
+        "presentation",
+        "slides",
+        "talk",
+        "deck",
+        "pdf",
+        "pptx",
+        "fact-check",
+        "html"
+      ]
     }
   ]
 }
