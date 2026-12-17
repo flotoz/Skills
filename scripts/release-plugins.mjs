@@ -95,8 +95,13 @@ for (const entry of marketplace.plugins) {
     throw new Error(`${manifestFile}: version "${version}" is not x.y.z`);
 
   const released = tagExists(`${plugin}-v${version}`);
-  const commits = commitsTouching(`${dir}/skills`, lastTag(plugin));
-  if (released && commits.length === 0) {
+  const prevTag = lastTag(plugin);
+  const commits = commitsTouching(`${dir}/skills`, prevTag);
+  const hasContentDiff =
+    !prevTag ||
+    git("diff", "--name-only", prevTag, "HEAD", "--", `${dir}/skills`).length >
+      0;
+  if (released && (commits.length === 0 || !hasContentDiff)) {
     console.log(`⏭️  ${plugin} ${version}: no skill change since its release`);
     continue;
   }
@@ -153,7 +158,18 @@ for (const { dir, manifestFile, version, next, commits } of releases) {
 }
 if (git("diff", "--cached", "--name-only")) {
   const summary = releases.map(({ plugin, next }) => `${plugin} ${next}`);
-  git("commit", "--message", `chore(release): ${summary.join(", ")}`);
+  const header = `chore(release): ${summary.join(", ")}`;
+  const commitArgs =
+    header.length <= 100
+      ? ["commit", "--message", header]
+      : [
+          "commit",
+          "--message",
+          `chore(release): publish ${releases.length} plugins`,
+          "--message",
+          summary.map((line) => `- ${line}`).join("\n"),
+        ];
+  git(...commitArgs);
   git("push", "origin", "HEAD:main");
 }
 
