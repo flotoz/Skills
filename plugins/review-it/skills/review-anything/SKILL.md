@@ -12,7 +12,7 @@ description: >-
   travail, challenge ce plan, critique cet ADR, cohérence, lisibilité). For
   full repository readiness scoring (/100), use audit-agent-readiness; not for
   general conceptual questions without an artifact to review.
-version: "0.1.0"
+version: "0.2.0"
 author: Florian METOZ
 license: MIT
 effort: medium
