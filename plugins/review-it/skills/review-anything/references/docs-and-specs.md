@@ -18,6 +18,9 @@ runbooks, or agent skills (`SKILL.md`).
    rollback/recovery path, unclear ownership, or unstated scope exclusions.
 5. **Signal-to-noise ratio**: redundant prose that repeats code or another
    document verbatim, creating drift risk.
+6. **Coherence & readability**: terminology drift (same concept named two
+   ways), buried conclusion, unexpanded acronyms for the stated audience, or
+   missing structure that forces a cold reader to hunt for the decision.
 
 ## 2. False positives — DO NOT flag
 

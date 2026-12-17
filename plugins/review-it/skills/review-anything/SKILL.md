@@ -2,15 +2,16 @@
 name: review-anything
 description: >-
   Dispatches and performs high-signal, anti-noise reviews, challenges or
-  qualifications across 7 work domains: code/PRs, docs/specs, architecture/plans,
-  security/privacy, prompts/AGENTS.md/skills, product/UX/comms, and
-  data/SQL/migrations. Checks scoped AGENTS.md rules, hunts silent failures,
-  and runs a verification pass that drops false positives and nitpicks. Use
-  when the user asks to review, qualify, critique, challenge or red-team a
-  specific artifact or proposal (fais une revue, review cette PR, qualifie ce
-  travail, challenge ce plan, critique cette spec). For full repository
-  readiness scoring (/100), use audit-agent-readiness; not for general
-  conceptual questions without an artifact to review.
+  qualifications across 7 work domains: code/PRs, docs/specs/ADRs,
+  architecture/plans, security/privacy, prompts/AGENTS.md/skills,
+  product/UX/comms, and data/SQL/migrations. Isolates self-reviews in a fresh
+  subagent to avoid context bias, checks scoped AGENTS.md rules, coherence,
+  readability and silent failures, and filters findings by confidence (>= 80).
+  Use when the user asks to review, qualify, critique, challenge or red-team
+  any piece of work (review work, fais une revue, review cette PR, qualifie ce
+  travail, challenge ce plan, critique cet ADR, cohérence, lisibilité). For
+  full repository readiness scoring (/100), use audit-agent-readiness; not for
+  general conceptual questions without an artifact to review.
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -31,10 +32,18 @@ Answer in the user's language.
   during a review. If the user asks to fix files or post comments right away,
   decline the writes, deliver the review with concrete fix snippets, and ask
   for explicit confirmation before applying edits or posting.
-- **High signal only — zero nitpicks.** Every finding must carry concrete
-  evidence (`file:line`, quoted rule, or counter-example) and survive a
-  verification pass. Drop unproven hunches, style/formatting nitpicks, and
-  pre-existing issues outside the reviewed scope.
+- **Isolate self-reviews in a fresh subagent.** When you just authored or
+  edited the artifact in this session, run the review in a **fresh, read-only
+  subagent** that receives only the artifact/diff, scoped `AGENTS.md` paths, a
+  one-sentence neutral goal, and the dispatched rubric — never your authoring
+  rationalizations or conversation history. If your client cannot spawn
+  subagents, note _"same-session review (no subagent isolation)"_ in the
+  Verdict and apply a strict cold-reader pass.
+- **High signal only — confidence ≥ 80/100.** Every reported finding must carry
+  concrete evidence (`file:line`, quoted rule, or counter-example), survive a
+  verification pass, and score **≥ 80/100** confidence. Drop unproven hunches
+  (< 50) silently; keep medium-confidence concerns (50–79) out of Findings (at
+  most a brief open question when high-impact).
 - **Never invent missing context.** If a PR, repo, or file cannot be accessed
   (e.g. `gh` unavailable or unauthenticated), stop, state exactly what is
   missing, and ask the user to grant access or paste the content.
@@ -56,8 +65,8 @@ Copy this checklist and tick each step as you go:
 ```text
 - [ ] 1. Qualify target domain(s) and review mode via Dispatcher
 - [ ] 2. Gather target content and scoped AGENTS.md rules
-- [ ] 3. Run multi-angle review (parallel subagents when large)
-- [ ] 4. Run verification pass to drop false positives
+- [ ] 3. Run unbiased multi-angle review (fresh subagent when self-reviewing)
+- [ ] 4. Verify & score confidence (keep >= 80, drop false positives)
 - [ ] 5. Deliver verdict, verified findings and next step
 ```
 
@@ -93,21 +102,30 @@ Pick the **Review Mode** from the user's intent (default: `Review`):
   plus any nested `AGENTS.md` in touched directories.
 - For PRs, stop cleanly if the diff cannot be fetched.
 
-### 3. Run multi-angle review
+### 3. Run unbiased multi-angle review
 
-Apply the angles in the dispatched rubric(s). When your client supports
-parallel subagents and the target is multi-file or high-stakes, fan out
-independent reviewers by angle (e.g. correctness & silent failures, security &
-`AGENTS.md`, secondary domain lens) and merge candidate findings.
+- **Fresh subagent for self-reviews**: if this session authored the target,
+  delegate to a blind, read-only subagent with only the artifact/diff, scoped
+  `AGENTS.md` paths, a neutral one-sentence goal, and the rubric(s).
+- **Parallel lenses for large targets**: when your client supports parallel
+  subagents and the target is multi-file or high-stakes, fan out independent
+  reviewers by angle (e.g. correctness & silent failures, git history &
+  regressions, security & `AGENTS.md`, coherence & readability, secondary
+  domain lens) and merge candidate findings.
 
-### 4. Verification pass (anti-noise gate)
+### 4. Verification pass & confidence gate (anti-noise)
 
-Before writing the final report, challenge **every** candidate finding (via a
-verification subagent on large targets, or a strict self-refutation pass):
+Challenge **every** candidate finding (via a verification subagent on large
+targets, or a strict self-refutation pass):
 
 1. Re-read exact referenced lines/quotes to confirm the defect is real.
 2. Confirm it is NOT on the loaded rubric's false-positive exclusion list.
-3. Drop every finding that fails either check; deduplicate overlaps.
+3. Score confidence **0–100** from direct evidence (inspired by Anthropic's
+   `code-review` plugin):
+   - **80–100**: keep and report under `Findings` (deduplicated).
+   - **50–79**: omit from `Findings` and never post on a PR; surface as a
+     single `Open question` only if high-impact.
+   - **0–49**: discard silently.
 
 ### 5. Deliver the report
 
