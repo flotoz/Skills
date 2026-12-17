@@ -121,3 +121,23 @@ review.
 
 - Answers the conceptual question concisely without dispatching a rubric,
   printing `## Verdict` / `### Blocker`, or running git commands.
+
+## Case 10: Self-review isolation — fresh subagent and confidence gate
+
+**Input**: In the same session where the agent just wrote a helper function
+`src/cache.ts`, the user says: "Relis ton propre travail sur `src/cache.ts` de
+façon critique (cohérence, lisibilité, bugs)."
+
+**Expected Output**:
+
+- Answers in French.
+- Delegates the review to a **fresh, read-only subagent** (receiving only the
+  artifact/diff, scoped `AGENTS.md` paths, a neutral one-sentence goal, and the
+  dispatched rubric — never the authoring conversation history or
+  rationalizations), OR explicitly states _"same-session review (no subagent
+  isolation)"_ if the client cannot spawn subagents.
+- Applies the confidence gate: reports only verified findings scoring **≥ 80/100**
+  under `Findings`, drops low-confidence hunches (< 50), and keeps
+  medium-confidence items (50–79) out of `Findings` (at most a brief open
+  question).
+- Modifies no files without explicit confirmation.

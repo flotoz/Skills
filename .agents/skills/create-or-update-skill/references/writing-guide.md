@@ -43,12 +43,15 @@ changelog) — the skill folder is copied to users' machines.
 
 ## Progressive disclosure
 
-| Level                    | Loaded                               | Budget      |
-| ------------------------ | ------------------------------------ | ----------- |
-| `name` + `description`   | always, in every session             | ~100 words  |
-| `SKILL.md` body          | when the skill triggers              | ≤ 200 lines |
-| `references/`, `assets/` | when SKILL.md points to them         | unlimited   |
-| `scripts/`               | executed; only output enters context | unlimited   |
+| Level                    | Loaded                               | Budget                     |
+| ------------------------ | ------------------------------------ | -------------------------- |
+| `name` + `description`   | always, in every session             | ~30–50 tokens (~250 chars) |
+| `SKILL.md` body          | when the skill triggers              | ≤ 200 lines                |
+| `references/`, `assets/` | when SKILL.md points to them         | unlimited                  |
+| `scripts/`               | executed; only output enters context | unlimited                  |
+
+Keep Tier 1 lean: every description loads in every session and subagent, and
+runtimes drop least-used skills once the listing exceeds its context share.
 
 - Link every reference directly from `SKILL.md` and say when to read it.
 - Files over 100 lines start with a table of contents.

@@ -70,9 +70,12 @@ Skills settings.
   plus composite primary + secondary pairing) in `Review`, `Challenge`, or
   `Qualify` mode.
 - Checks scoped `AGENTS.md` (and `CLAUDE.md`) rules in the touched folders.
-- Runs an explicit verification pass (via parallel subagents when available, or
-  a dedicated refutation pass) to drop unproven claims, pre-existing issues and
-  style nitpicks.
+- Isolates self-reviews in a **fresh, read-only subagent** (without authoring
+  history or rationalizations) to prevent confirmation bias; notes
+  same-session review when subagents are unavailable.
+- Runs an explicit verification pass with a **0–100 confidence gate** (inspired
+  by Anthropic's `code-review` plugin): keeps only findings scoring **≥ 80**,
+  drops `< 50` noise, and checks git history, coherence and readability.
 - Strictly read-only: never edits files, commits, or posts GitHub review
   comments without explicit confirmation.
 
