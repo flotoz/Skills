@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2026-12-18)
+
+- feat(illustrate-it): add change diagrams guide (`references/patterns/change.md`), 25 SVG legend chips (`references/patterns/legend/`), `edge-bends.mjs` lint check (max 2 bends per flowchart edge), and switch script tool resolution to `mise` (`mise-tool.mjs`, `.mise.toml`, `mise.lock`, `.mise/locks/`) replacing `scripts/package.json`
+
 ## 1.1.0 (2026-12-18)
 
 - feat(illustrate-it): expand chart gallery (radar, sunburst, donut, gauge, treemap, waterfall, nine-box, Stacey, EventStorming, funnel, scatter, box, slope, bullet, heatmap, calendar), add `messaging.md` pattern guide, `raster.mjs` exporter, `anatomy`/`cycle`/`shoe-shop`/`quote-request-path` examples, and `check-illustration.test.mjs` coverage (promoted from author-owned drafts and `flotoz/metoz-fr#161`)

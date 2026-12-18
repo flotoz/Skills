@@ -3,7 +3,7 @@
   <title id="t">Partner quote requests, by billing engine</title>
   <desc id="d">9,000 of 10,000 partner requests become a quote: APIM rejects 500, the engines fail on 500, and Graph prices half of all requests.</desc>
   <style>
-    .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; }
+    .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; } .occluder { fill: #ffffff; }
     text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; font-variant-numeric: tabular-nums; }
     .title { font-size: 15px; font-weight: 600; }
     .muted { font-size: 12px; fill: #59636e; }
@@ -19,10 +19,31 @@
     .dot-0 { fill: #0072B2; } .dot-1 { fill: #D55E00; } .dot-2 { fill: #009E73; }
     .node { fill: #8B949E; } .node-focus { fill: #0072B2; } .node-risk { fill: #D55E00; }
     .link { fill: #8B949E40; } .link-focus { fill: #0072B240; } .link-risk { fill: #D55E0033; }
+    .heat-high-1 { fill: #0072B210; } .heat-high-2 { fill: #0072B220; } .heat-high-3 { fill: #0072B230; } .heat-high-4 { fill: #0072B240; }
+    .slice { fill: #8B949E; } .track { fill: #8B949E33; } .area-0 { fill: #0072B21A; }
+    .big { font-size: 32px; font-weight: 600; }
+    .tint { fill: #8B949E40; } .tint-focus { fill: #0072B240; }
+    .tone-good { fill: #0072B226; } .tone-neutral { fill: #8B949E1A; } .tone-bad { fill: #D55E0026; }
+    .zone-1 { fill: #8B949E10; } .zone-2 { fill: #8B949E20; } .zone-3 { fill: #8B949E30; } .zone-4 { fill: #D55E0026; }
+    .zone-name { font-size: 14px; font-weight: 600; }
+    .rise { fill: #0072B2; } .fall { fill: #D55E00; } .delta-good { fill: #0072B2; } .delta-bad { fill: #D55E00; }
+    .band-1 { fill: #8B949E40; } .band-2 { fill: #8B949E2A; } .band-3 { fill: #8B949E14; } .tile { fill: #8B949E14; }
+    .point { fill: #8B949E40; stroke: #8B949E; stroke-width: 1.5; } .point-focus { fill: #0072B240; stroke: #0072B2; stroke-width: 1.5; }
+    .box { fill: #0072B226; stroke: #0072B2; stroke-width: 1.5; } .median { stroke: #1f2328; stroke-width: 2.5; } .outlier { fill: none; stroke: #D55E00; stroke-width: 1.5; }
+    .cal-none { fill: none; stroke: #8B949E; stroke-width: 1; stroke-dasharray: 2 2; } .cal-0 { fill: #8B949E1A; } .cal-1 { fill: #0072B226; } .cal-2 { fill: #0072B240; } .cal-3 { fill: #0072B2; }
+    .tile-focus { fill: #0072B240; } .tile-other { fill: #8B949E26; }
+    .es-event { fill: #B07D0026; stroke: #B07D00; stroke-width: 2; } .es-command { fill: #0072B226; stroke: #0072B2; stroke-width: 2; }
+    .es-policy { fill: #CC79A726; stroke: #CC79A7; stroke-width: 2; } .es-read { fill: #009E7326; stroke: #009E73; stroke-width: 2; }
+    .es-system { fill: #8B949E26; stroke: #8B949E; stroke-width: 2; } .es-hotspot { fill: #D55E0026; stroke: #D55E00; stroke-width: 2; stroke-dasharray: 4 3; }
+    .es-person { fill: none; stroke: #8B949E; stroke-width: 2.5; stroke-linecap: round; } .es-tag { font-size: 12px; font-weight: 600; }
+    .es-arrow { stroke: #59636e; stroke-width: 1.5; } .es-head { fill: #59636e; }
+    .target { stroke: #D55E00; stroke-width: 3.5; } .slope-other { stroke: #8B949E; stroke-width: 1.5; } .dot-other { fill: #8B949E; }
+    .heat-low-1 { fill: #D55E0010; } .heat-low-2 { fill: #D55E0020; } .heat-low-3 { fill: #D55E0030; } .heat-low-4 { fill: #D55E0040; }
     @media (prefers-color-scheme: dark) {
-      .canvas { fill: #0d1117; stroke: #3d444d; }
+      .canvas { fill: #0d1117; stroke: #3d444d; } .occluder { fill: #0d1117; }
       text { fill: #e6edf3; } .muted { fill: #9198a1; }
       .grid { stroke: #3d444d; } .axis, .reference, .annotation { stroke: #9198a1; }
+      .median { stroke: #e6edf3; } .es-arrow { stroke: #9198a1; } .es-head { fill: #9198a1; }
     }
     .wipe { animation: wipe 2.4s ease-out 1 both; }
     .fade { animation: fade 0.4s ease-out 1 both; }

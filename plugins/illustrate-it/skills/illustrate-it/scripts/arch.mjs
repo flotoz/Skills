@@ -6,13 +6,21 @@
 // node, colliding labels) runs on the layout, then check-illustration.mjs on the
 // SVG. For a slide, a website or a chat: a doc keeps its Mermaid fence.
 // Usage: node arch.mjs <architecture.json>...
-// Needs: npm ci --prefix .agents/skills/illustrate-it/scripts (and, for WebP, npx --prefix … playwright install chromium-headless-shell)
+// Needs: mise install -C .agents/skills/illustrate-it (elkjs, three, Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import ELK from "elkjs/lib/elk.bundled.js";
 import { lint } from "./check-illustration.mjs";
+import { importTool } from "./mise-tool.mjs";
 import { launchBrowser, writeWebp } from "./raster.mjs";
+
+let cachedElk;
+const loadElk = async () => {
+  if (!cachedElk) {
+    ({ default: cachedElk } = await importTool("elkjs", "lib/elk.bundled.js"));
+  }
+  return cachedElk;
+};
 
 const MARGIN = 24;
 const MIN_WIDTH = 720;
@@ -39,6 +47,7 @@ const MAX_NODES = 15;
 const MAX_NAME_CHARS = 24;
 const MAX_EDGE_LABEL_CHARS = 28;
 const MAX_BENDS = 2;
+const MARGIN_LINE_X = 24;
 const MAX_ASPECT = 3;
 const LEGEND_ROW = 28;
 const FORMATS = new Set(["svg", "webp"]);
@@ -299,6 +308,7 @@ const elkGraph = (spec) => {
 };
 
 export const layout = async (spec) => {
+  const ELK = await loadElk();
   const result = await new ELK().layout(elkGraph(spec));
   const boxes = new Map([
     ["root", { x: 0, y: 0, width: result.width, height: result.height }],
@@ -493,7 +503,9 @@ export const geometryProblems = (spec, placed) => {
 
 const STYLE = (spec) => `
     .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; }
-    .grid { fill: none; stroke: #d1d9e0; stroke-width: 0.5; }
+    .grid { fill: none; stroke: #b4b9e6; stroke-width: 0.75; }
+    .grid-rule { fill: none; stroke: #e1e3f5; stroke-width: 0.5; }
+    .margin { stroke: #eab0c0; stroke-width: 1; }
     .occluder { fill: #ffffff; }
     text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
     .name { font-weight: 600; }
@@ -520,7 +532,7 @@ ${Object.entries(ROLES)
     .e-hot { fill: none; stroke: #0072B2; stroke-width: 2.5; }
     .head { fill: #59636e; } .head-hot { fill: #0072B2; }
     @media (prefers-color-scheme: dark) {
-      .canvas { fill: #0d1117; stroke: #3d444d; } .grid { stroke: #3d444d; } .occluder { fill: #0d1117; }
+      .canvas { fill: #0d1117; stroke: #3d444d; } .grid { stroke: #343a66; } .grid-rule { stroke: #1d2140; } .margin { stroke: #5c2f3d; } .occluder { fill: #0d1117; }
       text { fill: #e6edf3; } .on-tint { fill: #e6edf3; } .hot-label { fill: #e6edf3; }
       .mono, .zone-label { fill: #9198a1; }
       .e-sync, .e-async { stroke: #9198a1; } .head { fill: #9198a1; }
@@ -655,12 +667,13 @@ export const render = (spec, placed) => {
   <style>${STYLE(spec)}
   </style>
   <defs>
-    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path class="grid" d="M24 0H0V24"/></pattern>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path class="grid-rule" d="M0 8H32M0 16H32M0 24H32"/><path class="grid" d="M32 0H0V32"/></pattern>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
     <marker id="arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="head-hot" d="M0,0 L10,5 L0,10 z"/></marker>
   </defs>
   <rect class="canvas" x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="8"/>
   <rect x="1" y="1" width="${width - 2}" height="${legendTop - 1}" fill="url(#grid)"/>
+  <line class="margin" x1="${MARGIN_LINE_X}" y1="1" x2="${MARGIN_LINE_X}" y2="${legendTop}"/>
 ${zones.join("\n")}
 ${edges.join("\n")}
 ${labels.join("\n")}
@@ -713,5 +726,11 @@ const main = async (paths) => {
   if (failures > 0) process.exit(1);
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
-  await main(process.argv.slice(2));
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
+}

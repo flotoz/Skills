@@ -5,10 +5,11 @@
 // WebM with a seek index, draws the cursor moving from one action to the next, and shows
 // the chapters and captions. The spec is the source; the video is written next to it.
 // Usage: node record.mjs <recording.json>...
-// Needs: npm ci --prefix .agents/skills/illustrate-it/scripts and npx --prefix … playwright install chromium
+// Needs: mise install -C .agents/skills/illustrate-it (Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { importTool } from "./mise-tool.mjs";
 
 const PACES = { slow: 1.5, human: 1, brisk: 0.7 };
 const TYPE_DELAY_MS = 90; // a steady typist: about 11 characters a second
@@ -175,11 +176,9 @@ if (paths.length === 0) {
 }
 let chromium;
 try {
-  ({ chromium } = await import("playwright"));
-} catch {
-  console.error(
-    "playwright is missing: run npm ci --prefix .agents/skills/illustrate-it/scripts",
-  );
+  ({ chromium } = await importTool("playwright"));
+} catch ({ message }) {
+  console.error(message);
   process.exit(2);
 }
 for (const path of paths) {

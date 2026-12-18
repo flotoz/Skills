@@ -7,19 +7,18 @@
 // cones, spheres and rounded slabs.
 // The spec is the source; the outputs are written next to it.
 // Usage: node scene.mjs <scene.json>...
-// Needs: npm ci --prefix .agents/skills/illustrate-it/scripts (and, for WebP, npx --prefix … playwright install chromium-headless-shell)
+// Needs: mise install -C .agents/skills/illustrate-it (elkjs, three, Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { lint } from "./check-illustration.mjs";
+import { importTool } from "./mise-tool.mjs";
 import { launchBrowser, writeWebp } from "./raster.mjs";
 
 let THREE;
 try {
-  THREE = await import("three");
-} catch {
-  console.error(
-    "three is missing: run npm ci --prefix .agents/skills/illustrate-it/scripts",
-  );
+  THREE = await importTool("three");
+} catch ({ message }) {
+  console.error(message);
   process.exit(2);
 }
 const {

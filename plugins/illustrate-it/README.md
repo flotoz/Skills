@@ -20,15 +20,17 @@ releases tagged `illustrate-it-v*`
   generator (`scripts/chart.mjs`). Without Node.js, the skill checks by hand
   and says so.
 - **Optional rich generators**: `arch.mjs` (`elkjs`), `scene.mjs` (`three`),
-  `record.mjs` and `preview-svg.mjs` (`playwright`) use pinned optional
-  dependencies in `skills/illustrate-it/scripts/package.json`. Install them
-  only if you want those generators:
+  `record.mjs` and `preview-svg.mjs` (`playwright`), plus `render.sh`
+  (`@mermaid-js/mermaid-cli`) use locked optional dependencies in
+  `skills/illustrate-it/.mise.toml` and `mise.lock`. Install them only after
+  confirming with the user:
 
 ```bash
-cd skills/illustrate-it/scripts && npm ci
+mise trust -C skills/illustrate-it && mise install -C skills/illustrate-it
 ```
 
-The skill never runs `npm install` without asking.
+The skill never runs `mise trust`, `mise install`, or Playwright browser
+installs without asking.
 
 ## Install
 

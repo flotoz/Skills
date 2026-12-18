@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" role="img" aria-labelledby="t d">
+  <title id="t">queue, topic</title>
+  <desc id="d">Legend: amber horizontal cylinder means queue, topic.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .async { fill: #B07D0026; stroke: #B07D00; stroke-width: 1.5; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="120" height="24"/>
+  <path class="async" d="M6 4H22A4 8 0 0 1 22 20H6A4 8 0 0 1 6 4Z"/><path class="async" d="M22 4A4 8 0 0 0 22 20"/>
+  <text x="32" y="16">queue, topic</text>
+</svg>

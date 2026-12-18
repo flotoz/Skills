@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71 24" role="img" aria-labelledby="t d">
+  <title id="t">store</title>
+  <desc id="d">Legend: green cylinder means store.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .store { fill: #009E7326; stroke: #009E73; stroke-width: 1.5; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="71" height="24"/>
+  <path class="store" d="M2 7V17A12 3 0 0 0 26 17V7A12 3 0 0 0 2 7A12 3 0 0 0 26 7"/>
+  <text x="32" y="16">store</text>
+</svg>

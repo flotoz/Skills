@@ -52,7 +52,7 @@ const ALLOWED_THEME_KEYS = new Set([
   "backgroundColor",
   "plotColorPalette",
 ]);
-const DECORATIVE = new Set([".canvas", ".grid"]); // frame and gridlines: every value is labelled elsewhere
+const DECORATIVE = new Set([".canvas", ".grid", ".grid-rule", ".margin"]); // frame and gridlines: every value is labelled elsewhere
 const OCCLUDER = ".occluder"; // an underlay that hides what is behind it: it must be the canvas itself
 const PALETTE = new Set([
   "8b949e",
@@ -61,6 +61,8 @@ const PALETTE = new Set([
   "b07d00",
   "cc79a7",
   "d55e00", // palette.md strokes, also as tints
+  "8957e5",
+  "0e8a8a", // palette.md change diagram: code and domain kinds
   "1f2328",
   "e6edf3",
   "59636e",
@@ -69,6 +71,12 @@ const PALETTE = new Set([
   "0d1117",
   "d1d9e0",
   "3d444d", // SVG tokens
+  "b4b9e6",
+  "e1e3f5",
+  "eab0c0",
+  "343a66",
+  "1d2140",
+  "5c2f3d", // Seyès paper: squares, rulings, margin
 ]);
 
 const luminance = (hex) => {

@@ -9,7 +9,7 @@ description: >-
   illustrate, diagram, chart, or visualize how something works (schéma,
   graphique, Sankey, heatmap, radar, camembert, jauge, 3D, visuel). Not for
   logos, icons or full videos (use create-video).
-version: "1.1.0"
+version: "1.2.0"
 author: Florian METOZ
 license: MIT
 effort: medium
@@ -28,7 +28,7 @@ Answer in the user's language; keep code identifiers as they are.
 ## Hard rules
 
 - **Read-only.** Never edit code or docs to make a picture fit. Write the illustration to a file only when the user asks, and never run `gh pr create` or post to a PR without explicit user confirmation (or hand off to `create-pr`).
-- **Install nothing without asking.** Only run `npm install` or Playwright browser installs after the user confirms.
+- **Install nothing without asking.** Only run `mise trust`, `mise install`, or Playwright browser installs after the user confirms.
 - **Step aside for artwork.** Logos, icons, and illustrations of art/brand are out of scope; full videos go to `create-video`.
 
 ## 0. Know where it goes
@@ -49,6 +49,7 @@ Infer the destination and the format from the request and the file at hand. A do
 | The same, on a slide, a website or a chat                                                                                           | Architecture showcase: roles, icons, zones, hot path (`arch.mjs` → SVG, WebP)                                                                           | `architecture.md`                                   |
 | How does data move through stages?                                                                                                  | `flowchart LR`, one `subgraph` per deployable; amounts that add up are a Sankey (`chart.md`)                                                            | `flowchart.md`                                      |
 | What does this option change?                                                                                                       | Before/after on one skeleton                                                                                                                            | `flowchart.md`                                      |
+| What does this PR add, change or remove? (a PR, a changelog, a migration note)                                                      | Change diagram: colour and shape per kind, border per change, one view picked by the reviewer's question                                                | `change.md`                                         |
 | What are the steps, what decides, who does each?                                                                                    | `flowchart LR` for decisions, `TD` for a workflow, the role on each step's second line                                                                  | `flowchart.md`                                      |
 | Which checks must pass before it acts?                                                                                              | Gate chain: the checks in one `subgraph`, one exit for any failure                                                                                      | `flowchart.md`                                      |
 | Who calls whom, in what order?                                                                                                      | `sequenceDiagram` + `autonumber`                                                                                                                        | `sequence.md`                                       |
@@ -80,6 +81,7 @@ Read only the template file you need. For `gitGraph`, use the Mermaid syntax uns
 - A diamond holds a question of at most 3 words: it grows with the square of its label. Three or more checks that end in the same exit are a gate chain, a numbered `subgraph` with one `all pass` and one `any fails` edge, never a ladder of diamonds whose `no` edges all cross to one node (`flowchart.md`).
 - Every meaningful edge gets a verb, plus a protocol when it matters (`POST /quotes · HTTPS`). Never write `uses`.
 - One reading direction, one-way arrows. A loop is one labelled back-edge, never a ring.
+- An edge bends twice at most: `render.sh` fails one that bends more (`scripts/edge-bends.mjs`). Reorder the declarations, move a node across a `subgraph`, flip `LR`/`TD`, or start with the `NETWORK_SIMPLEX` frontmatter of `change.md`.
 - One `focus` element is the point of the picture, and everything else stays neutral. Leave it out when the claim is the whole flow. The outcomes still read apart: `✓` on the success end, `risk` and `✗` on the failure end.
 
 ## 4. Readable on black and on white
@@ -101,12 +103,12 @@ Never pin a colour against the theme swap:
 
 `scripts/check-illustration.mjs` enforces these rules and section 5's: colours and contrast, theme overrides, diagram types outside the section 2 picker, `accTitle`/`accDescr`, image alt text, no legacy raster or video (PNG, JPEG, GIF, BMP, TIFF, ICO, HEIC, AVIF, MP4, MOV, AVI…) embedded in a doc, the flowchart label and diamond budgets, edges that converge on one exit, `<small>`, and the SVG canvas, ink and font size. `render.sh` and `preview-svg.mjs` run it first.
 
-Never let colour carry meaning alone: pair it with a shape (`cyl` store, `das` queue, `stadium` actor, `hex` third party), a line style (`-.->` async) or a text tag (`✗ removed`, `new`). Never let red versus green be the only contrast. Colour answers one question per picture: emphasis by default, else status, order (one hue whose tint deepens) or, for an inventory only, kind (`references/palette.md`).
+Never let colour carry meaning alone: pair it with a shape (`cyl` store, `das` queue, `stadium` actor, `hex` third party), a line style (`-.->` async) or a badge (`＋` new, `✎` changed, `❌` removed, `✗` fails). Never let red versus green be the only contrast. Colour answers one question per picture: emphasis by default, else status, order (one hue whose tint deepens) or, for an inventory only, kind (`references/palette.md`). A change diagram is the exception: colour and shape tell the kind, the border and the badge tell the change (`change.md`).
 
 ## 5. Accessible to every reader
 
 - The diagram starts with `accTitle:` (≤ 8 words) and `accDescr:` (the claim, conclusion first, 1–3 sentences, never a list of boxes). An SVG carries the same in `<title>` and `<desc>`, an `<img>` in its `alt`.
-- A sentence before the fence introduces it. After the fence, an italic caption gives the takeaway and the legend of every repeated encoding: `*Dashed arrows are asynchronous; the highlighted node is the one this ADR changes.*` Past three encodings, or with any abbreviation on the drawing (ACL, OHS/PL, P/C), a key table follows the caption: one row per encoding or abbreviation the drawing uses, none it does not.
+- A sentence before the fence introduces it. After the fence, an italic caption gives the takeaway and the legend of every repeated encoding: `*Dashed arrows are asynchronous; the highlighted node is the one this ADR changes.*` With two encodings or more, a closed `<details><summary><sub>Legend</sub></summary>` fold follows the caption: one chip of `references/patterns/legend/` per encoding the drawing uses, none it does not, each an image tag 20 px high (`<img src="…/legend/focus.svg" alt="the point of the picture" height="20">`), by its path in a repository doc and by its absolute URL in a PR body (`patterns/change.md`); the caption then keeps the takeaway only. Any abbreviation on the drawing (ACL, OHS/PL, P/C) still gets a key table: one row per abbreviation it uses.
 - A chart, a diagram of more than 10 nodes, or one that backs a decision (an ADR, an option choice), gets a list or table with the same facts under it.
 - Text is never smaller than 12 px in an SVG, and nothing moves in a doc: no animation. Motion is for a website, a slide, a PR or a chat, played once (`motion.md`).
 - Write labels in the user's language (keeping code identifiers as they are); expand acronyms unless common in the team.
@@ -121,7 +123,7 @@ Read both PNGs of every diagram, the dark one first. Fix in this order:
 
 1. lint and parse errors;
 2. truth against the code;
-3. shape: too tall for one screen, a ladder of diamonds, or a fan of same-label edges (section 3);
+3. shape: too tall for one screen, an edge bending more than twice, a ladder of diamonds, or a fan of same-label edges (section 3);
 4. crossing edges (reorder declarations, move a node across a `subgraph`, flip `LR`/`TD`);
 5. clipped or overlapping labels;
 6. anything invisible or glowing on either background;
@@ -138,7 +140,7 @@ An SVG skips step 1: preview it with `scripts/preview-svg.mjs` (`references/svg.
 
 - Descriptive ids (`billingApi`, not `A`), never a keyword: `graph`, `end`, `subgraph`, `style`, `class` break the parser (use `msGraph`). Quote labels that hold punctuation: `-->|"reads (hit)"|`.
 - `<br/>` is safe; `<small>`, `<b>`, `<i>` and `fa:` icons are not: GitHub sizes a `<small>` line small but paints it full size.
-- `render.sh` pins the Mermaid version and settings GitHub renders with: ELK layout and the `neo` look, whose soft node shadow is GitHub's, not yours. GitHub ignores icon packs. Use `flowchart` or `arch.mjs` instead of unsupported beta types (`architecture-beta`, `block-beta`), which `check-illustration.mjs` rejects.
+- `render.sh` uses the settings GitHub renders with: ELK layout and the `neo` look, whose soft node shadow is GitHub's, not yours. Its Mermaid is the one `mise.lock` locks under mermaid-cli, possibly newer than GitHub's. GitHub ignores icon packs. Use `flowchart` or `arch.mjs` instead of unsupported beta types (`architecture-beta`, `block-beta`), which `check-illustration.mjs` rejects.
 - A diagram ships in the doc change it serves (`docs(<scope>): …`).
 - When returning a standalone illustration in chat, close with concise `Sources`, `Unverified` (or `none`), `Checks`, and `Zoom` lines.
 
