@@ -1,6 +1,6 @@
 # Frontmatter
 
-This repository uses eight top-level keys on shipped skills (no `metadata:`
+This repository uses eight required top-level keys on shipped skills (plus optional `sources`, no `metadata:`
 block). `npm run verify:rules` rejects any other key and any YAML that does not
 parse. Repo-internal skills in `.agents/skills/` omit `version`/`author`/`license`
 and add `metadata:` → `internal: true`: `npx skills` scans `.agents/skills/`
@@ -32,6 +32,7 @@ user-invocable: true
 | `effort`                   | `low` · `medium` · `high` · `xhigh` · `max`                                                      | Claude Code reasoning effort while the skill runs                  |
 | `disable-model-invocation` | `true` / `false`, always written                                                                 | Whether the agent may start the skill on its own                   |
 | `user-invocable`           | `true` / `false`, always written                                                                 | Whether it appears in the `/` menu                                 |
+| `sources` _(optional)_     | YAML list of non-empty strings (or `[]`)                                                         | Inspiration / attribution refs; stripped from `claude.ai` zips     |
 
 ## YAML pitfall
 
