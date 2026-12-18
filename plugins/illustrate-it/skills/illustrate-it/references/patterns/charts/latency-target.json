@@ -1,0 +1,12 @@
+{
+  "type": "bar",
+  "title": "p95 quote latency per month",
+  "subtitle": "Milliseconds · target 200 ms",
+  "description": "The p95 latency stayed above the 200 ms target until the cache shipped in September, then fell to about half of it.",
+  "unit": "ms",
+  "categories": ["Jun", "Jul", "Aug", "Sep", "Oct"],
+  "series": [{ "name": "p95", "values": [320, 310, 300, 120, 110] }],
+  "focus": ["Sep", "Oct"],
+  "reference": { "value": 200, "label": "Target 200 ms" },
+  "annotations": [{ "at": "Sep", "label": "Cache shipped" }]
+}

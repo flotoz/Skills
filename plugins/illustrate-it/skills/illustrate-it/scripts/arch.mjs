@@ -12,6 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { lint } from "./check-illustration.mjs";
+import { launchBrowser, writeWebp } from "./raster.mjs";
 
 const MARGIN = 24;
 const MIN_WIDTH = 720;
@@ -670,52 +671,6 @@ ${legend.join("\n")}
 `;
 };
 
-// ---------- WebP ----------
-
-const DARK_BLOCK =
-  /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{([\s\S]*?)\n\s*\}/;
-const themed = (svg, theme) =>
-  svg.replace(DARK_BLOCK, theme === "dark" ? "$1" : "");
-const WEBP_QUALITY = 0.9;
-
-const exportRaster = async (svg, base, spec, browser) => {
-  const page = await browser.newPage();
-  const viewBox = svg
-    .match(/viewBox="([^"]+)"/)[1]
-    .split(" ")
-    .map(Number);
-  const scale = spec.scale ?? 2;
-  const written = [];
-  try {
-    for (const theme of spec.themes ?? ["light", "dark"]) {
-      const encoded = await page.evaluate(
-        async ({ source, width, height, quality }) => {
-          const image = new Image();
-          image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(source)))}`;
-          await image.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          canvas.getContext("2d").drawImage(image, 0, 0, width, height);
-          return canvas.toDataURL("image/webp", quality).split(",")[1];
-        },
-        {
-          source: themed(svg, theme),
-          width: viewBox[2] * scale,
-          height: viewBox[3] * scale,
-          quality: WEBP_QUALITY,
-        },
-      );
-      const path = `${base}-${theme}.webp`;
-      writeFileSync(path, Buffer.from(encoded, "base64"));
-      written.push(path);
-    }
-  } finally {
-    await page.close();
-  }
-  return written;
-};
-
 // ---------- Entry point ----------
 
 const main = async (paths) => {
@@ -734,12 +689,12 @@ const main = async (paths) => {
       writeFileSync(`${base}.svg`, render(spec, placed));
       console.log(`OK    ${base}.svg`);
       if ((spec.outputs ?? ["svg"]).includes("webp")) {
-        browser ??= await (await import("playwright")).chromium.launch();
-        for (const written of await exportRaster(
+        browser ??= await launchBrowser();
+        for (const written of await writeWebp(
           readFileSync(`${base}.svg`, "utf8"),
           base,
-          spec,
           browser,
+          { scale: spec.scale, themes: spec.themes },
         ))
           console.log(`OK    ${written}`);
       }

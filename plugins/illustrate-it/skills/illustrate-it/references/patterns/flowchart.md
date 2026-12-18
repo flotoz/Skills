@@ -20,7 +20,7 @@ flowchart LR
     redis@{ shape: cyl, label: "Redis<br/>tariff cache" }
     cosmos@{ shape: cyl, label: "Cosmos DB<br/>tariffs" }
     bus@{ shape: das, label: "Service Bus" }
-    dataExport["DataExport"]
+    fileExport["FileExport"]
   end
 
   partner -->|"POST /quotes · HTTPS"| apim
@@ -28,13 +28,13 @@ flowchart LR
   billingApi -->|"reads (hit)"| redis
   billingApi -.->|reads on miss| cosmos
   billingApi -.->|publishes QuoteCreated| bus
-  bus -.->|consumes| dataExport
+  bus -.->|consumes| fileExport
 
   classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
   classDef context fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,rx:6,ry:6
   classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px,rx:6,ry:6
   class billingApi focus
-  class partner,bus,dataExport context
+  class partner,bus,fileExport context
   style azure fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
   linkStyle default stroke-width:1.5px
   linkStyle 0,1,2 stroke:#0072B2,stroke-width:2.5px
@@ -209,10 +209,10 @@ _Green ✓ passes, amber ⚠ is under its threshold, vermillion ✗ blocks the r
 ```mermaid
 flowchart LR
   accTitle: Observability maturity
-  accDescr: BillingAPI heals itself, CoreApi alerts, PoliciesApi is monitored, and DataExport still relies on manual checks.
+  accDescr: BillingAPI heals itself, AcmeApi alerts, ContractApi is monitored, and FileExport still relies on manual checks.
 
-  l1["L1 · manual<br/>DataExport"]
-  l2["L2 · monitored<br/>PoliciesApi"]
+  l1["L1 · manual<br/>FileExport"]
+  l2["L2 · monitored<br/>ContractApi"]
   l3["L3 · alerted<br/>AcmeApi"]
   l4["L4 · self-healing<br/>BillingAPI"]
   l1 ~~~ l2 ~~~ l3 ~~~ l4
@@ -229,6 +229,42 @@ flowchart LR
 ```
 
 _The deeper the blue, the higher the level; each box names its level._
+
+## Concept map: how ideas relate
+
+Where a knowledge graph or a mind map is asked, read the ideas left to right, from the sources to the outcome, the central concept in `focus`. Every edge carries a verb, so the map states facts rather than proximity; an example or a check is a dashed edge.
+
+```mermaid
+flowchart LR
+  accTitle: How RAG concepts relate
+  accDescr: RAG retrieves chunks from a vector database filled with embeddings, then generates the answer with a language model behind an AI gateway.
+
+  chunking["Chunking"]
+  embeddings["Embeddings"]
+  vectorDb@{ shape: cyl, label: "Vector database" }
+  milvus["Milvus"]
+  hybridSearch["Hybrid search"]
+  rag["RAG"]
+  gateway["AI gateway"]
+  llm["Language model"]
+  evaluation["Evaluation"]
+
+  chunking -->|feeds| embeddings
+  embeddings -->|stored in| vectorDb
+  milvus -.->|example of| vectorDb
+  vectorDb -->|retrieved by| rag
+  hybridSearch -->|ranks for| rag
+  rag -->|prompts through| gateway
+  gateway -->|routes to| llm
+  evaluation -.->|scores| rag
+
+  classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px
+  classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px
+  class rag focus
+  linkStyle default stroke-width:1.5px
+```
+
+_Dashed edges are an example or a check, not a step of the flow; the highlighted node is the concept the map explains._
 
 ## Layout tricks
 

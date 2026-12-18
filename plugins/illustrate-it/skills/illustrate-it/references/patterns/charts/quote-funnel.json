@@ -1,0 +1,9 @@
+{
+  "type": "funnel",
+  "title": "From quote request to policy",
+  "subtitle": "October · illustrative",
+  "description": "Half of the requests become quotes; one quote in five becomes a policy.",
+  "categories": ["Requests", "Priced", "Quotes", "Policies"],
+  "series": [{ "name": "October", "values": [4000, 3800, 2000, 400] }],
+  "focus": ["Policies"]
+}

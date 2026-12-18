@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" role="img" aria-labelledby="t" aria-describedby="d">
+  <!-- Source of truth: edit by hand. Check it in light and dark before committing. -->
+  <title id="t">Anatomy of a quote request</title>
+  <desc id="d">A quote request has four parts: an envelope that routes it, the risk object that is insured, the insured party and the coverages that are priced. The risk object weighs most on the premium.</desc>
+  <style>
+    .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; }
+    text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .small { font-size: 12px; fill: #59636e; }
+    .name { font-weight: 600; }
+    .mono { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .number { font-size: 12px; font-weight: 600; text-anchor: middle; }
+    .object { fill: #8B949E0D; stroke: #8B949E; stroke-width: 1.5; }
+    .part { fill: #8B949E1A; stroke: #8B949E; stroke-width: 1.5; }
+    .focus { fill: #0072B233; stroke: #0072B2; stroke-width: 2.5; }
+    .badge { fill: #0072B21A; stroke: #0072B2; stroke-width: 1.5; }
+    .leader { stroke: #59636e; stroke-width: 1; fill: none; }
+    .dot { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; stroke: #3d444d; }
+      text { fill: #e6edf3; } .small { fill: #9198a1; }
+      .leader { stroke: #9198a1; } .dot { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="719" height="289" rx="8"/>
+
+  <!-- The object: drawn once, flat -->
+  <rect class="object" x="40" y="24" width="320" height="248" rx="10"/>
+  <text class="mono" x="56" y="48">POST /quotes</text>
+  <line class="leader" x1="40" y1="60" x2="360" y2="60"/>
+
+  <!-- Parts, top to bottom; the number sits on the part -->
+  <g id="envelope">
+    <rect class="part" x="56" y="72" width="288" height="40" rx="6"/>
+    <text class="mono" x="68" y="97">partner · product · effectiveDate</text>
+    <circle class="badge" cx="344" cy="92" r="11"/>
+    <text class="number" x="344" y="96">1</text>
+  </g>
+  <g id="riskObject">
+    <rect class="focus" x="56" y="122" width="288" height="40" rx="6"/>
+    <text class="mono" x="68" y="147">vehicle { make, model, powerKw }</text>
+    <circle class="badge" cx="344" cy="142" r="11"/>
+    <text class="number" x="344" y="146">2</text>
+  </g>
+  <g id="insuredParty">
+    <rect class="part" x="56" y="172" width="288" height="40" rx="6"/>
+    <text class="mono" x="68" y="197">driver { birthDate, bonusMalus }</text>
+    <circle class="badge" cx="344" cy="192" r="11"/>
+    <text class="number" x="344" y="196">3</text>
+  </g>
+  <g id="coverages">
+    <rect class="part" x="56" y="222" width="288" height="40" rx="6"/>
+    <text class="mono" x="68" y="247">coverages [ code, deductible ]</text>
+    <circle class="badge" cx="344" cy="242" r="11"/>
+    <text class="number" x="344" y="246">4</text>
+  </g>
+
+  <!-- Callouts: one aligned column outside the object, leaders never cross -->
+  <g id="callouts">
+    <line class="leader" x1="355" y1="92" x2="420" y2="92"/><circle class="dot" cx="420" cy="92" r="2.5"/>
+    <text class="name" x="432" y="90">1 Envelope</text><text class="small" x="432" y="105">routes to the tariff</text>
+    <line class="leader" x1="355" y1="142" x2="420" y2="142"/><circle class="dot" cx="420" cy="142" r="2.5"/>
+    <text class="name" x="432" y="140">2 Risk object</text><text class="small" x="432" y="155">what is insured · weighs most</text>
+    <line class="leader" x1="355" y1="192" x2="420" y2="192"/><circle class="dot" cx="420" cy="192" r="2.5"/>
+    <text class="name" x="432" y="190">3 Insured party</text><text class="small" x="432" y="205">who drives it</text>
+    <line class="leader" x1="355" y1="242" x2="420" y2="242"/><circle class="dot" cx="420" cy="242" r="2.5"/>
+    <text class="name" x="432" y="240">4 Coverages</text><text class="small" x="432" y="255">what is priced</text>
+  </g>
+</svg>

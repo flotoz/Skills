@@ -1,0 +1,31 @@
+{
+  "type": "kpi",
+  "title": "Quote API, October",
+  "description": "Volume and conversion rise; p95 latency rises too, which is worse.",
+  "tiles": [
+    {
+      "label": "Quotes",
+      "value": 182000,
+      "delta": 12,
+      "deltaUnit": "%",
+      "period": "September"
+    },
+    {
+      "label": "Conversion",
+      "value": 21.4,
+      "unit": "%",
+      "delta": 1.2,
+      "deltaUnit": "pts",
+      "period": "September"
+    },
+    {
+      "label": "p95 latency",
+      "value": 420,
+      "unit": "ms",
+      "delta": 35,
+      "deltaUnit": "ms",
+      "period": "September",
+      "better": "down"
+    }
+  ]
+}

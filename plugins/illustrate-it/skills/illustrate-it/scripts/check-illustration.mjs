@@ -14,7 +14,35 @@ const MAX_FILL_ALPHA = 0x40; // a tint above 25 % opacity hides the theme text c
 const MIN_FONT_PX = 12;
 const MAX_MOTION_SECONDS = 5; // WCAG 2.2.2: motion that stops within 5 s needs no pause control
 const NO_ACC_TYPES = new Set(["sankey-beta"]);
-const LABELLED_TYPES = new Set(["flowchart", "graph"]); // node labels sized by Mermaid, see labelProblems
+const TYPE_ALIASES = {
+  "flowchart-elk": "flowchart",
+  graph: "flowchart",
+  stateDiagram: "stateDiagram-v2",
+  "classDiagram-v2": "classDiagram",
+  xychart: "xychart-beta",
+};
+const ROUTED_TYPES = new Set([
+  "flowchart",
+  "sequenceDiagram",
+  "stateDiagram-v2",
+  "erDiagram",
+  "classDiagram",
+  "timeline",
+  "gantt",
+  "quadrantChart",
+  "xychart-beta",
+  "gitGraph",
+]);
+const REDIRECTS = {
+  pie: "`pie`: the first slice is near-black on the dark theme and slices differ by colour only; use `xychart-beta horizontal`, or a `chart.mjs` `donut` spec",
+  "sankey-beta":
+    "`sankey-beta`: links vanish on the dark theme; use a chart.mjs `sankey` spec (patterns/chart.md), a flowchart with counts on the edges, or a table",
+  "radar-beta":
+    "`radar-beta`: in a doc, a table plus one `barh` per criterion; on a slide, a `chart.mjs` `radar` spec (patterns/chart.md)",
+  "treemap-beta":
+    "`treemap-beta`: in a doc, a `barh` or a Sankey with shares; on a slide, a `chart.mjs` `treemap` spec (patterns/chart.md)",
+};
+const LABELLED_TYPES = new Set(["flowchart"]); // node labels sized by Mermaid, see labelProblems
 const MAX_LABEL_LINES = 2;
 const MAX_LABEL_WORDS = 4;
 const MAX_DIAMOND_WORDS = 3;
@@ -148,14 +176,7 @@ const chartProblems = (type, body, frontmatter) => {
   const problems = [];
   const report = (message) => problems.push({ offset: 0, message });
   const config = frontmatter.join("\n");
-  if (type === "pie")
-    report(
-      "`pie`: the first slice is near-black on the dark theme and slices differ by colour only; use `xychart-beta horizontal`",
-    );
-  if (type === "sankey-beta")
-    report(
-      "`sankey-beta`: links vanish on the dark theme; use a chart.mjs `sankey` spec (patterns/chart.md), a flowchart with counts on the edges, or a table",
-    );
+  if (REDIRECTS[type]) report(REDIRECTS[type]);
   if (type !== "xychart-beta") return problems;
   if (!/plotColorPalette/.test(config))
     report(
@@ -264,15 +285,21 @@ const fanInProblems = (body) => {
 const mermaidProblems = (lines) => {
   const { frontmatter, bodyStart } = splitFrontmatter(lines);
   const body = lines.slice(bodyStart);
-  const type =
+  const keyword =
     body
       .find((line) => line.trim() && !line.trim().startsWith("%%"))
       ?.trim()
       .split(/\s+/)[0] ?? "";
+  const type = TYPE_ALIASES[keyword] ?? keyword;
   const problems = [
     ...frontmatterProblems(frontmatter),
     ...chartProblems(type, body, frontmatter),
   ];
+  if (type && !ROUTED_TYPES.has(type) && !REDIRECTS[type])
+    problems.push({
+      offset: 0,
+      message: `\`${type}\`: no row of SKILL.md section 2 routes to it; draw the nearest row for the reader's question and name the refused form in the caption or the report`,
+    });
   if (LABELLED_TYPES.has(type))
     problems.push(
       ...fanInProblems(body).map((problem) => ({

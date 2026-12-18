@@ -1,0 +1,16 @@
+{
+  "type": "waterfall",
+  "title": "Gross written premium, 2025 to 2026",
+  "subtitle": "k€ · illustrative",
+  "description": "New partners add 120 k€ and the price update 45 k€; churn takes 80 k€, so premium grows 85 k€.",
+  "unit": "k€",
+  "start": { "label": "2025", "value": 1000 },
+  "steps": [
+    { "label": "New partners", "value": 120 },
+    { "label": "Price update", "value": 45 },
+    { "label": "Mix", "value": -15 },
+    { "label": "Churn", "value": -80 },
+    { "label": "Upsell", "value": 15 }
+  ],
+  "end": "2026"
+}

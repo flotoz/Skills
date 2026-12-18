@@ -1,0 +1,22 @@
+{
+  "title": "Quote form shows NaN for a price with a comma",
+  "description": "A user picks a phone, types 799,90 as the price with a French decimal comma, and the premium reads NaN instead of an amount.",
+  "url": "quote-form.html",
+  "viewport": { "width": 1280, "height": 720 },
+  "pace": "human",
+  "steps": [
+    {
+      "action": "chapter",
+      "title": "Bug: a price with a comma gives a NaN premium",
+      "description": "Device quote form, broker portal"
+    },
+    { "action": "select", "selector": "#model", "value": "pixel" },
+    { "action": "type", "selector": "#price", "text": "799,90" },
+    { "action": "click", "selector": "#quote" },
+    { "action": "hover", "selector": "#premium" },
+    {
+      "action": "caption",
+      "text": "Expected: 9.60 € / month · Actual: NaN € / month"
+    }
+  ]
+}

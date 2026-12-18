@@ -1,0 +1,13 @@
+{
+  "type": "stacey",
+  "title": "Where our projects sit on the Stacey matrix",
+  "subtitle": "Team estimate, October · illustrative",
+  "description": "The tariff refresh is simple and the cloud migration complicated; the AI quote triage is complex and the regulatory overhaul borders on chaos.",
+  "items": [
+    { "name": "Tariff refresh", "certainty": 0.12, "agreement": 0.1 },
+    { "name": "Cloud migration", "certainty": 0.62, "agreement": 0.14 },
+    { "name": "New partner product", "certainty": 0.15, "agreement": 0.58 },
+    { "name": "AI quote triage", "certainty": 0.55, "agreement": 0.66 },
+    { "name": "Regulatory overhaul", "certainty": 0.9, "agreement": 0.88 }
+  ]
+}

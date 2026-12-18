@@ -1,0 +1,9 @@
+{
+  "type": "barh",
+  "title": "Latency score by candidate model",
+  "subtitle": "Quote triage evaluation, 1 (worst) to 5 (best) · one chart per criterion",
+  "description": "Model C answers fastest; Model A trails at 2 out of 5.",
+  "categories": ["Model A", "Model B", "Model C"],
+  "series": [{ "name": "Latency", "values": [2, 4, 5] }],
+  "focus": ["Model C"]
+}

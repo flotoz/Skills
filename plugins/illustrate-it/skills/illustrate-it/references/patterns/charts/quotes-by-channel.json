@@ -1,0 +1,10 @@
+{
+  "type": "barh",
+  "title": "Share of quotes by channel",
+  "subtitle": "October, % of all quotes",
+  "description": "The API carries 70% of quotes; the portal and batch imports share the rest.",
+  "unit": "%",
+  "categories": ["API", "Broker portal", "Batch import"],
+  "series": [{ "name": "Share", "values": [70, 20, 10] }],
+  "focus": ["API"]
+}

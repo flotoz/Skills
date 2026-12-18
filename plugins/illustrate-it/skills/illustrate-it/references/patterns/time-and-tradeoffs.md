@@ -58,3 +58,15 @@ quadrantChart
   In-memory: [0.2, 0.55]
   Cosmos integrated cache: [0.7, 0.6]
 ```
+
+## Nine-box: two axes in three levels
+
+A GE-McKinsey matrix, a talent nine-box: Mermaid has no 3 × 3 grid and `quadrantChart` stops at four cells, so draw a table. On a slide, or when the reader expects the grid itself, the `chart.mjs` `ninebox` spec draws it with the verdict in every cell (`chart.md`). The verdict is written in every cell, before the items it applies to, so colour never carries it.
+
+| Market attractiveness ↓ · Business strength → | High                   | Medium                        | Low                   |
+| --------------------------------------------- | ---------------------- | ----------------------------- | --------------------- |
+| **High**                                      | **Invest** · Home      | **Invest** · Device           | **Selective** · Pet   |
+| **Medium**                                    | **Invest** · Travel    | **Selective** · Motor add-ons | **Harvest** · Legal   |
+| **Low**                                       | **Selective** · Rental | **Harvest** · Bike            | **Harvest** · Wedding |
+
+_Each cell names its strategy first, then the product lines in it; the axes read from high to low, as the reader scans from the top left._

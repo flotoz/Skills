@@ -1,0 +1,30 @@
+{
+  "type": "eventstorming",
+  "title": "Quote to policy, process EventStorming",
+  "subtitle": "Process level · illustrative",
+  "description": "A partner requests a quote from the price grid; a policy prices every requested quote in BillingAPI; the customer accepts and the policy is issued. A hotspot asks what happens when the grid is stale.",
+  "flow": [
+    {
+      "kind": "command",
+      "text": "Request a quote",
+      "actor": "Partner",
+      "readModel": "Price grid",
+      "system": "Partner API"
+    },
+    {
+      "kind": "event",
+      "text": "Quote requested",
+      "hotspot": "What if the grid is stale?"
+    },
+    { "kind": "policy", "text": "Whenever a quote is requested, price it" },
+    { "kind": "command", "text": "Price the quote", "system": "BillingAPI" },
+    { "kind": "event", "text": "Quote priced", "system": "BillingAPI" },
+    {
+      "kind": "command",
+      "text": "Accept the quote",
+      "actor": "Customer",
+      "readModel": "Priced quote"
+    },
+    { "kind": "event", "text": "Policy issued", "system": "AcmeApi" }
+  ]
+}

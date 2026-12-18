@@ -17,7 +17,10 @@ import { lint } from "../skills/illustrate-it/scripts/check-illustration.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const example = JSON.parse(
   readFileSync(
-    join(here, "../references/patterns/architectures/quote-request-path.json"),
+    join(
+      here,
+      "../skills/illustrate-it/references/patterns/architectures/quote-request-path.json",
+    ),
     "utf8",
   ),
 );

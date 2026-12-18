@@ -1,0 +1,19 @@
+{
+  "type": "sankey",
+  "title": "Premium breakdown of a quote",
+  "subtitle": "PurePremium template, illustrative € per year · width is the amount",
+  "description": "The pure premium is about half of the 120 € premium including tax; loadings, the partner commission and taxes make up the rest.",
+  "unit": "€",
+  "links": [
+    { "source": "Pure premium", "target": "Premium excl. tax", "value": 64 },
+    { "source": "Loadings", "target": "Premium excl. tax", "value": 15 },
+    { "source": "Commission", "target": "Premium excl. tax", "value": 30 },
+    {
+      "source": "Premium excl. tax",
+      "target": "Premium incl. tax",
+      "value": 109
+    },
+    { "source": "Taxes", "target": "Premium incl. tax", "value": 11 }
+  ],
+  "focus": ["Pure premium"]
+}

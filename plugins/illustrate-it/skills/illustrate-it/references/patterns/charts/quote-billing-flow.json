@@ -1,0 +1,21 @@
+{
+  "type": "sankey",
+  "title": "Partner quote requests, by billing engine",
+  "subtitle": "One month, illustrative volumes · width is the volume",
+  "description": "9,000 of 10,000 partner requests become a quote: APIM rejects 500, the engines fail on 500, and Graph prices half of all requests.",
+  "links": [
+    { "source": "Partner requests", "target": "BillingAPI", "value": 9500 },
+    { "source": "Partner requests", "target": "✗ Rejected", "value": 500 },
+    { "source": "BillingAPI", "target": "Graph", "value": 5200 },
+    { "source": "BillingAPI", "target": "Akur8", "value": 3100 },
+    { "source": "BillingAPI", "target": "Gembox", "value": 1200 },
+    { "source": "Graph", "target": "✓ Quote", "value": 5000 },
+    { "source": "Akur8", "target": "✓ Quote", "value": 3000 },
+    { "source": "Gembox", "target": "✓ Quote", "value": 1000 },
+    { "source": "Graph", "target": "✗ Error", "value": 200 },
+    { "source": "Akur8", "target": "✗ Error", "value": 100 },
+    { "source": "Gembox", "target": "✗ Error", "value": 200 }
+  ],
+  "focus": ["✓ Quote"],
+  "risk": ["✗ Rejected", "✗ Error"]
+}

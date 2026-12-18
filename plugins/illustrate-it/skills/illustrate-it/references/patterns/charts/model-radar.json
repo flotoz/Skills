@@ -1,0 +1,13 @@
+{
+  "type": "radar",
+  "title": "Candidate models for quote triage",
+  "subtitle": "Evaluation scores, 1 (worst) to 5 (best) · where the reader expects a radar",
+  "description": "Model A wins on accuracy and context, Model C on latency, cost and residency; Model B has no weak spot.",
+  "categories": ["Accuracy", "Latency", "Cost", "Context", "Residency"],
+  "max": 5,
+  "series": [
+    { "name": "Model A", "values": [5, 2, 2, 5, 3] },
+    { "name": "Model B", "values": [4, 4, 3, 4, 5] },
+    { "name": "Model C", "values": [3, 5, 5, 2, 5] }
+  ]
+}

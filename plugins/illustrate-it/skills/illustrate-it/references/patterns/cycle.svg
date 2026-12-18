@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t" aria-describedby="d">
+  <!-- Source of truth: edit by hand. Check it in light and dark before committing. -->
+  <title id="t">Four-stroke engine cycle</title>
+  <desc id="d">A four-stroke engine turns one charge into work in four piston strokes: intake draws the mixture in, compression squeezes it, the spark burns it and pushes the piston down, exhaust pushes the burnt gas out. Only the valves, the spark and the gas change from panel to panel.</desc>
+  <style>
+    .canvas { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1; }
+    text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .title { font-weight: 600; text-anchor: middle; }
+    .state { font-size: 12px; fill: #59636e; text-anchor: middle; }
+    .wall { stroke: #59636e; stroke-width: 2.5; fill: none; }
+    .line { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .rod { stroke: #59636e; stroke-width: 4; stroke-linecap: round; }
+    .pin { fill: #59636e; }
+    .arrowhead { fill: #59636e; }
+    .part { fill: #8B949E1A; stroke: #8B949E; stroke-width: 1.5; }
+    .piston { fill: #8B949E40; stroke: #8B949E; stroke-width: 1.5; }
+    .valve { fill: #8B949E40; stroke: #8B949E; stroke-width: 1.5; }
+    .open { fill: #0072B233; stroke: #0072B2; stroke-width: 2.5; }
+    .move { stroke: #0072B2; stroke-width: 2.5; fill: none; }
+    .fresh { fill: #0072B21A; }
+    .squeezed { fill: #0072B240; }
+    .burning { fill: #D55E0033; }
+    .spent { fill: #8B949E26; }
+    .spark { fill: #D55E00; stroke: #D55E00; stroke-width: 1; }
+    .separator { stroke: #8B949E; stroke-width: 1; stroke-dasharray: 4 4; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; stroke: #3d444d; }
+      text { fill: #e6edf3; } .state { fill: #9198a1; }
+      .wall, .line { stroke: #9198a1; } .rod { stroke: #9198a1; }
+      .pin, .arrowhead { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="719" height="299" rx="8"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
+    </marker>
+    <marker id="moveArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+    <!-- The skeleton every panel shares: same parts, same positions -->
+    <g id="engine">
+      <path class="wall" d="M50,70 H130 M50,70 V200 M130,70 V200"/>
+      <rect class="part" x="86" y="50" width="8" height="20"/>
+      <rect class="piston" x="53" y="130" width="74" height="30" rx="3"/>
+      <circle class="line" cx="90" cy="250" r="22"/>
+      <circle class="pin" cx="90" cy="250" r="3"/>
+    </g>
+  </defs>
+
+  <line class="separator" x1="180" y1="10" x2="180" y2="290"/>
+  <line class="separator" x1="360" y1="10" x2="360" y2="290"/>
+  <line class="separator" x1="540" y1="10" x2="540" y2="290"/>
+
+  <!-- 1 · Intake: intake valve open, piston going down -->
+  <g transform="translate(0,0)">
+    <text class="title" x="90" y="22">1 · Intake</text>
+    <rect class="fresh" x="51" y="71" width="78" height="59"/>
+    <use href="#engine"/>
+    <line class="line" x1="66" y1="36" x2="66" y2="78"/><rect class="open" x="57" y="78" width="18" height="4"/>
+    <line class="line" x1="114" y1="36" x2="114" y2="66"/><rect class="valve" x="105" y="66" width="18" height="4"/>
+    <line class="line" x1="34" y1="34" x2="58" y2="62" marker-end="url(#arrow)"/>
+    <line class="rod" x1="90" y1="160" x2="112" y2="250"/><circle class="pin" cx="112" cy="250" r="4"/>
+    <line class="move" x1="150" y1="118" x2="150" y2="172" marker-end="url(#moveArrow)"/>
+    <text class="state" x="90" y="290">mixture drawn in</text>
+  </g>
+
+  <!-- 2 · Compression: both valves closed, piston going up -->
+  <g transform="translate(180,0)">
+    <text class="title" x="90" y="22">2 · Compression</text>
+    <rect class="squeezed" x="51" y="71" width="78" height="59"/>
+    <use href="#engine"/>
+    <line class="line" x1="66" y1="36" x2="66" y2="66"/><rect class="valve" x="57" y="66" width="18" height="4"/>
+    <line class="line" x1="114" y1="36" x2="114" y2="66"/><rect class="valve" x="105" y="66" width="18" height="4"/>
+    <line class="rod" x1="90" y1="160" x2="68" y2="250"/><circle class="pin" cx="68" cy="250" r="4"/>
+    <line class="move" x1="150" y1="172" x2="150" y2="118" marker-end="url(#moveArrow)"/>
+    <text class="state" x="90" y="290">mixture squeezed</text>
+  </g>
+
+  <!-- 3 · Power: spark fires, piston pushed down -->
+  <g transform="translate(360,0)">
+    <text class="title" x="90" y="22">3 · Power</text>
+    <rect class="burning" x="51" y="71" width="78" height="59"/>
+    <use href="#engine"/>
+    <line class="line" x1="66" y1="36" x2="66" y2="66"/><rect class="valve" x="57" y="66" width="18" height="4"/>
+    <line class="line" x1="114" y1="36" x2="114" y2="66"/><rect class="valve" x="105" y="66" width="18" height="4"/>
+    <polygon class="spark" points="90,72 92.5,78 99,80 92.5,82 90,88 87.5,82 81,80 87.5,78"/>
+    <line class="rod" x1="90" y1="160" x2="112" y2="250"/><circle class="pin" cx="112" cy="250" r="4"/>
+    <line class="move" x1="150" y1="118" x2="150" y2="172" marker-end="url(#moveArrow)"/>
+    <text class="state" x="90" y="290">spark · gas pushes</text>
+  </g>
+
+  <!-- 4 · Exhaust: exhaust valve open, piston going up -->
+  <g transform="translate(540,0)">
+    <text class="title" x="90" y="22">4 · Exhaust</text>
+    <rect class="spent" x="51" y="71" width="78" height="59"/>
+    <use href="#engine"/>
+    <line class="line" x1="66" y1="36" x2="66" y2="66"/><rect class="valve" x="57" y="66" width="18" height="4"/>
+    <line class="line" x1="114" y1="36" x2="114" y2="78"/><rect class="open" x="105" y="78" width="18" height="4"/>
+    <line class="line" x1="122" y1="62" x2="146" y2="34" marker-end="url(#arrow)"/>
+    <line class="rod" x1="90" y1="160" x2="68" y2="250"/><circle class="pin" cx="68" cy="250" r="4"/>
+    <line class="move" x1="150" y1="172" x2="150" y2="118" marker-end="url(#moveArrow)"/>
+    <text class="state" x="90" y="290">burnt gas out</text>
+  </g>
+</svg>
