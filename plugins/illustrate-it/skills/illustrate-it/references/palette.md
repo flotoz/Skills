@@ -36,7 +36,7 @@ The order ramp keeps one hue and deepens only the tint and the stroke, so it rea
 
 Paste the classes you use at the end of a `flowchart` or `stateDiagram-v2`. `stateDiagram-v2` rejects `classDef default`. `rx:6,ry:6` rounds the rectangles, the modern default; the other shapes ignore it, and a browser that ignores it draws square corners.
 
-```mermaid
+```text
   classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
   classDef context fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,rx:6,ry:6
   classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px,rx:6,ry:6

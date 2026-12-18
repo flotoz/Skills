@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Device quote (demo)</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px -apple-system,
+          "Segoe UI",
+          Helvetica,
+          Arial,
+          sans-serif;
+        background: #f6f8fa;
+        color: #1f2328;
+      }
+      main {
+        max-width: 480px;
+        margin: 64px auto;
+        padding: 32px;
+        background: #fff;
+        border: 1px solid #d1d9e0;
+        border-radius: 12px;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 24px;
+      }
+      label {
+        display: block;
+        margin: 16px 0 6px;
+        font-weight: 600;
+      }
+      input,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px;
+        font: inherit;
+        border: 1px solid #d1d9e0;
+        border-radius: 6px;
+      }
+      button {
+        margin-top: 24px;
+        padding: 12px 20px;
+        font: 600 16px inherit;
+        color: #fff;
+        background: #0072b2;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      #premium {
+        margin-top: 24px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Insure your phone</h1>
+      <label for="model">Model</label>
+      <select id="model">
+        <option value="">Choose a model</option>
+        <option value="pixel">Pixel 9</option>
+        <option value="iphone">iPhone 16</option>
+      </select>
+      <label for="price">Purchase price (€)</label>
+      <input id="price" inputmode="decimal" placeholder="799" />
+      <button id="quote">Get my quote</button>
+      <p id="premium"></p>
+    </main>
+    <script>
+      document.getElementById("quote").addEventListener("click", () => {
+        const price = document.getElementById("price").value;
+        const monthly = (price * 0.012).toFixed(2);
+        document.getElementById("premium").textContent =
+          `Premium: ${monthly} € / month`;
+      });
+    </script>
+  </body>
+</html>

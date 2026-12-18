@@ -1,0 +1,27 @@
+{
+  "type": "ninebox",
+  "title": "Where to invest across product lines",
+  "subtitle": "GE-McKinsey matrix · illustrative",
+  "description": "Home, Device and Travel deserve investment; Legal, Bike and Wedding are harvested.",
+  "xTitle": "Business strength",
+  "yTitle": "Market attractiveness",
+  "xLevels": ["High", "Medium", "Low"],
+  "yLevels": ["High", "Medium", "Low"],
+  "verdicts": [
+    ["Invest", "Invest", "Selective"],
+    ["Invest", "Selective", "Harvest"],
+    ["Selective", "Harvest", "Harvest"]
+  ],
+  "tones": { "Invest": "good", "Selective": "neutral", "Harvest": "bad" },
+  "items": [
+    { "name": "Home", "x": "High", "y": "High" },
+    { "name": "Device", "x": "Medium", "y": "High" },
+    { "name": "Pet", "x": "Low", "y": "High" },
+    { "name": "Travel", "x": "High", "y": "Medium" },
+    { "name": "Motor add-ons", "x": "Medium", "y": "Medium" },
+    { "name": "Legal", "x": "Low", "y": "Medium" },
+    { "name": "Rental", "x": "High", "y": "Low" },
+    { "name": "Bike", "x": "Medium", "y": "Low" },
+    { "name": "Wedding", "x": "Low", "y": "Low" }
+  ]
+}

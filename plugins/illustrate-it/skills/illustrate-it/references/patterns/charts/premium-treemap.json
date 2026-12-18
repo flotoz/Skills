@@ -1,0 +1,16 @@
+{
+  "type": "treemap",
+  "title": "Premium by product line",
+  "subtitle": "k€, 2026 · illustrative",
+  "description": "Home and Device make two thirds of the premium.",
+  "unit": "k€",
+  "focus": ["Home"],
+  "children": [
+    { "name": "Home", "value": 4200 },
+    { "name": "Device", "value": 2600 },
+    { "name": "Travel", "value": 1400 },
+    { "name": "Pet", "value": 900 },
+    { "name": "Legal", "value": 600 },
+    { "name": "Others", "value": 500 }
+  ]
+}

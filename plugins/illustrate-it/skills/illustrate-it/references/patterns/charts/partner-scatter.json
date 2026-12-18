@@ -1,0 +1,19 @@
+{
+  "type": "scatter",
+  "title": "Quote volume against conversion, by partner",
+  "subtitle": "October · bubble area: premium · illustrative",
+  "description": "Partner A has the most quotes and the best conversion; Partner E converts well on few quotes.",
+  "xTitle": "Quotes per month",
+  "yTitle": "Conversion",
+  "yUnit": "%",
+  "sizeTitle": "Area: premium",
+  "focus": ["Partner A"],
+  "points": [
+    { "name": "Partner A", "x": 9000, "y": 24, "size": 400 },
+    { "name": "Partner B", "x": 6000, "y": 12, "size": 150 },
+    { "name": "Partner C", "x": 3500, "y": 8, "size": 60 },
+    { "name": "Partner D", "x": 1500, "y": 15, "size": 40 },
+    { "name": "Partner E", "x": 800, "y": 22, "size": 30 },
+    { "name": "Partner F", "x": 4500, "y": 17, "size": 110 }
+  ]
+}

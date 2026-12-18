@@ -1,6 +1,6 @@
 # Modelling notation templates
 
-For a reader who asks for a named notation: a UML class or use case diagram, a Merise conceptual model (MCD) or processing model (MCT), an Event Modeling blueprint. Mermaid draws all of them natively or through a `flowchart`, so they stay in the `.md`. Copy the closest template, then replace its content with what the code says. `render.sh` on this file must stay green.
+For a reader who asks for a named notation: a UML class or use case diagram, a Merise conceptual model (MCD) or processing model (MCT), an Event Modeling blueprint, an EventStorming board, a strategic DDD context map or Core Domain Chart. Mermaid draws all of them natively or through a `flowchart`, so they stay in the `.md`. Copy the closest template, then replace its content with what the code says. `render.sh` on this file must stay green.
 
 UML sequence, state and activity diagrams are in `sequence.md`, `state-and-data.md` and `flowchart.md`; a Merise logical model (MLD) is the `erDiagram` of `state-and-data.md`.
 
@@ -189,4 +189,119 @@ flowchart LR
 
 _Each dashed column is a slice, in time order; every node names its kind on its second line, and colour repeats it: blue commands, yellow events, green read models._
 
-An Event Storming board uses the same kinds without the screens, plus `hex` external systems and `risk` hotspots for the open questions.
+## EventStorming board
+
+A finished EventStorming for a doc or a slide is a `chart.mjs` `eventstorming` spec (`chart.md`): sticky notes on one timeline, a person per actor, the hotspots and a legend. Keep this flowchart for a board the team edits by hand in the `.md`.
+
+The same kinds without the screens, plus aggregates and policies, `hex` external systems and `risk` hotspots for the open questions. Aggregates and policies stay neutral: the palette keeps no colour for them, and their second line names the kind. Read left to right, from the command to what the event triggers.
+
+```mermaid
+flowchart LR
+  accTitle: Quote request event storm
+  accDescr: A partner's RequestQuote command is handled by the Quote aggregate and the billing engine, which record QuoteIssued; the quotes list shows it, and a policy notifies the partner, with an open question on expired prices.
+
+  requestCmd["RequestQuote<br/>command"]
+  quoteAgg["Quote<br/>aggregate"]
+  engine@{ shape: hex, label: "Billing engine<br/>external system" }
+  issuedEvt["QuoteIssued<br/>event"]
+  quotesView["Quotes list<br/>read model"]
+  notifyPolicy["When issued, notify<br/>policy"]
+  notifyCmd["NotifyPartner<br/>command"]
+  hotspot@{ shape: diam, label: "Expired price?<br/>hotspot" }
+
+  requestCmd -->|invoked on| quoteAgg
+  requestCmd -->|invoked on| engine
+  quoteAgg -->|generates| issuedEvt
+  engine -->|generates| issuedEvt
+  issuedEvt -->|projects to| quotesView
+  issuedEvt -->|triggers| notifyPolicy
+  notifyPolicy -->|invokes| notifyCmd
+  hotspot -.->|questions| quoteAgg
+
+  classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
+  classDef command fill:#0072B226,stroke:#0072B2,stroke-width:1.5px,rx:6,ry:6
+  classDef event fill:#B07D0026,stroke:#B07D00,stroke-width:1.5px,rx:6,ry:6
+  classDef view fill:#009E7326,stroke:#009E73,stroke-width:1.5px,rx:6,ry:6
+  classDef risk fill:#D55E0026,stroke:#D55E00,stroke-width:1.5px
+  class requestCmd,notifyCmd command
+  class issuedEvt event
+  class quotesView view
+  class hotspot risk
+```
+
+_Every node names its kind on its second line; colour repeats it for commands (blue), events (yellow), read models (green) and the hotspot (vermillion), the open question on a dashed edge._
+
+## Strategic DDD: Core Domain Chart
+
+Where the subdomains sit: differentiation against model complexity, one point per subdomain, the quadrant naming the investment it deserves.
+
+```mermaid
+quadrantChart
+  accTitle: Core Domain Chart of the insurance platform
+  accDescr: Billing and underwriting differentiate the business and carry complex models, so they are the core; identity and notifications are generic.
+  title Core Domain Chart
+  x-axis Simple model --> Complex model
+  y-axis Low differentiation --> High differentiation
+  quadrant-1 Core · invest
+  quadrant-2 Core · keep simple
+  quadrant-3 Generic · buy
+  quadrant-4 Supporting · keep lean
+  Billing: [0.85, 0.88]
+  Underwriting: [0.7, 0.75]
+  Partner onboarding: [0.3, 0.62]
+  Billing: [0.62, 0.3]
+  Identity: [0.2, 0.12]
+  Notifications: [0.12, 0.22]
+```
+
+_The top right is the core, worth the best people; the bottom left is generic, worth buying._
+
+## Strategic DDD: context map
+
+One `subgraph` per subdomain, one node per bounded context with its team on the second line, and the relationship pattern on every edge (open host service, customer-supplier, conformist, anticorruption layer). The core contexts are in `focus`; a bought, generic system is a `hex`.
+
+```mermaid
+flowchart LR
+  accTitle: Context map of the insurance platform
+  accDescr: The billing and policy contexts form the core domain owned by teams 1 and 2; billing supports them and identity is a generic, bought service, reached through an anticorruption layer.
+
+  subgraph core["Core domain · strategic investment"]
+    billing["Billing<br/>bounded context · team 1"]
+    policy["Policy<br/>bounded context · team 2"]
+  end
+  subgraph supporting["Supporting domain"]
+    billing["Billing<br/>bounded context · team 3"]
+  end
+  subgraph generic["Generic domain · bought"]
+    identity@{ shape: hex, label: "Identity<br/>SaaS" }
+  end
+
+  billing -->|"publishes prices to<br/>open host service"| policy
+  policy -->|"sends premiums to<br/>customer–supplier"| billing
+  policy -.->|"authenticates through<br/>anticorruption layer"| identity
+  billing -.->|"conforms to"| identity
+
+  classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
+  classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px,rx:6,ry:6
+  class billing,policy focus
+  style core fill:#0072B20D,stroke:#0072B2,stroke-width:1px,stroke-dasharray:4 4
+  style supporting fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
+  style generic fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
+```
+
+_Dashed boxes are subdomains; the edge labels name the integration pattern, dashed when the context conforms or translates._
+
+Mermaid draws no legend: the key goes under the diagram as a table. Every encoding and pattern the map uses gets a row, and only those: a key that lists patterns the map does not use sends the reader looking for them.
+
+| On the map                 | Meaning                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| Arrow                      | Upstream → downstream: the downstream context depends on the upstream model          |
+| Dashed arrow               | The downstream conforms to the upstream model, or translates it at its border        |
+| Open host service          | The upstream exposes one documented protocol for all its consumers                   |
+| Customer–supplier          | The downstream team's needs weigh in the upstream team's planning                    |
+| Anticorruption layer       | The downstream translates the upstream model at its border, so it never leaks inside |
+| Conforms to                | The downstream takes the upstream model as it is, with no translation                |
+| Blue node, blue dashed box | A core context, in the core domain                                                   |
+| Hexagon                    | A generic system we buy, not one we build                                            |
+
+The other patterns, when a map uses them: partnership (two teams succeed or fail together), shared kernel (a small model both contexts own), separate ways (no integration at all).

@@ -1,0 +1,10 @@
+{
+  "type": "donut",
+  "title": "Smartphone market share by brand",
+  "subtitle": "% of units sold · illustrative · where the reader expects a pie",
+  "description": "Brand A and Brand B sell half of all smartphones between them; no other brand reaches 15%.",
+  "unit": "%",
+  "categories": ["Brand A", "Brand B", "Brand C", "Brand D", "Others"],
+  "series": [{ "name": "Market share", "values": [28, 24, 13, 10, 25] }],
+  "focus": ["Brand A"]
+}

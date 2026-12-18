@@ -1,0 +1,16 @@
+{
+  "type": "slope",
+  "title": "Share of quotes by partner, Q3 to Q4",
+  "subtitle": "% of quotes · illustrative",
+  "description": "Partner A gains 6 points while every other partner loses share.",
+  "unit": "%",
+  "categories": ["Q3", "Q4"],
+  "focus": ["Partner A"],
+  "series": [
+    { "name": "Partner A", "values": [28, 34] },
+    { "name": "Partner B", "values": [30, 27] },
+    { "name": "Partner C", "values": [22, 21] },
+    { "name": "Partner D", "values": [12, 11] },
+    { "name": "Others", "values": [8, 7] }
+  ]
+}

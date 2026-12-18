@@ -1,0 +1,24 @@
+{
+  "type": "sunburst",
+  "title": "Quotes by partner, then by product",
+  "subtitle": "October, 3,000 quotes · illustrative · where the reader expects a sunburst",
+  "description": "Partner A brings 60% of quotes, two thirds of them for home insurance; Partner C sells devices only.",
+  "focus": ["Partner A"],
+  "children": [
+    {
+      "name": "Partner A",
+      "children": [
+        { "name": "Home", "value": 1200 },
+        { "name": "Device", "value": 600 }
+      ]
+    },
+    {
+      "name": "Partner B",
+      "children": [
+        { "name": "Travel", "value": 500 },
+        { "name": "Home", "value": 300 }
+      ]
+    },
+    { "name": "Partner C", "children": [{ "name": "Device", "value": 400 }] }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "box",
+  "title": "Billing latency by partner",
+  "subtitle": "One value per sampled request, October · illustrative",
+  "description": "Partner B is slower and spreads wider than Partner A; Partner A has one slow outlier.",
+  "unit": "ms",
+  "groups": [
+    {
+      "name": "Partner A",
+      "values": [100, 105, 110, 115, 120, 122, 125, 130, 135, 140, 150, 400]
+    },
+    {
+      "name": "Partner B",
+      "values": [150, 170, 180, 200, 220, 240, 260, 280, 300, 340]
+    },
+    {
+      "name": "Partner C",
+      "values": [90, 95, 100, 102, 105, 110, 115, 118, 125, 130]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "bullet",
+  "title": "Partner API availability against its SLA",
+  "subtitle": "% of minutes available, October · illustrative",
+  "description": "Partner A and Partner C miss their availability target; Partner B beats it.",
+  "unit": "%",
+  "max": 100,
+  "bands": [
+    { "to": 90, "label": "Poor" },
+    { "to": 98, "label": "Fair" },
+    { "to": 100, "label": "Good" }
+  ],
+  "rows": [
+    { "label": "Partner A", "value": 97.1, "target": 99.5 },
+    { "label": "Partner B", "value": 99.8, "target": 99.5 },
+    { "label": "Partner C", "value": 92.4, "target": 99.0 }
+  ]
+}

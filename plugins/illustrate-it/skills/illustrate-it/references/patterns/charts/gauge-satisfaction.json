@@ -1,0 +1,11 @@
+{
+  "type": "bar",
+  "title": "Customer satisfaction per quarter",
+  "subtitle": "% of surveyed customers satisfied · target 75% · where a gauge was asked",
+  "description": "Satisfaction reached 71% in Q4, still 4 points under the 75% target after a year of steady gains.",
+  "unit": "%",
+  "categories": ["Q1", "Q2", "Q3", "Q4"],
+  "series": [{ "name": "Satisfied", "values": [64, 66, 69, 71] }],
+  "focus": ["Q4"],
+  "reference": { "value": 75, "label": "Target 75%" }
+}

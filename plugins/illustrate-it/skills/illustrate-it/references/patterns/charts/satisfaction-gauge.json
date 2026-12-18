@@ -1,0 +1,15 @@
+{
+  "type": "gauge",
+  "title": "Customer satisfaction",
+  "subtitle": "% of surveyed customers satisfied, Q4 · where the reader expects a dial",
+  "description": "71% of customers are satisfied, 4 points under the 75% target, in the Fair band.",
+  "unit": "%",
+  "value": 71,
+  "max": 100,
+  "target": 75,
+  "bands": [
+    { "to": 50, "label": "Poor" },
+    { "to": 75, "label": "Fair" },
+    { "to": 100, "label": "Good" }
+  ]
+}

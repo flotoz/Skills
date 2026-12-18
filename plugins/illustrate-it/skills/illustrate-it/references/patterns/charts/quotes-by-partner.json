@@ -1,0 +1,35 @@
+{
+  "type": "sankey",
+  "title": "Quotes by partner and product",
+  "subtitle": "November · quotes issued",
+  "description": "Partner A issues two thirds of the quotes, most of them Home: the share a sunburst would hide in its inner ring.",
+  "focus": ["Partner A"],
+  "share": true,
+  "links": [
+    {
+      "source": "Partner A",
+      "target": "Home",
+      "value": 1200
+    },
+    {
+      "source": "Partner A",
+      "target": "Device",
+      "value": 800
+    },
+    {
+      "source": "Partner B",
+      "target": "Home",
+      "value": 500
+    },
+    {
+      "source": "Partner B",
+      "target": "Travel",
+      "value": 300
+    },
+    {
+      "source": "Partner C",
+      "target": "Device",
+      "value": 200
+    }
+  ]
+}

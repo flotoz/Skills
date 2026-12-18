@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { lint } from "./check-illustration.mjs";
+import { launchBrowser, writeWebp } from "./raster.mjs";
 
 let THREE;
 try {
@@ -589,65 +590,13 @@ ${[...shapes, ...callouts].join("\n")}
 
 // ---------- Raster exports ----------
 
-const DARK_BLOCK =
-  /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{([\s\S]*?)\n\s*\}/;
-const themed = (svg, theme) =>
-  svg.replace(DARK_BLOCK, theme === "dark" ? "$1" : "");
-
-// Chromium draws the themed SVG on a canvas at `scale` and encodes it: no native image library to ship.
-const WEBP_QUALITY = 0.9;
-
-// One headless browser for every scene of the run, started on the first WebP.
 let browser;
-const pageForRaster = async () => {
-  if (!browser) {
-    const { chromium } = await import("playwright");
-    browser = await chromium.launch();
-  }
-  return browser.newPage();
-};
-
 const exportRaster = async (svg, base, spec) => {
   if (!(spec.outputs ?? ["svg"]).includes("webp")) return [];
-  const page = await pageForRaster();
-  const viewBox = svg
-    .match(/viewBox="([^"]+)"/)[1]
-    .split(" ")
-    .map(Number);
-  const scale = spec.scale ?? 2;
-  const written = [];
-  try {
-    const themes =
-      spec.style === "showcase" ? [null] : (spec.themes ?? ["light", "dark"]);
-    for (const theme of themes) {
-      const encoded = await page.evaluate(
-        async ({ source, width, height, quality }) => {
-          const image = new Image();
-          image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(source)))}`;
-          await image.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          canvas
-            .getContext("2d")
-            .drawImage(image, 0, 0, canvas.width, canvas.height);
-          return canvas.toDataURL("image/webp", quality).split(",")[1];
-        },
-        {
-          source: theme ? themed(svg, theme) : svg,
-          width: viewBox[2] * scale,
-          height: viewBox[3] * scale,
-          quality: WEBP_QUALITY,
-        },
-      );
-      const path = theme ? `${base}-${theme}.webp` : `${base}.webp`;
-      writeFileSync(path, Buffer.from(encoded, "base64"));
-      written.push(path);
-    }
-  } finally {
-    await page.close();
-  }
-  return written;
+  browser ??= await launchBrowser();
+  const themes =
+    spec.style === "showcase" ? [null] : (spec.themes ?? ["light", "dark"]);
+  return writeWebp(svg, base, browser, { scale: spec.scale, themes });
 };
 
 // ---------- Entry point ----------

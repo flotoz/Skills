@@ -49,3 +49,77 @@ describe("legacy media in a doc", () => {
     assert.deepEqual(problems, []);
   });
 });
+
+describe("diagram types", () => {
+  const diagram = (type) =>
+    [
+      "```mermaid",
+      type,
+      "  accTitle: A title",
+      "  accDescr: The claim.",
+      "```",
+    ].join("\n");
+  const ROUTED =
+    "flowchart flowchart-elk graph sequenceDiagram stateDiagram stateDiagram-v2 erDiagram classDiagram classDiagram-v2 timeline gantt quadrantChart xychart xychart-beta gitGraph".split(
+      " ",
+    );
+  const UNROUTED =
+    "mindmap journey block-beta architecture-beta C4Context kanban packet-beta requirementDiagram".split(
+      " ",
+    );
+
+  for (const type of UNROUTED)
+    it(`refuses ${type}, which no row of the picker routes to`, () => {
+      assert.ok(
+        lintDoc(diagram(type)).some((problem) =>
+          /no row of SKILL\.md section 2 routes to/.test(problem),
+        ),
+      );
+    });
+
+  for (const [type, spec] of [
+    ["radar-beta", "radar"],
+    ["treemap-beta", "treemap"],
+  ])
+    it(`redirects ${type} to the chart.mjs ${spec} spec`, () => {
+      assert.ok(
+        lintDoc(diagram(type)).some((problem) =>
+          new RegExp(`\`chart\\.mjs\` \`${spec}\` spec`).test(problem),
+        ),
+      );
+    });
+
+  for (const type of ROUTED)
+    it(`accepts ${type}`, () => {
+      assert.ok(
+        !lintDoc(diagram(type)).some((problem) => /routes to/.test(problem)),
+      );
+    });
+
+  it("applies the flowchart label budget to flowchart-elk", () => {
+    const problems = lintDoc(
+      diagram('flowchart-elk LR\n  a["One two three four five"]'),
+    );
+    assert.ok(problems.some((problem) => /words/.test(problem)));
+  });
+
+  it("applies the xychart-beta palette check to xychart", () => {
+    const problems = lintDoc(diagram("xychart"));
+    assert.ok(problems.some((problem) => /plotColorPalette/.test(problem)));
+  });
+
+  it("gives a redirected type one message only", () => {
+    assert.equal(
+      lintDoc(diagram("pie")).filter((problem) => /`pie`/.test(problem)).length,
+      1,
+    );
+  });
+
+  it("does not name a type for an empty block", () => {
+    assert.ok(
+      !lintDoc(["```mermaid", "```"].join("\n")).some((problem) =>
+        /routes to/.test(problem),
+      ),
+    );
+  });
+});
