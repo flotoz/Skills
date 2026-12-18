@@ -1,0 +1,1 @@
+User request: "Generate a 24-second cinematic 16:9 trailer using Veo or Kling starting from a concept of a wooden workshop jig turning into a glowing software test harness. Add English title cards at the start and end."

@@ -1,0 +1,718 @@
+import { spawn, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const require = createRequire(import.meta.url);
+
+async function loadPlaywright() {
+  try {
+    return await import("playwright");
+  } catch {
+    const helperPath = resolve(
+      new URL(
+        "../../../scripts/load_playwright.js",
+        import.meta.url,
+      ).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+    );
+    if (existsSync(helperPath)) {
+      return require(helperPath).loadPlaywright();
+    }
+    throw new Error(
+      "playwright not found: install playwright or run inside a workspace providing .agents/scripts/load_playwright.js",
+    );
+  }
+}
+
+export const GPU_BASE_ARGS = [
+  "--ignore-gpu-blocklist",
+  "--enable-gpu-rasterization",
+  "--enable-zero-copy",
+  "--enable-webgl",
+  "--enable-accelerated-2d-canvas",
+  "--use-gl=angle",
+  "--disable-background-timer-throttling",
+  "--disable-renderer-backgrounding",
+  "--font-render-hinting=none",
+];
+
+export const GPU_LAUNCH_ARGS = [
+  ...GPU_BASE_ARGS,
+  "--disable-gpu-vsync",
+  "--disable-frame-rate-limit",
+];
+
+export const RESOLUTION_PRESETS = new Map([
+  ["720p", { width: 1280, height: 720 }],
+  ["1080p", { width: 1920, height: 1080 }],
+  ["1440p", { width: 2560, height: 1440 }],
+  ["2k", { width: 2560, height: 1440 }],
+  ["2160p", { width: 3840, height: 2160 }],
+  ["4k", { width: 3840, height: 2160 }],
+  ["shorts", { width: 1080, height: 1920 }],
+  ["1080p-vertical", { width: 1080, height: 1920 }],
+  ["square", { width: 1080, height: 1080 }],
+  ["portrait", { width: 1080, height: 1350 }],
+]);
+
+export const ENCODING_PROFILES = new Map([
+  [
+    "web",
+    {
+      fps: 30,
+      h264Crf: "23",
+      vp9Crf: "30",
+      vp9CpuUsed: "4",
+      av1Crf: "32",
+      av1Preset: "6",
+      gopFactor: 2,
+    },
+  ],
+  [
+    "quality",
+    {
+      fps: 60,
+      h264Crf: "16",
+      vp9Crf: "24",
+      vp9CpuUsed: "2",
+      av1Crf: "26",
+      av1Preset: "4",
+      gopFactor: 2,
+    },
+  ],
+  [
+    "youtube",
+    {
+      fps: 60,
+      h264Crf: "16",
+      vp9Crf: "24",
+      vp9CpuUsed: "2",
+      av1Crf: "26",
+      av1Preset: "4",
+      gopFactor: 0.5,
+      bFrames: "2",
+    },
+  ],
+]);
+
+const ALLOWED_EXTENSIONS = new Set([".webm", ".mp4"]);
+const VALID_MODES = new Set(["auto", "ffmpeg", "record-video"]);
+const VALID_CODECS = new Set(["auto", "h264", "vp9", "av1"]);
+const NUMERIC_FLAGS = new Map([
+  ["--width", "width"],
+  ["--height", "height"],
+  ["--fps", "fps"],
+  ["--duration", "durationSec"],
+  ["--scale", "scale"],
+  ["--frames", "contactFrames"],
+]);
+const STRING_FLAGS = new Map([
+  ["--mode", "mode"],
+  ["--preset", "preset"],
+  ["--profile", "profile"],
+  ["--codec", "codec"],
+  ["--contact-sheet", "contactSheet"],
+]);
+
+const DEFAULT_WIDTH = 1920;
+const DEFAULT_HEIGHT = 1080;
+const DEFAULT_DURATION_SEC = 5;
+const DEFAULT_SCALE = 1;
+const DEFAULT_CONTACT_FRAMES = 6;
+const MIN_CONTACT_FRAMES = 2;
+const MAX_CONTACT_FRAMES = 16;
+const CONTACT_TILE_WIDTH = 420;
+const CONTACT_GAP = 8;
+const CONTACT_MAX_COLS = 3;
+const MIN_SCALE = 1;
+const MAX_SCALE = 4;
+const MIN_GOP = 1;
+const MS_PER_SECOND = 1000;
+const RECORD_SETTLE_MS = 180;
+const ZERO = 0;
+const STEP_ONE = 1;
+const NEXT_OFFSET = 1;
+const EVEN_DIVISOR = 2;
+const FIRST_INDEX = 0;
+const SECOND_INDEX = 1;
+const MAX_POSITIONALS = 2;
+const ARGV_SCRIPT_INDEX = 1;
+const CLI_ARGS_START = 2;
+const EXIT_SUCCESS = 0;
+const EXIT_FAILURE = 1;
+const TIMESTAMP_DECIMALS = 2;
+const USAGE =
+  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--frames 6] [--preset 720p|1080p|1440p|4k|shorts|square|portrait] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
+
+function isPositiveFinite(value) {
+  return Number.isFinite(value) && value > ZERO;
+}
+
+function isEvenInteger(value) {
+  return Number.isInteger(value) && value % EVEN_DIVISOR === ZERO;
+}
+
+function isMissingFlagValue(value) {
+  return value === undefined || value.startsWith("--");
+}
+
+function parseFlagToken(argv, index, state) {
+  const token = argv[index];
+  if (state.seenFlags.has(token)) {
+    return { error: `Duplicate flag: ${token}` };
+  }
+  state.seenFlags.add(token);
+  const stringField = STRING_FLAGS.get(token);
+  if (stringField) {
+    const raw = argv[index + NEXT_OFFSET];
+    if (isMissingFlagValue(raw)) {
+      return { error: `${token} requires a value` };
+    }
+    state.options[stringField] =
+      token === "--contact-sheet" ? raw : raw.toLowerCase();
+    return { nextIndex: index + STEP_ONE };
+  }
+  const numericField = NUMERIC_FLAGS.get(token);
+  if (!numericField) {
+    return { error: `Unknown flag: ${token}` };
+  }
+  const raw = argv[index + NEXT_OFFSET];
+  if (isMissingFlagValue(raw)) {
+    return { error: `${token} requires a numeric value` };
+  }
+  state.options[numericField] = Number(raw);
+  return { nextIndex: index + STEP_ONE };
+}
+
+function applyDefaults(options) {
+  const preset = options.preset
+    ? RESOLUTION_PRESETS.get(options.preset)
+    : undefined;
+  const profile = ENCODING_PROFILES.get(options.profile);
+  options.width = options.width ?? preset?.width ?? DEFAULT_WIDTH;
+  options.height = options.height ?? preset?.height ?? DEFAULT_HEIGHT;
+  options.fps =
+    options.fps ?? profile?.fps ?? ENCODING_PROFILES.get("quality").fps;
+  return options;
+}
+
+export function parseOptions(argv) {
+  const state = {
+    seenFlags: new Set(),
+    options: {
+      inputPath: undefined,
+      outputPath: undefined,
+      preset: undefined,
+      profile: "quality",
+      codec: "auto",
+      width: undefined,
+      height: undefined,
+      fps: undefined,
+      durationSec: DEFAULT_DURATION_SEC,
+      scale: DEFAULT_SCALE,
+      contactSheet: undefined,
+      contactFrames: DEFAULT_CONTACT_FRAMES,
+      mode: "auto",
+      parseError: undefined,
+    },
+  };
+  const positionals = [];
+  for (let index = ZERO; index < argv.length; index += STEP_ONE) {
+    const token = argv[index];
+    if (token.startsWith("--")) {
+      const parsed = parseFlagToken(argv, index, state);
+      if (parsed.error) {
+        state.options.parseError = parsed.error;
+        return applyDefaults(state.options);
+      }
+      index = parsed.nextIndex;
+      continue;
+    }
+    positionals.push(token);
+  }
+  if (positionals.length > MAX_POSITIONALS) {
+    state.options.parseError = `Unexpected argument: ${positionals[MAX_POSITIONALS]}`;
+    return applyDefaults(state.options);
+  }
+  state.options.inputPath = positionals[FIRST_INDEX];
+  state.options.outputPath = positionals[SECOND_INDEX];
+  return applyDefaults(state.options);
+}
+
+export function resolveFfmpegBinary(
+  probeRunner = spawnSync,
+  staticResolver = () => require("ffmpeg-static"),
+) {
+  const probe = probeRunner("ffmpeg", ["-version"], { stdio: "ignore" });
+  if (!probe.error && probe.status === EXIT_SUCCESS) {
+    return { binary: "ffmpeg" };
+  }
+  try {
+    const staticPath = staticResolver();
+    if (typeof staticPath === "string" && staticPath.length > ZERO) {
+      const staticProbe = probeRunner(staticPath, ["-version"], {
+        stdio: "ignore",
+      });
+      if (!staticProbe.error && staticProbe.status === EXIT_SUCCESS) {
+        return { binary: staticPath };
+      }
+    }
+  } catch {
+    return { error: ensureFfmpegAvailable(probeRunner) };
+  }
+  return { error: ensureFfmpegAvailable(probeRunner) };
+}
+
+export function ensureFfmpegAvailable(probeRunner = spawnSync) {
+  const probe = probeRunner("ffmpeg", ["-version"], { stdio: "ignore" });
+  if (probe.error && probe.error.code === "ENOENT") {
+    return "ffmpeg not found on PATH (install ffmpeg, run `npm ci --prefix .agents/skills/create-video/scripts`, or use --mode record-video for .webm).";
+  }
+  if (probe.error) {
+    return `Failed to invoke ffmpeg: ${probe.error.message}`;
+  }
+  if (probe.status !== EXIT_SUCCESS) {
+    return `ffmpeg probe exited unexpectedly (${probe.status ?? probe.signal ?? "unknown"}).`;
+  }
+  return undefined;
+}
+
+export function validateOptions(options) {
+  if (options.parseError) {
+    return options.parseError;
+  }
+  if (!options.inputPath || !existsSync(options.inputPath)) {
+    return USAGE;
+  }
+  if (!options.outputPath && !options.contactSheet) {
+    return USAGE;
+  }
+  if (
+    options.contactSheet &&
+    extname(options.contactSheet).toLowerCase() !== ".png"
+  ) {
+    return `--contact-sheet output must be a .png file (received "${options.contactSheet}")`;
+  }
+  if (
+    !Number.isInteger(options.contactFrames) ||
+    options.contactFrames < MIN_CONTACT_FRAMES ||
+    options.contactFrames > MAX_CONTACT_FRAMES
+  ) {
+    return `--frames must be an integer between ${MIN_CONTACT_FRAMES} and ${MAX_CONTACT_FRAMES}`;
+  }
+  if (options.preset !== undefined && !RESOLUTION_PRESETS.has(options.preset)) {
+    return `Invalid --preset "${options.preset}"; expected one of: ${[...RESOLUTION_PRESETS.keys()].join(", ")}`;
+  }
+  if (!ENCODING_PROFILES.has(options.profile)) {
+    return `Invalid --profile "${options.profile}"; expected web, quality, or youtube`;
+  }
+  if (!VALID_CODECS.has(options.codec)) {
+    return `Invalid --codec "${options.codec}"; expected auto, h264, vp9, or av1`;
+  }
+  if (options.outputPath) {
+    const extension = extname(options.outputPath).toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(extension)) {
+      return `Output extension must be .webm or .mp4 (received "${extension || "none"}")`;
+    }
+    if (options.mode === "record-video" && extension !== ".webm") {
+      return "--mode record-video only supports .webm output";
+    }
+  }
+  if (!VALID_MODES.has(options.mode)) {
+    return `Invalid --mode "${options.mode}"; expected auto, ffmpeg, or record-video`;
+  }
+  if (!isPositiveFinite(options.width) || !isPositiveFinite(options.height)) {
+    return "--width and --height must be positive numbers";
+  }
+  if (!isEvenInteger(options.width) || !isEvenInteger(options.height)) {
+    return "--width and --height must be even integers for yuv420p compatibility";
+  }
+  if (
+    !isPositiveFinite(options.fps) ||
+    !isPositiveFinite(options.durationSec)
+  ) {
+    return "--fps and --duration must be positive numbers";
+  }
+  if (
+    !isPositiveFinite(options.scale) ||
+    options.scale < MIN_SCALE ||
+    options.scale > MAX_SCALE
+  ) {
+    return `--scale must be between ${MIN_SCALE} and ${MAX_SCALE}`;
+  }
+  return undefined;
+}
+
+function resolveCodec(outputPath, requestedCodec) {
+  if (requestedCodec !== "auto") {
+    return requestedCodec;
+  }
+  return extname(outputPath).toLowerCase() === ".webm" ? "vp9" : "h264";
+}
+
+export function buildFfmpegArgs(
+  outputPath,
+  fps,
+  profileName = "quality",
+  requestedCodec = "auto",
+) {
+  const profile =
+    ENCODING_PROFILES.get(profileName) ?? ENCODING_PROFILES.get("quality");
+  const codec = resolveCodec(outputPath, requestedCodec);
+  const gop = String(Math.max(MIN_GOP, Math.round(fps * profile.gopFactor)));
+  const isMp4 = extname(outputPath).toLowerCase() === ".mp4";
+  const baseArgs = [
+    "-y",
+    "-f",
+    "image2pipe",
+    "-vcodec",
+    "png",
+    "-r",
+    String(fps),
+    "-i",
+    "-",
+  ];
+  const faststart = isMp4 ? ["-movflags", "+faststart"] : [];
+
+  if (codec === "av1") {
+    return [
+      ...baseArgs,
+      "-an",
+      "-c:v",
+      "libsvtav1",
+      "-crf",
+      profile.av1Crf,
+      "-preset",
+      profile.av1Preset,
+      "-svtav1-params",
+      "tune=0",
+      "-g",
+      gop,
+      "-pix_fmt",
+      "yuv420p",
+      ...faststart,
+      outputPath,
+    ];
+  }
+  if (codec === "vp9") {
+    return [
+      ...baseArgs,
+      "-an",
+      "-c:v",
+      "libvpx-vp9",
+      "-crf",
+      profile.vp9Crf,
+      "-b:v",
+      "0",
+      "-deadline",
+      "good",
+      "-cpu-used",
+      profile.vp9CpuUsed,
+      "-row-mt",
+      "1",
+      "-g",
+      gop,
+      "-pix_fmt",
+      "yuv420p",
+      outputPath,
+    ];
+  }
+  const bFrames = profile.bFrames ? ["-bf", profile.bFrames] : [];
+  return [
+    ...baseArgs,
+    "-an",
+    "-c:v",
+    "libx264",
+    "-crf",
+    profile.h264Crf,
+    "-preset",
+    "slow",
+    "-profile:v",
+    "high",
+    ...bFrames,
+    "-g",
+    gop,
+    "-pix_fmt",
+    "yuv420p",
+    ...faststart,
+    outputPath,
+  ];
+}
+
+function waitForProcess(child) {
+  return new Promise((done, fail) => {
+    child.once("error", fail);
+    child.once("close", (code) => {
+      if (code === EXIT_SUCCESS) {
+        done();
+        return;
+      }
+      fail(new Error(`ffmpeg exited with code ${code}`));
+    });
+  });
+}
+
+function writeFrame(ffmpeg, buffer) {
+  if (ffmpeg.stdin.destroyed || ffmpeg.exitCode !== null) {
+    return Promise.reject(
+      new Error("ffmpeg stdin closed before all frames were written"),
+    );
+  }
+  if (ffmpeg.stdin.write(buffer)) {
+    return Promise.resolve();
+  }
+  return new Promise((done, fail) => {
+    const cleanup = () => {
+      ffmpeg.stdin.off("drain", onDrain);
+      ffmpeg.stdin.off("error", onFail);
+      ffmpeg.off("close", onClose);
+      ffmpeg.off("error", onFail);
+    };
+    const onDrain = () => {
+      cleanup();
+      done();
+    };
+    const onFail = (error) => {
+      cleanup();
+      fail(error);
+    };
+    const onClose = () => {
+      cleanup();
+      fail(new Error("ffmpeg exited while draining frame"));
+    };
+    ffmpeg.stdin.once("drain", onDrain);
+    ffmpeg.stdin.once("error", onFail);
+    ffmpeg.once("close", onClose);
+    ffmpeg.once("error", onFail);
+  });
+}
+
+function startFfmpeg(options, binary) {
+  const args = buildFfmpegArgs(
+    options.outputPath,
+    options.fps,
+    options.profile,
+    options.codec,
+  );
+  const ffmpeg = spawn(binary, args, { stdio: ["pipe", "ignore", "pipe"] });
+  ffmpeg.stdin.on("error", () => {});
+  let stderr = "";
+  ffmpeg.stderr.on("data", (chunk) => {
+    stderr += chunk.toString();
+  });
+  const done = waitForProcess(ffmpeg);
+  done.catch(() => {});
+  return { ffmpeg, done, readStderr: () => stderr.trim() };
+}
+
+async function preparePage(page, inputPath) {
+  await page.goto(pathToFileURL(resolve(inputPath)).href, {
+    waitUntil: "networkidle",
+  });
+  const hasHook = await page.evaluate(async () => {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    return typeof window.__setVideoTime === "function";
+  });
+  if (!hasHook) {
+    throw new Error(
+      "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
+    );
+  }
+}
+
+async function pipeFrames(page, ffmpeg, totalFrames, fps) {
+  for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
+    const elapsedMs = (frame / fps) * MS_PER_SECOND;
+    await page.evaluate((ms) => window.__setVideoTime(ms), elapsedMs);
+    const png = await page.screenshot({ type: "png" });
+    await writeFrame(ffmpeg, png);
+  }
+}
+
+async function renderViaFfmpeg(options, binary) {
+  const { chromium } = await loadPlaywright();
+  const totalFrames = Math.ceil(options.durationSec * options.fps);
+  const browser = await chromium.launch({ args: GPU_LAUNCH_ARGS });
+  let encoder;
+  try {
+    const context = await browser.newContext({
+      viewport: { width: options.width, height: options.height },
+      deviceScaleFactor: options.scale,
+    });
+    const page = await context.newPage();
+    await preparePage(page, options.inputPath);
+    encoder = startFfmpeg(options, binary);
+    await pipeFrames(page, encoder.ffmpeg, totalFrames, options.fps);
+    encoder.ffmpeg.stdin.end();
+    await encoder.done;
+    await context.close();
+    return { frames: totalFrames, mode: "ffmpeg" };
+  } catch (error) {
+    if (encoder) {
+      encoder.ffmpeg.kill("SIGTERM");
+      await encoder.done.catch(() => {});
+    }
+    const details = encoder ? encoder.readStderr() : "";
+    throw new Error(details ? `${error.message}\n${details}` : error.message);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function renderViaRecordVideo(options) {
+  const { chromium } = await loadPlaywright();
+  const tempDir = mkdtempSync(join(tmpdir(), "pw-video-"));
+  const durationMs = options.durationSec * MS_PER_SECOND;
+  const browser = await chromium.launch({ args: GPU_BASE_ARGS });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: options.width, height: options.height },
+      deviceScaleFactor: options.scale,
+      recordVideo: {
+        dir: tempDir,
+        size: { width: options.width, height: options.height },
+      },
+    });
+    const page = await context.newPage();
+    await preparePage(page, options.inputPath);
+    const video = page.video();
+    const frames = await page.evaluate(async (targetMs) => {
+      const start = performance.now();
+      let count = 0;
+      await new Promise((done) => {
+        const tick = (now) => {
+          const elapsed = now - start;
+          window.__setVideoTime(elapsed);
+          count += 1;
+          if (elapsed >= targetMs) {
+            done();
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      return count;
+    }, durationMs);
+    await page.waitForTimeout(RECORD_SETTLE_MS);
+    await context.close();
+    copyFileSync(await video.path(), options.outputPath);
+    return { frames, mode: "record-video" };
+  } finally {
+    await browser.close();
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+export function resolveRenderMode(options, ffmpegError) {
+  if (options.mode === "record-video") {
+    return { mode: "record-video" };
+  }
+  if (!ffmpegError) {
+    return { mode: "ffmpeg" };
+  }
+  if (
+    options.mode === "auto" &&
+    extname(options.outputPath).toLowerCase() === ".webm"
+  ) {
+    return {
+      mode: "record-video",
+      warning: `${ffmpegError} Falling back to real-time Playwright recordVideo (paced with VSync; install FFmpeg for exact 30/60 FPS).`,
+    };
+  }
+  return { error: ffmpegError };
+}
+
+async function renderContactSheet(options) {
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({ args: GPU_BASE_ARGS });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: options.width, height: options.height },
+      deviceScaleFactor: DEFAULT_SCALE,
+    });
+    await preparePage(page, options.inputPath);
+    const totalMs = options.durationSec * MS_PER_SECOND;
+    const tiles = [];
+    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
+      const ratio = index / (options.contactFrames - STEP_ONE);
+      const ms = ratio * totalMs;
+      await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
+      const png = await page.screenshot({ type: "png" });
+      const label = `${(ms / MS_PER_SECOND).toFixed(TIMESTAMP_DECIMALS)}s`;
+      tiles.push(
+        `<figure><img src="data:image/png;base64,${png.toString("base64")}" /><figcaption>${label}</figcaption></figure>`,
+      );
+    }
+    const cols = Math.min(CONTACT_MAX_COLS, options.contactFrames);
+    const rows = Math.ceil(options.contactFrames / cols);
+    const tileHeight = Math.round(
+      (CONTACT_TILE_WIDTH * options.height) / options.width,
+    );
+    const sheetWidth =
+      cols * CONTACT_TILE_WIDTH + (cols + STEP_ONE) * CONTACT_GAP;
+    const sheetHeight = rows * tileHeight + (rows + STEP_ONE) * CONTACT_GAP;
+    const sheetPage = await browser.newPage({
+      viewport: { width: sheetWidth, height: sheetHeight },
+    });
+    await sheetPage.setContent(
+      `<!doctype html><style>body{margin:0;background:#05070c;color:#f8fafc;font:700 13px system-ui;display:grid;grid-template-columns:repeat(${cols},${CONTACT_TILE_WIDTH}px);gap:${CONTACT_GAP}px;padding:${CONTACT_GAP}px}figure{margin:0;position:relative;width:${CONTACT_TILE_WIDTH}px;height:${tileHeight}px;overflow:hidden}img{width:100%;height:100%;display:block;border:1px solid #334155}figcaption{position:absolute;left:6px;bottom:6px;background:rgba(4,6,12,.84);padding:2px 7px;border-radius:3px}</style>${tiles.join("")}`,
+    );
+    await sheetPage.screenshot({ path: options.contactSheet });
+    return options.contactFrames;
+  } finally {
+    await browser.close();
+  }
+}
+
+async function main(argv) {
+  const options = parseOptions(argv);
+  const validationError = validateOptions(options);
+  if (validationError) {
+    console.error(validationError);
+    return EXIT_FAILURE;
+  }
+  if (options.contactSheet) {
+    const count = await renderContactSheet(options);
+    console.log(`SHEET rendered ${count} keyframes -> ${options.contactSheet}`);
+    if (!options.outputPath) {
+      return EXIT_SUCCESS;
+    }
+  }
+  const ffmpegLookup =
+    options.mode === "record-video"
+      ? { binary: undefined, error: undefined }
+      : resolveFfmpegBinary();
+  const resolved = resolveRenderMode(options, ffmpegLookup.error);
+  if (resolved.error) {
+    console.error(`ERROR ${resolved.error}`);
+    return EXIT_FAILURE;
+  }
+  if (resolved.warning) {
+    console.warn(`WARN  ${resolved.warning}`);
+  }
+  const result =
+    resolved.mode === "ffmpeg"
+      ? await renderViaFfmpeg(options, ffmpegLookup.binary)
+      : await renderViaRecordVideo(options);
+  console.log(
+    `OK    rendered ${result.frames} frames (${result.mode}, ${options.width}x${options.height}@${options.fps}fps, ${options.profile}) -> ${options.outputPath}`,
+  );
+  return EXIT_SUCCESS;
+}
+
+if (
+  process.argv[ARGV_SCRIPT_INDEX] &&
+  import.meta.url === pathToFileURL(process.argv[ARGV_SCRIPT_INDEX]).href
+) {
+  main(process.argv.slice(CLI_ARGS_START))
+    .then((code) => process.exit(code))
+    .catch((error) => {
+      console.error(`ERROR ${error.message}`);
+      process.exit(EXIT_FAILURE);
+    });
+}
