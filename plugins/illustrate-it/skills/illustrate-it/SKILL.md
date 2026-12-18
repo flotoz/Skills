@@ -23,9 +23,17 @@ Draw what a cold reader would otherwise rebuild from prose: where data flows, wh
 
 Medium: a `mermaid` fence in the `.md`, which GitHub renders natively and which diffs. A chart that makes a claim is a JSON spec rendered to SVG by `scripts/chart.mjs`. An architecture shown on a slide, a website or a chat, not explained in a doc, is a JSON spec laid out by ELK and rendered by `scripts/arch.mjs` (`references/patterns/architecture.md`). Hand-written SVG only for a picture Mermaid cannot draw: a mechanism, an anatomy, a layout to scale (`references/svg.md`). Never D2, PlantUML, Graphviz, Excalidraw, Vega-Lite or model-generated images: GitHub does not render them, their exports ignore the dark theme, and they drift from their source (`references/design.md`).
 
+Answer in the user's language; keep code identifiers as they are.
+
+## Hard rules
+
+- **Read-only.** Never edit code or docs to make a picture fit. Write the illustration to a file only when the user asks, and never run `gh pr create` or post to a PR without explicit user confirmation (or hand off to `create-pr`).
+- **Install nothing without asking.** Only run `npm install` or Playwright browser installs after the user confirms.
+- **Step aside for artwork.** Logos, icons, and illustrations of art/brand are out of scope; full videos go to `create-video`.
+
 ## 0. Know where it goes
 
-Infer the destination and the format from the request and the file at hand. A doc, a PR, an ADR, a spec or any `.md` is a GitHub doc: Mermaid or SVG, straight to section 1, no question. Only a request that names another destination (a website, an icon, a slide, Slack, an email) or asks to **show** a thing rather than explain a claim (a 3D shop, an object, a visual) reads `references/destinations.md`, which picks the lightest lossless format: SVG, else WebP for a still, WebM for a video. When the format is in doubt there, ask the user, with SVG then WebP as the recommendation.
+Infer the destination and the format from the request and the file at hand. A doc, a PR, an ADR, a spec or any `.md` is a GitHub doc: Mermaid or SVG, straight to section 1, no question. Only a request that names another destination (a website, a slide, Slack, an email) or asks to **show** a thing rather than explain a claim (a 3D shop, an object, a visual) reads `references/destinations.md`, which picks the lightest lossless format: SVG, else WebP for a still, WebM for a video. When the format is in doubt there, ask the user, with SVG then WebP as the recommendation.
 
 ## 1. Find the claim
 
@@ -101,12 +109,12 @@ Never let colour carry meaning alone: pair it with a shape (`cyl` store, `das` q
 - A sentence before the fence introduces it. After the fence, an italic caption gives the takeaway and the legend of every repeated encoding: `*Dashed arrows are asynchronous; the highlighted node is the one this ADR changes.*` Past three encodings, or with any abbreviation on the drawing (ACL, OHS/PL, P/C), a key table follows the caption: one row per encoding or abbreviation the drawing uses, none it does not.
 - A chart, a diagram of more than 10 nodes, or one that backs a decision (an ADR, an option choice), gets a list or table with the same facts under it.
 - Text is never smaller than 12 px in an SVG, and nothing moves in a doc: no animation. Motion is for a website, a slide, a PR or a chat, played once (`motion.md`).
-- Labels are in English, and acronyms are either common in the team or expanded in the prose.
+- Write labels in the user's language (keeping code identifiers as they are); expand acronyms unless common in the team.
 
 ## 6. Render, look, fix
 
 ```bash
-bash .agents/skills/illustrate-it/scripts/render.sh path/to/doc.md [out-dir]   # or a .mmd; writes <name>-<n>-light.png and -dark.png
+bash <skill-dir>/scripts/render.sh path/to/doc.md [out-dir]   # or a .mmd; writes <name>-<n>-light.png and -dark.png
 ```
 
 Read both PNGs of every diagram, the dark one first. Fix in this order:
@@ -122,7 +130,7 @@ Read both PNGs of every diagram, the dark one first. Fix in this order:
 
 The PNGs fit every label to its box exactly; GitHub does not (section 3), so a label that fits only just here may spill out on the PR: keep the label budget, which the lint enforces, and look at the diagram on the PR before merging.
 
-A PR description or comment is Markdown too: write the body to a file, run `render.sh` on it, and post it (`gh pr create --body-file`) only once it is green. The PR page is where most readers meet the diagram.
+A PR description or comment is Markdown too: write the body to a draft file and run `render.sh` on it until green. Ask for explicit confirmation before posting (`gh pr create --body-file`) or hand off to `create-pr`. The PR page is where most readers meet the diagram.
 
 An SVG skips step 1: preview it with `scripts/preview-svg.mjs` (`references/svg.md`) and fix in the same order. A `chart.mjs` SVG is fixed in its spec, then regenerated, never edited by hand. It usually takes 2–4 rounds. Then show the user the final light and dark PNGs. When no user is present (a subagent), report their paths instead.
 
@@ -130,7 +138,8 @@ An SVG skips step 1: preview it with `scripts/preview-svg.mjs` (`references/svg.
 
 - Descriptive ids (`billingApi`, not `A`), never a keyword: `graph`, `end`, `subgraph`, `style`, `class` break the parser (use `msGraph`). Quote labels that hold punctuation: `-->|"reads (hit)"|`.
 - `<br/>` is safe; `<small>`, `<b>`, `<i>` and `fa:` icons are not: GitHub sizes a `<small>` line small but paints it full size.
-- `render.sh` pins the Mermaid version and settings GitHub renders with: ELK layout and the `neo` look, whose soft node shadow is GitHub's, not yours. GitHub ignores icon packs. Check beta types (`architecture-beta`, `block-beta`) on the rendered PR before relying on them.
+- `render.sh` pins the Mermaid version and settings GitHub renders with: ELK layout and the `neo` look, whose soft node shadow is GitHub's, not yours. GitHub ignores icon packs. Use `flowchart` or `arch.mjs` instead of unsupported beta types (`architecture-beta`, `block-beta`), which `check-illustration.mjs` rejects.
 - A diagram ships in the doc change it serves (`docs(<scope>): …`).
+- When returning a standalone illustration in chat, close with concise `Sources`, `Unverified` (or `none`), `Checks`, and `Zoom` lines.
 
 Sources: Mermaid accessibility, WCAG 2.2 (SC 1.1.1, 1.4.1, 1.4.3, 1.4.11), the Okabe & Ito palette, Anthropic diagramming guidance, the Excalidraw render-view-fix loop, C4, Tufte's small multiples, technical illustration practice (callouts, cutaways, exploded views).

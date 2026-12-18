@@ -8,7 +8,7 @@ export const themed = (svg, theme) =>
   svg.replace(DARK_BLOCK, theme === "dark" ? "$1" : "");
 
 const INSTALL =
-  "npx --prefix .agents/skills/illustrate-it/scripts playwright install chromium-headless-shell";
+  "npx --prefix <skill-dir>/scripts playwright install chromium-headless-shell";
 
 export const launchBrowser = async () => {
   const { chromium } = await import("playwright");

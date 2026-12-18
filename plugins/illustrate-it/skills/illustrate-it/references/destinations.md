@@ -30,7 +30,7 @@ Any other Mermaid diagram off GitHub (a sequence on a slide, a state diagram in 
 
 A chart for a slide, a website or a chat that cannot show an SVG is the same `chart.mjs` spec run with `--webp`: the SVG plus one WebP per theme at 2x. Only when the destination asks for it: a doc or a PR embeds the SVG.
 
-A **show** image of an object or a place for a website, an icon or a slide is a `scene.mjs` spec with `"style": "showcase"` (`patterns/scene.md`): transparent background, WebP at 2x, the SVG gzipped by the server.
+A **show** image of an object or a place for a website or a slide is a `scene.mjs` spec with `"style": "showcase"` (`patterns/scene.md`): transparent background, WebP at 2x, the SVG gzipped by the server.
 
 A raster is exported from its source (an `arch.mjs`, `scene.mjs` or `chart.mjs` spec, or an SVG), never edited by hand, and committed next to it only when the destination cannot render the source itself. Export at 2x the display size. Convert a PNG export to WebP with the skill's pinned ffmpeg: `mise exec -C .agents/skills/illustrate-it -- ffmpeg -i in.png -c:v libwebp -quality 90 out.webp`.
 
@@ -38,5 +38,5 @@ A raster is exported from its source (an `arch.mjs`, `scene.mjs` or `chart.mjs` 
 
 - **Explain**, on any destination: sections 1 to 6 of the skill apply in full.
 - **Show** on a doc or a page with both themes: the SVG follows both themes like any other, linted by `check-illustration.mjs`.
-- **Show** on a one-theme destination (email, slide, icon): render the theme the destination uses, and keep the palette strokes, which hold on both.
+- **Show** on a one-theme destination (email, slide): render the theme the destination uses, and keep the palette strokes, which hold on both.
 - Every destination gets alt text that names what the image shows, and nothing moves in a still image. Motion is for a website, a slide, a PR or a chat, played once, as `patterns/motion.md` sets it; the `chart.mjs --animate` Sankey diagram is its ready-made case (`patterns/chart.md`).
