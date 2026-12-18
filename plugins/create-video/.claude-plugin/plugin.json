@@ -1,0 +1,22 @@
+{
+  "name": "create-video",
+  "displayName": "Create Video",
+  "version": "0.1.0",
+  "description": "Plan, create, generate, and edit videos end-to-end: HTML-to-video (Playwright + FFmpeg/ffmpeg-static, HyperFrames), programmatic motion (Remotion, Manim), local FFmpeg editing, and opt-in generative T2V/I2V with 3-axis art direction, contact-sheet preview gates, and API budget approval.",
+  "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "ffmpeg",
+    "playwright",
+    "html-to-video",
+    "motion-graphics",
+    "remotion",
+    "hyperframes",
+    "storyboard",
+    "subtitles",
+    "webm"
+  ]
+}

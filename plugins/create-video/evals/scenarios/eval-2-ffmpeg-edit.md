@@ -1,0 +1,1 @@
+User request: "Edit my local 4-minute talking-head clip (`raw-talk.mp4`): cut long silences, normalize audio for YouTube, add subtle punch-ins on jump cuts, and generate an SRT caption file. Keep everything local."

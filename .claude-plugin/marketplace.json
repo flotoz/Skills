@@ -98,6 +98,22 @@
         "fact-check",
         "html"
       ]
+    },
+    {
+      "name": "create-video",
+      "source": "./plugins/create-video",
+      "description": "Plan, create, generate, and edit videos end-to-end (HTML-to-video with Playwright + FFmpeg/ffmpeg-static, Remotion, Manim, FFmpeg editing, opt-in GenAI T2V/I2V) with 3-axis art direction, contact-sheet preview gates, and API budget approval.",
+      "category": "productivity",
+      "tags": [
+        "video",
+        "ffmpeg",
+        "playwright",
+        "html-to-video",
+        "motion-graphics",
+        "storyboard",
+        "subtitles",
+        "webm"
+      ]
     }
   ]
 }

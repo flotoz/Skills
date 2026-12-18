@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Noir Neon Manga Starter</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #020205;
+        color: #ffffff;
+        font-family: Impact, "Arial Black", system-ui, sans-serif;
+      }
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .title {
+        position: absolute;
+        left: 6%;
+        top: 12%;
+        transform: skewX(-10deg);
+      }
+      .tag {
+        display: inline-block;
+        background: #ff1e56;
+        color: #020205;
+        padding: 3px 10px;
+        font: 900 13px system-ui;
+        letter-spacing: 0.22em;
+      }
+      h1 {
+        margin: 8px 0 0;
+        font-size: 72px;
+        line-height: 0.9;
+        text-shadow:
+          -4px 0 #ff1e56,
+          4px 0 #00f5d4;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <svg
+        viewBox="0 0 1280 720"
+        width="100%"
+        height="100%"
+        aria-label="Noir neon manga scene"
+      >
+        <circle cx="640" cy="300" r="145" fill="#ff1e56" />
+        <line
+          x1="0"
+          y1="535"
+          x2="1280"
+          y2="535"
+          stroke="#00f5d4"
+          stroke-width="3"
+        />
+        <ellipse
+          id="wave"
+          cx="640"
+          cy="535"
+          rx="20"
+          ry="6"
+          fill="none"
+          stroke="#00f5d4"
+          stroke-width="6"
+        />
+      </svg>
+    </div>
+    <div class="title" id="title">
+      <div class="tag">STYLE C // NOIR NEON</div>
+      <h1>IMPACT</h1>
+    </div>
+    <script>
+      const DURATION_MS = 5000;
+      const wave = document.getElementById("wave");
+      const title = document.getElementById("title");
+      window.__setVideoTime = (ms) => {
+        const p = Math.max(0, Math.min(1, ms / DURATION_MS));
+        wave.setAttribute("rx", (20 + p * 600).toFixed(1));
+        wave.setAttribute("ry", (6 + p * 150).toFixed(1));
+        wave.setAttribute("opacity", (1 - p).toFixed(3));
+        title.style.opacity = Math.min(1, p * 3).toFixed(3);
+      };
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>
