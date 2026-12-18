@@ -95,8 +95,8 @@ traps, claude.ai build) and
 [references/writing-guide.md](references/writing-guide.md) (structure,
 progressive disclosure, review checklist).
 
-Frontmatter — eight top-level keys on shipped skills (no `metadata:`; internal
-skills drop `version`/`author`/`license` and set `metadata.internal: true`):
+Frontmatter — eight required top-level keys on shipped skills (plus optional `sources`; no `metadata:`;
+internal skills drop `version`/`author`/`license` and set `metadata.internal: true`):
 
 ```yaml
 ---

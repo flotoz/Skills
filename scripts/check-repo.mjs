@@ -19,6 +19,7 @@ const ALLOWED_FRONTMATTER = [
   "effort",
   "disable-model-invocation",
   "user-invocable",
+  "sources",
 ];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 // Anthropic limits: name ≤ 64 chars, description ≤ 1024 chars.
@@ -131,6 +132,15 @@ function checkSkill(skillDir, { shipped = true, manifest } = {}) {
   for (const key of ["disable-model-invocation", "user-invocable"]) {
     if (typeof frontmatter[key] !== "boolean")
       fail(file, `${key} must be written out as true or false`);
+  }
+  if (frontmatter.sources !== undefined) {
+    const validSources =
+      Array.isArray(frontmatter.sources) &&
+      frontmatter.sources.every(
+        (item) => typeof item === "string" && item.trim().length > 0,
+      );
+    if (!validSources)
+      fail(file, "sources must be a YAML list of non-empty strings (or [])");
   }
   if (shipped) {
     const { version, author, license } = frontmatter;
