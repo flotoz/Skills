@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 24" role="img" aria-labelledby="t d">
+  <title id="t">third party</title>
+  <desc id="d">Legend: dashed pink box means third party.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .external { fill: #CC79A726; stroke: #CC79A7; stroke-width: 1.5; stroke-dasharray: 3 2; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="113" height="24"/>
+  <rect class="external" x="2" y="4" width="24" height="16" rx="8"/>
+  <text x="32" y="16">third party</text>
+</svg>

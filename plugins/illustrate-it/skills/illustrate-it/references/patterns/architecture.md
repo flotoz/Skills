@@ -5,8 +5,7 @@ For a slide, a deck, a website, a chat post or a README hero: an architecture dr
 A JSON spec, with no coordinate, is placed by ELK (layered, orthogonal routes) and rendered by `scripts/arch.mjs` into one SVG that follows both GitHub themes, plus a WebP per theme for the destinations that need a raster. Copy `architectures/quote-request-path.json` and replace its content with what the code and the Terraform say.
 
 ```bash
-npm ci --prefix .agents/skills/illustrate-it/scripts   # once per checkout: elkjs and Playwright, pinned
-npx --prefix .agents/skills/illustrate-it/scripts playwright install chromium-headless-shell   # once, for WebP
+mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
 node .agents/skills/illustrate-it/scripts/arch.mjs path/to/architecture.json   # writes architecture.svg, plus -light/-dark.webp
 ```
 
@@ -24,7 +23,7 @@ node .agents/skills/illustrate-it/scripts/arch.mjs path/to/architecture.json   #
 | `edges[]`              | `from`, `to`, `label` (a verb, plus a route or a protocol: `POST /quotes`), `kind`: `hot` (the claim's path, thick blue), `sync` (default, solid grey), `async` (dashed grey, also a conditional read)       |
 | `outputs`              | `svg` (default), plus `webp`, per theme in `themes` (`light`, `dark` by default), at `scale` 2x (above 0, at most 4)                                                                                         |
 
-The legend lists only the roles and the edge kinds the spec uses.
+The legend lists only the roles and the edge kinds the spec uses. The drawing sits on Seyès paper, 32 px squares with three faint rulings and a pink margin, pale enough to keep every contrast.
 
 ## Rules
 

@@ -42,6 +42,12 @@ flowchart LR
 
 _The blue node is the service the document is about and the blue edges its hot path; dashed arrows are asynchronous or conditional, and the shape tells the kind: cylinders store, the tube is a queue._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/context.svg" alt="context, read last" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 Shapes (`id@{ shape: …, label: "…" }`): `rect` service · `cyl` store · `das` / `h-cyl` queue · `stadium` actor, start, end · `hex` third party · `diam` decision · `doc` / `docs` file · `fr-rect` subprocess · `bolt` failure.
 
 ## Before / after: what an option changes
@@ -60,14 +66,14 @@ flowchart LR
 
   subgraph after["After"]
     direction LR
-    apiAfter["BillingAPI"] -->|"reads (hit)"| redisAfter@{ shape: cyl, label: "Redis<br/>new" }
+    apiAfter["BillingAPI"] -->|"reads (hit)"| redisAfter@{ shape: cyl, label: "＋ Redis" }
     apiAfter -.->|reads on miss| cosmosAfter@{ shape: cyl, label: "Cosmos DB" }
   end
 
   before ~~~ after
 
   classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
-  classDef added fill:#009E731A,stroke:#009E73,stroke-width:2.5px,stroke-dasharray:6 3,rx:6,ry:6
+  classDef added fill:#009E731A,stroke:#009E73,stroke-width:2.5px,rx:6,ry:6
   class redisAfter added
   style before fill:#8B949E0D,stroke:#8B949E,stroke-dasharray:4 4
   style after fill:#8B949E0D,stroke:#8B949E,stroke-dasharray:4 4
@@ -75,7 +81,13 @@ flowchart LR
   linkStyle 1 stroke:#009E73,stroke-width:2.5px
 ```
 
-_The dotted vermillion arrow is the read the change removes from the hot path; the dashed green node and its edge are new._
+_The dotted vermillion arrow is the read the change removes from the hot path; the thick green node marked ＋ and its edge are new._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/new.svg" alt="added in this PR" height="20"> <img src="legend/arrow-removed.svg" alt="call removed" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
 
 ## Decision flow: what are the steps
 
@@ -107,6 +119,12 @@ flowchart LR
   class price focus
   class rejectPartner,rejectProduct risk
 ```
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/risk.svg" alt="fails" height="20">
+
+</details>
 
 ## Gate chain: checks that share one exit
 
@@ -149,11 +167,22 @@ flowchart LR
 
 _The checks run in order and stop at the first failure; the dashed red path is the only exit, and it writes nothing._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/risk.svg" alt="fails" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 ## Workflow: who does what
 
 The role rides in each step's second line. Never draw swimlanes as one `subgraph` per role: Mermaid lays them out of order and the hand-offs cross. When the hand-offs between roles are the claim, draw a `sequenceDiagram` instead (`sequence.md`): its participants are the lanes.
 
 ```mermaid
+---
+config:
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+---
 flowchart TD
   accTitle: Tariff release workflow
   accDescr: An actuary submits a tariff, the billing team validates it in staging, and only an approved tariff is published to production. A rejected tariff goes back to the actuary.
@@ -180,6 +209,12 @@ flowchart TD
 
 _The second line of each step names who does it; the dashed path is the rejection loop._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 ## Status and levels: what passes, how far along
 
 A status picture colours the verdict and tags it (`✓`, `⚠`, `✗`); a level picture deepens one hue and names the level (`L1`…`L4`). Never both in one picture (`../palette.md`). Levels of unrelated things sit in a row of invisible links (`~~~`): an arrow would claim they talk to each other.
@@ -205,6 +240,12 @@ flowchart LR
 ```
 
 _Green ✓ passes, amber ⚠ is under its threshold, vermillion ✗ blocks the release._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/good.svg" alt="passes" height="20"> <img src="legend/warning.svg" alt="at risk" height="20"> <img src="legend/risk.svg" alt="fails" height="20">
+
+</details>
 
 ```mermaid
 flowchart LR
@@ -265,6 +306,12 @@ flowchart LR
 ```
 
 _Dashed edges are an example or a check, not a step of the flow; the highlighted node is the concept the map explains._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
 
 ## Layout tricks
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Lint the illustrations of a Markdown (or .mmd) file (colours, accessibility,
 # embedded SVGs), then render each Mermaid diagram on the GitHub light and dark
-# backgrounds, with the Mermaid version and settings GitHub renders with (its
-# viewscreen mermaidMarkdown bundle, mirrored in github-mermaid-config.json), so
+# backgrounds, with the settings GitHub renders with (its viewscreen
+# mermaidMarkdown bundle, mirrored in github-mermaid-config.json) and the
+# mermaid-cli pinned in the skill's .mise.toml and mise.lock (its Mermaid can be
+# newer than GitHub's), so
 # the drawing can be inspected before hand-over. A flowchart or state diagram
-# taller than one screen and much taller than wide fails.
+# taller than one screen and much taller than wide fails, and so does a flowchart
+# edge that bends more than twice.
 # Usage: render.sh <file.md|file.mmd> [output-dir]
 set -euo pipefail
 
-MERMAID_CLI_VERSION="12.2.0"
-MERMAID_VERSION="12.2.0"
 LIGHT_BACKGROUND="#ffffff"
 DARK_BACKGROUND="#0d1117"
 MAX_HEIGHT_TO_WIDTH_TENTHS=15
@@ -19,6 +20,7 @@ SCALE=2
 input="${1:?usage: render.sh <file.md|file.mmd> [output-dir]}"
 output_dir="${2:-$(mktemp -d "${TMPDIR:-/tmp}/illustrate-it.XXXXXX")}"
 mkdir -p "${output_dir}"
+output_dir="$(cd "${output_dir}" && pwd)"
 
 base="$(basename "${input%.*}")"
 
@@ -47,7 +49,7 @@ if [[ "${#diagrams[@]}" -eq 0 ]]; then
 fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-mermaid_cli=(npx --yes -p "@mermaid-js/mermaid-cli@${MERMAID_CLI_VERSION}" -p "mermaid@${MERMAID_VERSION}" mmdc
+mermaid_cli=(mise exec -C "${script_dir}/.." npm:@mermaid-js/mermaid-cli -- mmdc
   --quiet --scale "${SCALE}" --configFile "${script_dir}/github-mermaid-config.json")
 
 failures=0
@@ -69,6 +71,12 @@ for diagram in "${diagrams[@]}"; do
     if [[ "${type}" =~ ^(flowchart|graph|stateDiagram) ]] && (( height * 10 > width * MAX_HEIGHT_TO_WIDTH_TENTHS && height > MAX_SCREEN_HEIGHT_PX * SCALE )); then
       failures=$((failures + 1))
       echo "TALL  ${name}: $((height / SCALE)) px tall, more than one screen and ${MAX_HEIGHT_TO_WIDTH_TENTHS}/10 of its width: flip it to LR, group a gate chain, or split it" >&2
+    fi
+    if [[ "${type}" =~ ^(flowchart|graph) ]]; then
+      if ! { "${mermaid_cli[@]}" --input "${diagram}" --output "${name}.svg" --theme default 2>>"${name}.log" \
+          && node "${script_dir}/edge-bends.mjs" "${name}.svg"; }; then
+        failures=$((failures + 1))
+      fi
     fi
   else
     failures=$((failures + 1))

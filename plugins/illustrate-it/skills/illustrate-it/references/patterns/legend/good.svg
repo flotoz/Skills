@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 24" role="img" aria-labelledby="t d">
+  <title id="t">passes</title>
+  <desc id="d">Legend: green box with a check means passes.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .good { fill: #009E7326; stroke: #009E73; stroke-width: 1.5; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="78" height="24"/>
+  <rect class="good" x="2" y="4" width="24" height="16" rx="3"/><text x="14" y="16" text-anchor="middle">✓</text>
+  <text x="32" y="16">passes</text>
+</svg>

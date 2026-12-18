@@ -3,8 +3,7 @@
 For a reader who must see a change happen: a flow filling, a state switching, a number building up, on a website, a slide, a PR or a chat. Motion explains a change or it goes: never decoration, never in a Markdown doc (WCAG 2.2.2). The source is an SVG or an HTML page animated in CSS; `scripts/record.mjs` turns it into a WebM. Copy `motions/quote-billing-flow.json` and replace its content.
 
 ```bash
-npm ci --prefix .agents/skills/illustrate-it/scripts                              # once per checkout
-npx --prefix .agents/skills/illustrate-it/scripts playwright install chromium     # once
+mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
 node .agents/skills/illustrate-it/scripts/record.mjs path/to/motion.json          # writes motion.webm
 ```
 

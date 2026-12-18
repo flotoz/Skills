@@ -6,3 +6,4 @@ dist
 **/CHANGELOG.md
 .claude
 .agents/worktrees
+**/.mise/locks

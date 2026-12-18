@@ -322,6 +322,12 @@ flowchart LR
 
 _Dashed branches are losses; the counts are per 100 partner requests._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/risk.svg" alt="fails" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 ## Beyond Mermaid
 
 A chart neither a `chart.mjs` spec nor Mermaid draws (a distribution) is a hand-written SVG (`../svg.md`), never a form the table above refuses: gridlines in the neutral stroke, dashed, 1 px, and the values in a table under the image.

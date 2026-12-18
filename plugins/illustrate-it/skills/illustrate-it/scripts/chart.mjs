@@ -9,7 +9,7 @@
 // --webp also writes <name>-light.webp and <name>-dark.webp, for a slide, a
 // website or a chat that cannot show an SVG; a doc keeps the SVG.
 // Usage: node chart.mjs <chart.json>... [--table] [--animate] [--webp]
-// Needs, for --webp only: npm ci --prefix .agents/skills/illustrate-it/scripts and npx --prefix … playwright install chromium-headless-shell
+// Needs, for --webp only: mise install -C .agents/skills/illustrate-it (Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, writeFileSync } from "node:fs";
 import { launchBrowser, writeWebp } from "./raster.mjs";
 

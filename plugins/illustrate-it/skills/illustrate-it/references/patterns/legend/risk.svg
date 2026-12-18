@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71 24" role="img" aria-labelledby="t d">
+  <title id="t">fails</title>
+  <desc id="d">Legend: thick vermillion box with a cross means fails.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .risk { fill: #D55E0026; stroke: #D55E00; stroke-width: 2.5; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="71" height="24"/>
+  <rect class="risk" x="2" y="4" width="24" height="16" rx="3"/><text x="14" y="16" text-anchor="middle">✗</text>
+  <text x="32" y="16">fails</text>
+</svg>

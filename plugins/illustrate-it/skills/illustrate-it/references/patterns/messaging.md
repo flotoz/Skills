@@ -102,32 +102,34 @@ flowchart LR
 
 _Each subscription gets its own copy and its own retries: a slow consumer never delays the others. A queue with competing consumers is the opposite: one copy, one consumer wins; draw it with a single `queue` edge fanning to instances of the same service._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 ## Event map: who publishes and who consumes each event
 
 For a reader who asks which service emits an event and who depends on it. Up to 6 events: a `flowchart LR` in three columns, producers, events, consumers, so every arrow goes left to right. Past 6 events the arrows cross: write the matrix below instead.
 
 ```mermaid
+---
+config:
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+---
 flowchart LR
   accTitle: Quote events, their producers and their consumers
   accDescr: BillingAPI publishes QuoteCreated and QuotePriced, AcmeApi publishes PolicyIssued. FileExport consumes all three; the AML screening consumes QuoteCreated and PolicyIssued; the partner webhooks consume only PolicyIssued.
 
-  subgraph producers["Producers"]
-    direction TB
     billingApi["BillingAPI"]
     acmeApi["AcmeApi"]
-  end
-  subgraph events["Events · Service Bus"]
-    direction TB
     quoteCreated@{ shape: das, label: "QuoteCreated" }
     quotePriced@{ shape: das, label: "QuotePriced" }
     policyIssued@{ shape: das, label: "PolicyIssued" }
-  end
-  subgraph consumers["Consumers"]
-    direction TB
     fileExport["FileExport"]
     aml["AML screening"]
     webhooks["Partner webhooks"]
-  end
 
   billingApi --> quoteCreated
   billingApi --> quotePriced
@@ -142,9 +144,6 @@ flowchart LR
   classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
   classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px,rx:6,ry:6
   class policyIssued focus
-  style producers fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
-  style events fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
-  style consumers fill:#8B949E0D,stroke:#8B949E,stroke-width:1px,stroke-dasharray:4 4
   linkStyle default stroke-width:1.5px
   linkStyle 2,6,7,8 stroke:#0072B2,stroke-width:2.5px
 ```

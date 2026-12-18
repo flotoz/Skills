@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 24" role="img" aria-labelledby="t d">
+  <title id="t">code</title>
+  <desc id="d">Legend: purple box with side bars means code.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .actor { fill: #CC79A726; stroke: #CC79A7; } .host { fill: #0072B226; stroke: #0072B2; }
+    .code { fill: #8957E526; stroke: #8957E5; } .bar { fill: none; stroke: #8957E5; }
+    .domain { fill: #0E8A8A26; stroke: #0E8A8A; } .data { fill: #009E7326; stroke: #009E73; }
+    .config { fill: #8B949E26; stroke: #8B949E; }
+    .change { fill: none; stroke: #59636e; }
+    .added { stroke-width: 2.5; } .changed { stroke-width: 2; stroke-dasharray: 4 2; }
+    .removed { stroke-width: 1.5; stroke-dasharray: 1.5 2; } .same { stroke-width: 1; }
+    .e-new { stroke: #009E73; stroke-width: 2.5; } .h-new { fill: #009E73; }
+    .e-call { stroke: #8B949E; stroke-width: 1.5; } .h-call { fill: #8B949E; }
+    .e-async { stroke: #8B949E; stroke-width: 1.5; stroke-dasharray: 3 3; } .h-async { fill: #8B949E; }
+    .e-removed { stroke: #D55E00; stroke-width: 2; stroke-dasharray: 3 3; } .x-removed { stroke: #D55E00; stroke-width: 2; }
+    .e-conf { stroke: #8B949E; stroke-width: 1.5; } .o-conf { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+      .change { stroke: #9198a1; } .o-conf { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="64" height="24"/>
+  <rect class="code" x="2" y="4" width="24" height="16"/><path class="bar" d="M6 4V20M22 4V20"/>
+  <text x="32" y="16">code</text>
+</svg>

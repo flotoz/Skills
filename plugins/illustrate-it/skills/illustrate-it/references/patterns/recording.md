@@ -3,8 +3,7 @@
 For a reader who must see something happen in an interface: a bug reproduction, a user journey, a demo of a feature. A JSON spec lists the steps and `scripts/record.mjs` plays them with Playwright in Chromium, at a human pace; Playwright's screencast writes a VP9 WebM with a seek index next to the spec. Copy `recordings/quote-form.json` and replace its content.
 
 ```bash
-npm ci --prefix .agents/skills/illustrate-it/scripts                              # once per checkout
-npx --prefix .agents/skills/illustrate-it/scripts playwright install chromium     # once
+mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
 node .agents/skills/illustrate-it/scripts/record.mjs path/to/recording.json       # writes recording.webm
 ```
 

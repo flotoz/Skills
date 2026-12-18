@@ -114,6 +114,12 @@ flowchart LR
 
 _Actors stand outside the dashed system boundary; dashed arrows are `«include»` (always done) and `«extend»` (sometimes done); the highlighted use case is the one the document specifies._
 
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/context.svg" alt="context, read last" height="20"> <img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
+
 ## Merise processing model (MCT)
 
 Events wait at a synchronisation, which fires one operation; the operation emits results under conditions. Events and results are `stadium` nodes, the synchronisation a `diam` holding its rule (`a AND b`), the operation the focus.
@@ -144,6 +150,12 @@ flowchart LR
 ```
 
 _Events are lettered and combined by the synchronisation rule; each result names its emission condition._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/risk.svg" alt="fails" height="20">
+
+</details>
 
 ## Event Modeling blueprint
 
@@ -196,10 +208,16 @@ A finished EventStorming for a doc or a slide is a `chart.mjs` `eventstorming` s
 The same kinds without the screens, plus aggregates and policies, `hex` external systems and `risk` hotspots for the open questions. Aggregates and policies stay neutral: the palette keeps no colour for them, and their second line names the kind. Read left to right, from the command to what the event triggers.
 
 ```mermaid
+---
+config:
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+---
 flowchart LR
   accTitle: Quote request event storm
   accDescr: A partner's RequestQuote command is handled by the Quote aggregate and the billing engine, which record QuoteIssued; the quotes list shows it, and a policy notifies the partner, with an open question on expired prices.
 
+  hotspot@{ shape: diam, label: "Expired price?<br/>hotspot" }
   requestCmd["RequestQuote<br/>command"]
   quoteAgg["Quote<br/>aggregate"]
   engine@{ shape: hex, label: "Billing engine<br/>external system" }
@@ -207,7 +225,6 @@ flowchart LR
   quotesView["Quotes list<br/>read model"]
   notifyPolicy["When issued, notify<br/>policy"]
   notifyCmd["NotifyPartner<br/>command"]
-  hotspot@{ shape: diam, label: "Expired price?<br/>hotspot" }
 
   requestCmd -->|invoked on| quoteAgg
   requestCmd -->|invoked on| engine
@@ -230,6 +247,12 @@ flowchart LR
 ```
 
 _Every node names its kind on its second line; colour repeats it for commands (blue), events (yellow), read models (green) and the hotspot (vermillion), the open question on a dashed edge._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/risk.svg" alt="fails" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
 
 ## Strategic DDD: Core Domain Chart
 
@@ -258,9 +281,14 @@ _The top right is the core, worth the best people; the bottom left is generic, w
 
 ## Strategic DDD: context map
 
-One `subgraph` per subdomain, one node per bounded context with its team on the second line, and the relationship pattern on every edge (open host service, customer-supplier, conformist, anticorruption layer). The core contexts are in `focus`; a bought, generic system is a `hex`.
+One `subgraph` per subdomain, one node per bounded context with its team on the second line, and the relationship pattern on every edge (open host service, customer-supplier, conformist, anticorruption layer). The core contexts are in `focus`; a bought, generic system is a `hex`. An edge that would skip a column bends more than twice: state that relation on the downstream node instead (`Billing · team 3<br/>conforms to Identity`).
 
 ```mermaid
+---
+config:
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+---
 flowchart LR
   accTitle: Context map of the insurance platform
   accDescr: The billing and policy contexts form the core domain owned by teams 1 and 2; billing supports them and identity is a generic, bought service, reached through an anticorruption layer.
@@ -270,7 +298,7 @@ flowchart LR
     policy["Policy<br/>bounded context · team 2"]
   end
   subgraph supporting["Supporting domain"]
-    billing["Billing<br/>bounded context · team 3"]
+    billing["Billing · team 3<br/>conforms to Identity"]
   end
   subgraph generic["Generic domain · bought"]
     identity@{ shape: hex, label: "Identity<br/>SaaS" }
@@ -279,7 +307,6 @@ flowchart LR
   billing -->|"publishes prices to<br/>open host service"| policy
   policy -->|"sends premiums to<br/>customer–supplier"| billing
   policy -.->|"authenticates through<br/>anticorruption layer"| identity
-  billing -.->|"conforms to"| identity
 
   classDef default fill:#8B949E1A,stroke:#8B949E,stroke-width:1.5px,rx:6,ry:6
   classDef focus fill:#0072B233,stroke:#0072B2,stroke-width:2.5px,rx:6,ry:6
@@ -290,6 +317,12 @@ flowchart LR
 ```
 
 _Dashed boxes are subdomains; the edge labels name the integration pattern, dashed when the context conforms or translates._
+
+<details><summary><sub>Legend</sub></summary>
+
+<img src="legend/focus.svg" alt="the point of the picture" height="20"> <img src="legend/arrow-async.svg" alt="async or conditional" height="20">
+
+</details>
 
 Mermaid draws no legend: the key goes under the diagram as a table. Every encoding and pattern the map uses gets a row, and only those: a key that lists patterns the map does not use sends the reader looking for them.
 

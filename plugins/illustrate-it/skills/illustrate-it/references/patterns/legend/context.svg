@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 162 24" role="img" aria-labelledby="t d">
+  <title id="t">context, read last</title>
+  <desc id="d">Legend: faint grey box means context, read last.</desc>
+  <style>
+    .canvas { fill: #ffffff; }
+    text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .context { fill: #8B949E0D; stroke: #8B949E; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; } text { fill: #9198a1; }
+    }
+  </style>
+  <rect class="canvas" width="162" height="24"/>
+  <rect class="context" x="2" y="4" width="24" height="16" rx="3"/>
+  <text x="32" y="16">context, read last</text>
+</svg>
