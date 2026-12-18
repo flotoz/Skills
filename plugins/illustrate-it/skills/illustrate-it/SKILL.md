@@ -28,7 +28,7 @@ Answer in the user's language; keep code identifiers as they are.
 ## Hard rules
 
 - **Read-only.** Never edit code or docs to make a picture fit. Write the illustration to a file only when the user asks, and never run `gh pr create` or post to a PR without explicit user confirmation (or hand off to `create-pr`).
-- **Install nothing without asking.** Only run `npm install` or Playwright browser installs after the user confirms.
+- **Install nothing without asking.** Only run `mise trust`, `mise install`, or Playwright browser installs after the user confirms.
 - **Step aside for artwork.** Logos, icons, and illustrations of art/brand are out of scope; full videos go to `create-video`.
 
 ## 0. Know where it goes

@@ -13,6 +13,17 @@ import {
   validate,
 } from "../skills/illustrate-it/scripts/arch.mjs";
 import { lint } from "../skills/illustrate-it/scripts/check-illustration.mjs";
+import { importTool } from "../skills/illustrate-it/scripts/mise-tool.mjs";
+
+const ensureElk = async (t) => {
+  try {
+    await importTool("elkjs", "lib/elk.bundled.js");
+    return true;
+  } catch (error) {
+    t.skip(error.message);
+    return false;
+  }
+};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const example = JSON.parse(
@@ -193,7 +204,8 @@ describe("geometry lint", () => {
 });
 
 describe("zone labels", () => {
-  it("flags an edge drawn across a zone title", async () => {
+  it("flags an edge drawn across a zone title", async (t) => {
+    if (!(await ensureElk(t))) return;
     const zoned = spec({
       zones: [{ id: "z", label: "Messaging", kind: "group" }],
       nodes: [node("a"), node("b", { zone: "z" })],
@@ -216,13 +228,15 @@ describe("zone labels", () => {
 });
 
 describe("rendering", () => {
-  it("writes no file name in the SVG comment, so a -- in it cannot break the XML", async () => {
+  it("writes no file name in the SVG comment, so a -- in it cannot break the XML", async (t) => {
+    if (!(await ensureElk(t))) return;
     const named = { ...spec(), source: "billing--v2.json" };
     const svg = render(named, await layout(named));
     assert.ok(!/<!--(?:(?!-->)[\s\S])*--(?!>)/.test(svg));
   });
 
-  it("keeps the focus pill inside the rounded border of an external node", async () => {
+  it("keeps the focus pill inside the rounded border of an external node", async (t) => {
+    if (!(await ensureElk(t))) return;
     const external = spec({
       nodes: [node("a", { role: "external", focus: true }), node("b")],
     });
@@ -249,7 +263,8 @@ describe("rendering", () => {
 });
 
 describe("rendering the pattern example", () => {
-  it("lays it out with no geometry problem and an SVG that passes the lint", async () => {
+  it("lays it out with no geometry problem and an SVG that passes the lint", async (t) => {
+    if (!(await ensureElk(t))) return;
     const placed = await layout(example);
     assert.deepEqual(geometryProblems(example, placed), []);
     const path = join(directory, "example.svg");

@@ -14,7 +14,13 @@ import { lint } from "./check-illustration.mjs";
 import { importTool } from "./mise-tool.mjs";
 import { launchBrowser, writeWebp } from "./raster.mjs";
 
-const { default: ELK } = await importTool("elkjs", "lib/elk.bundled.js");
+let cachedElk;
+const loadElk = async () => {
+  if (!cachedElk) {
+    ({ default: cachedElk } = await importTool("elkjs", "lib/elk.bundled.js"));
+  }
+  return cachedElk;
+};
 
 const MARGIN = 24;
 const MIN_WIDTH = 720;
@@ -302,6 +308,7 @@ const elkGraph = (spec) => {
 };
 
 export const layout = async (spec) => {
+  const ELK = await loadElk();
   const result = await new ELK().layout(elkGraph(spec));
   const boxes = new Map([
     ["root", { x: 0, y: 0, width: result.width, height: result.height }],
@@ -719,5 +726,11 @@ const main = async (paths) => {
   if (failures > 0) process.exit(1);
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
-  await main(process.argv.slice(2));
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
+}

@@ -1097,14 +1097,19 @@ describe("eventstorming", () => {
 
 describe("webp", () => {
   it("writes one WebP per theme, only when asked", async (t) => {
-    const { chromium } = await importTool("playwright");
+    let chromium;
+    try {
+      ({ chromium } = await importTool("playwright"));
+    } catch (error) {
+      return t.skip(error.message);
+    }
     const installed = await chromium.launch().then(
       (browser) => browser.close().then(() => true),
       () => false,
     );
     if (!installed)
       return t.skip(
-        "the Playwright browser is not installed: mise exec -C .agents/skills/illustrate-it -- playwright install chromium-headless-shell",
+        "the Playwright browser is not installed: mise exec -C <skill-dir> -- playwright install chromium-headless-shell",
       );
     const plain = render(quoteStorm);
     assert.equal(plain.status, 0, plain.stderr);
@@ -1185,7 +1190,12 @@ describe("second review guards", () => {
     assert.match(stdout, /Grid A \\\| Grid B\?/);
   });
 
-  it("says how to install the browser when --webp cannot launch it", () => {
+  it("says how to install the browser when --webp cannot launch it", async (t) => {
+    try {
+      await importTool("playwright");
+    } catch (error) {
+      return t.skip(error.message);
+    }
     const path = join(directory, "chart.json");
     writeFileSync(path, JSON.stringify(quoteStorm));
     const run = spawnSync(process.execPath, [CHART, path, "--webp"], {

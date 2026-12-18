@@ -11,11 +11,22 @@ const packageDirectory = (name) => {
     const installed = execFileSync("mise", ["where", `npm:${name}`], {
       cwd: SKILL_DIRECTORY,
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
     }).trim();
     return join(installed, "node_modules", name);
   } catch (error) {
-    throw new Error(`${name} is missing: run ${INSTALL}`, { cause: error });
+    if (error?.code === "ENOENT") {
+      throw new Error(
+        `mise is missing so ${name} cannot run: install mise, then run mise trust -C <skill-dir> && ${INSTALL}`,
+        { cause: error },
+      );
+    }
+    const detail = error?.stderr?.trim();
+    const hint = detail ? ` (${detail})` : "";
+    throw new Error(
+      `${name} is missing or untrusted: run mise trust -C <skill-dir> && ${INSTALL}${hint}`,
+      { cause: error },
+    );
   }
 };
 

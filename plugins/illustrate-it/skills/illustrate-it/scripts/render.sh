@@ -73,9 +73,14 @@ for diagram in "${diagrams[@]}"; do
       echo "TALL  ${name}: $((height / SCALE)) px tall, more than one screen and ${MAX_HEIGHT_TO_WIDTH_TENTHS}/10 of its width: flip it to LR, group a gate chain, or split it" >&2
     fi
     if [[ "${type}" =~ ^(flowchart|graph) ]]; then
-      if ! { "${mermaid_cli[@]}" --input "${diagram}" --output "${name}.svg" --theme default 2>>"${name}.log" \
-          && node "${script_dir}/edge-bends.mjs" "${name}.svg"; }; then
+      if "${mermaid_cli[@]}" --input "${diagram}" --output "${name}.svg" --theme default 2>>"${name}.log"; then
+        if ! node "${script_dir}/edge-bends.mjs" "${name}.svg"; then
+          failures=$((failures + 1))
+        fi
+      else
         failures=$((failures + 1))
+        echo "FAIL  ${diagram} (svg)" >&2
+        grep -m 3 -E 'Error|Expecting|^\.\.\.|\^' "${name}.log" >&2 || true
       fi
     fi
   else
