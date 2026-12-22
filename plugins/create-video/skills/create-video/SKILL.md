@@ -11,7 +11,7 @@ description: >-
   subtitle a video, trailer, reel, short, promo, or storyboard (vidéo, montage,
   sous-titres, planche personnage). Not for single-flow UI bug captures (use
   illustrate-it).
-version: "0.1.0"
+version: "0.2.0"
 author: Florian METOZ
 license: MIT
 effort: high
