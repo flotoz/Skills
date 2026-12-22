@@ -121,32 +121,36 @@ Read [`references/engines.md`](./references/engines.md) for setup and trade-offs
    - If `estimatedCostUsd > 0` or any external generative API is used without
      `localOnly: true`, **stop and obtain explicit user approval**
      (`apiApproved: true`).
-3. **Preview (contact sheet or turnaround sheet — mandatory before full render)**:
-   - For HTML/Three.js scenes, render a fast 4–9 keyframe sheet:
+3. **Preview & Automated Lint (mandatory before full render)**:
+   - For HTML/WebGL scenes, lint readability/safe-zones/font-consistency and
+     render a fast 4–9 keyframe sheet:
 
      ```bash
-     node scripts/render_html_video.mjs scene.html --contact-sheet sheet.png --frames 6 --duration 6
+     node scripts/render_html_video.mjs scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6
      ```
 
    - **No locked style on a creative brief?** Generate **3 contact sheets** in 3
      distinct styles achievable on the chosen engine (2 from `styles-catalog.md`
-     - 1 hybrid/trend; starters in `templates/`) and ask the user to pick A/B/C.
+     - 1 hybrid/trend; starters in `templates/`, including `style-3d-pbr.html`)
+       and ask the user to pick A/B/C.
    - For character/3D work, preview the **4- or 8-direction turnaround sheet**
-     or 4–6 rendered keyframes and get approval before full animation rendering.
+     (`scripts/render_turnaround_bpy.py`) or 4–6 keyframes before full render.
 4. **Produce**:
    - **HTML/WebGL**: [`scripts/render_html_video.mjs`](./scripts/render_html_video.mjs)
      (`--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3`,
      `--profile web|quality|youtube`, `--codec auto|h264|vp9|av1`, deterministic
      `window.__setVideoTime(ms)`), HyperFrames, or Remotion.
    - **3D**: Blender CLI (`blender -b --python ...`) → PNG sequence → FFmpeg.
-   - **Editing & film filters**: [`references/editing-and-audio.md`](./references/editing-and-audio.md)
-     (always write to a new output file; never overwrite source footage).
+   - **Editing, Long-to-Shorts & film filters**: [`references/editing-and-audio.md`](./references/editing-and-audio.md)
+     and [`scripts/whisper_to_ass.mjs`](./scripts/whisper_to_ass.mjs) (always
+     write to a new output file; never overwrite source footage).
 5. **Check (automated)**: Re-run `ffprobe` on the output and confirm exact W×H,
    FPS, duration within ±0.5 s, `yuv420p` (MP4), audio stream, and destination
    size cap.
 6. **Verify (visual readability & editorial)**: Extract a contact sheet with
    FFmpeg and inspect it directly:
-   - **Readable display**: min font size for target resolution, contrast ≥ 4.5:1
+   - **Readable display & coherence**: locked typography (≤ 2 font families
+     across all scenes), min font size for target resolution, contrast ≥ 4.5:1
      (text) / ≥ 3:1 (graphics), zero clipped or overlapping text, safe zones
      respected.
    - **Hook & pacing**: crisp hook within 3 s, pattern interrupts every 2–3 s on

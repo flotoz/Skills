@@ -121,6 +121,10 @@ const STRING_FLAGS = new Map([
   ["--codec", "codec"],
   ["--contact-sheet", "contactSheet"],
 ]);
+const BOOLEAN_FLAGS = new Set(["--lint"]);
+const MAX_FONT_FAMILIES = 2;
+const OVERFLOW_TOLERANCE_PX = 2;
+const OVERLAP_TOLERANCE_PX = 4;
 
 const DEFAULT_WIDTH = 1920;
 const DEFAULT_HEIGHT = 1080;
@@ -150,7 +154,7 @@ const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const TIMESTAMP_DECIMALS = 2;
 const USAGE =
-  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
+  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--lint] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
 
 function isPositiveFinite(value) {
   return Number.isFinite(value) && value > ZERO;
@@ -170,6 +174,10 @@ function parseFlagToken(argv, index, state) {
     return { error: `Duplicate flag: ${token}` };
   }
   state.seenFlags.add(token);
+  if (BOOLEAN_FLAGS.has(token)) {
+    state.options.lint = true;
+    return { nextIndex: index };
+  }
   const stringField = STRING_FLAGS.get(token);
   if (stringField) {
     const raw = argv[index + NEXT_OFFSET];
@@ -220,6 +228,7 @@ export function parseOptions(argv) {
       scale: DEFAULT_SCALE,
       contactSheet: undefined,
       contactFrames: DEFAULT_CONTACT_FRAMES,
+      lint: false,
       mode: "auto",
       parseError: undefined,
     },
@@ -292,7 +301,7 @@ export function validateOptions(options) {
   if (!options.inputPath || !existsSync(options.inputPath)) {
     return USAGE;
   }
-  if (!options.outputPath && !options.contactSheet) {
+  if (!options.outputPath && !options.contactSheet && !options.lint) {
     return USAGE;
   }
   if (
@@ -675,12 +684,219 @@ async function renderContactSheet(options) {
   }
 }
 
+export function getSafeZoneInsets(width, height) {
+  const ratio = width / height;
+  if (ratio < 0.7) {
+    return {
+      top: Math.round((height / 1920) * 220),
+      bottom: Math.round((height / 1920) * 380),
+      left: Math.round((width / 1080) * 80),
+      right: Math.round((width / 1080) * 160),
+    };
+  }
+  if (ratio <= 1.1) {
+    return {
+      top: Math.round((height / 1080) * 120),
+      bottom: Math.round((height / 1080) * 120),
+      left: Math.round((width / 1080) * 80),
+      right: Math.round((width / 1080) * 80),
+    };
+  }
+  return {
+    top: Math.round((height / 1080) * 60),
+    bottom: Math.round((height / 1080) * 120),
+    left: Math.round((width / 1920) * 60),
+    right: Math.round((width / 1920) * 60),
+  };
+}
+
+export function getMinFontSizePx(width, height) {
+  const ratio = width / height;
+  if (ratio < 0.7) {
+    return Math.max(16, Math.round((height / 1920) * 44));
+  }
+  return Math.max(12, Math.round((height / 1080) * 24));
+}
+
+function normalizePrimaryFont(fontFamily) {
+  if (typeof fontFamily !== "string") {
+    return "";
+  }
+  const primary = fontFamily.split(",")[FIRST_INDEX] ?? "";
+  return primary.replace(/^["'\s]+|["'\s]+$/g, "").toLowerCase();
+}
+
+function isMonospaceFont(fontFamily) {
+  return /mono|consolas|courier|fira code|jetbrains/i.test(fontFamily ?? "");
+}
+
+function rectsOverlap(a, b) {
+  const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return overlapX > OVERLAP_TOLERANCE_PX && overlapY > OVERLAP_TOLERANCE_PX;
+}
+
+export function lintFrameSnapshots(
+  snapshots,
+  { width, height, maxFontFamilies = MAX_FONT_FAMILIES },
+) {
+  const safe = getSafeZoneInsets(width, height);
+  const minFont = getMinFontSizePx(width, height);
+  const issues = [];
+  const fontFamilies = new Set();
+
+  for (const frame of snapshots) {
+    const stamp = `${(frame.timeMs / MS_PER_SECOND).toFixed(TIMESTAMP_DECIMALS)}s`;
+    const boxes = [];
+    for (const el of frame.elements ?? []) {
+      const label = (el.text ?? "").trim().slice(0, 32);
+      const rect = el.rect;
+      if (!rect || rect.width <= ZERO || rect.height <= ZERO) {
+        continue;
+      }
+      if (!isMonospaceFont(el.fontFamily)) {
+        const primary = normalizePrimaryFont(el.fontFamily);
+        if (primary) {
+          fontFamilies.add(primary);
+        }
+      }
+      if (
+        el.scrollWidth > el.clientWidth + OVERFLOW_TOLERANCE_PX ||
+        el.scrollHeight > el.clientHeight + OVERFLOW_TOLERANCE_PX ||
+        rect.left < -OVERFLOW_TOLERANCE_PX ||
+        rect.top < -OVERFLOW_TOLERANCE_PX ||
+        rect.right > width + OVERFLOW_TOLERANCE_PX ||
+        rect.bottom > height + OVERFLOW_TOLERANCE_PX
+      ) {
+        issues.push(`[${stamp}] clipped/overflow text "${label}"`);
+      }
+      if (
+        rect.top < safe.top ||
+        rect.bottom > height - safe.bottom ||
+        rect.left < safe.left ||
+        rect.right > width - safe.right
+      ) {
+        issues.push(
+          `[${stamp}] safe-zone violation for "${label}" (margins T:${safe.top} B:${safe.bottom} L:${safe.left} R:${safe.right})`,
+        );
+      }
+      if (typeof el.fontSize === "number" && el.fontSize < minFont) {
+        issues.push(
+          `[${stamp}] font too small (${Math.round(el.fontSize)}px < ${minFont}px) for "${label}"`,
+        );
+      }
+      boxes.push({ label, rect });
+    }
+    for (let i = ZERO; i < boxes.length; i += STEP_ONE) {
+      for (let j = i + STEP_ONE; j < boxes.length; j += STEP_ONE) {
+        if (rectsOverlap(boxes[i].rect, boxes[j].rect)) {
+          issues.push(
+            `[${stamp}] overlapping text "${boxes[i].label}" and "${boxes[j].label}"`,
+          );
+        }
+      }
+    }
+  }
+
+  if (fontFamilies.size > maxFontFamilies) {
+    issues.push(
+      `font-family drift: ${fontFamilies.size} non-monospace families used (${[...fontFamilies].join(", ")}); lock to <= ${maxFontFamilies} across all scenes`,
+    );
+  }
+  return {
+    passed: issues.length === ZERO,
+    issues,
+    fontFamilies: [...fontFamilies],
+  };
+}
+
+async function runDomLint(options) {
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({ args: GPU_BASE_ARGS });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: options.width, height: options.height },
+      deviceScaleFactor: DEFAULT_SCALE,
+    });
+    await preparePage(page, options.inputPath);
+    const totalMs = options.durationSec * MS_PER_SECOND;
+    const snapshots = [];
+    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
+      const ratio = index / (options.contactFrames - STEP_ONE);
+      const ms = ratio * totalMs;
+      await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
+      const elements = await page.evaluate(() => {
+        const results = [];
+        for (const node of document.querySelectorAll("body *")) {
+          const style = window.getComputedStyle(node);
+          if (
+            style.display === "none" ||
+            style.visibility === "hidden" ||
+            Number.parseFloat(style.opacity) < 0.05
+          ) {
+            continue;
+          }
+          const directText = [...node.childNodes]
+            .filter((child) => child.nodeType === Node.TEXT_NODE)
+            .map((child) => child.textContent.trim())
+            .join(" ")
+            .trim();
+          if (!directText) {
+            continue;
+          }
+          const rect = node.getBoundingClientRect();
+          results.push({
+            text: directText,
+            rect: {
+              left: rect.left,
+              top: rect.top,
+              right: rect.right,
+              bottom: rect.bottom,
+              width: rect.width,
+              height: rect.height,
+            },
+            scrollWidth: node.scrollWidth,
+            clientWidth: node.clientWidth,
+            scrollHeight: node.scrollHeight,
+            clientHeight: node.clientHeight,
+            fontSize: Number.parseFloat(style.fontSize),
+            fontFamily: style.fontFamily,
+          });
+        }
+        return results;
+      });
+      snapshots.push({ timeMs: ms, elements });
+    }
+    return lintFrameSnapshots(snapshots, {
+      width: options.width,
+      height: options.height,
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main(argv) {
   const options = parseOptions(argv);
   const validationError = validateOptions(options);
   if (validationError) {
     console.error(validationError);
     return EXIT_FAILURE;
+  }
+  if (options.lint) {
+    const lintResult = await runDomLint(options);
+    if (!lintResult.passed) {
+      for (const issue of lintResult.issues) {
+        console.error(`LINT  ${issue}`);
+      }
+      return EXIT_FAILURE;
+    }
+    console.log(
+      `LINT  OK (${options.contactFrames} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
+    );
+    if (!options.contactSheet && !options.outputPath) {
+      return EXIT_SUCCESS;
+    }
   }
   if (options.contactSheet) {
     const count = await renderContactSheet(options);

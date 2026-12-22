@@ -8,7 +8,7 @@
 4. [Talking-Head Polish & Reframing](#4-talking-head-polish--reframing)
 5. [Film Styles & FFmpeg Visual Filters](#5-film-styles--ffmpeg-visual-filters)
 6. [Audio Mastering](#6-audio-mastering)
-7. [Subtitles (SRT / WebVTT / Burn-in)](#7-subtitles-srt--webvtt--burn-in)
+7. [Subtitles (SRT / WebVTT / Dynamic Word-Highlight ASS)](#7-subtitles-srt--webvtt--dynamic-word-highlight-ass)
 8. [Final Exports & Visual Verification](#8-final-exports--visual-verification)
 
 Always write to a new output file. Never overwrite raw source footage.
@@ -157,13 +157,29 @@ ffmpeg -i voice.wav -i music.mp3 -filter_complex "[1:a]volume=0.22[bg];[bg][0:a]
 
 ---
 
-## 7. Subtitles (SRT / WebVTT / Burn-in)
+## 7. Subtitles (SRT / WebVTT / Dynamic Word-Highlight ASS)
 
 Prefer sidecar `.vtt` / `.srt` tracks for web accessibility (`<track kind="captions">`). Burn in captions only when the destination forces muted autoplay without reliable sidecar support.
 
 ```bash
 ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,MarginV=48'" -c:a copy subtitled.mp4
 ```
+
+### Long-to-Shorts Pipeline (16:9 Long-Form → Viral 9:16 with Dynamic `.ass` Captions)
+
+1. **Transcribe with word timestamps** (local, zero cloud egress): run `faster-whisper` / `whisper.cpp` exporting JSON with `segments[].words[]`.
+2. **Pick 1–3 high-retention clips** (30–60 s) matching `Hook → Problem → Solution → CTA`, and trim each segment cleanly with `ffmpeg` + strip dead air via `auto-editor`.
+3. **Generate locked-font, safe-zone `.ass` captions** (2–4 word phrases, active-word accent highlight, zero font/color chaos):
+
+   ```bash
+   node scripts/whisper_to_ass.mjs clip-transcript.json captions.ass --preset shorts --font Inter --max-words 3
+   ```
+
+4. **Reframe to `9:16`, burn `.ass`, and master to `-14 LUFS`**:
+
+   ```bash
+   ffmpeg -i clip-tight.mp4 -vf "crop=ih*9/16:ih,scale=1080:1920,ass=captions.ass" -af "highpass=f=80,loudnorm=I=-14:TP=-1:LRA=11" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k short-final.mp4
+   ```
 
 ---
 

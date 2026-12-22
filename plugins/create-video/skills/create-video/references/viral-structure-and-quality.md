@@ -3,8 +3,9 @@
 ## Contents
 
 1. [Opt-In Viral Video Blueprint](#1-opt-in-viral-video-blueprint)
-2. [Fact-Checked Illustrations & Claims Gate](#2-fact-checked-illustrations--claims-gate)
-3. [Verified Readable Display Gate](#3-verified-readable-display-gate)
+2. [Short-Form Coherence & Anti-Slop Checklist](#2-short-form-coherence--anti-slop-checklist)
+3. [Fact-Checked Illustrations & Claims Gate](#3-fact-checked-illustrations--claims-gate)
+4. [Verified Readable Display & Automated `--lint` Gate](#4-verified-readable-display--automated---lint-gate)
 
 ---
 
@@ -28,7 +29,22 @@ Offer this retention-focused structure during invocation questions for social sh
 
 ---
 
-## 2. Fact-Checked Illustrations & Claims Gate
+## 2. Short-Form Coherence & Anti-Slop Checklist
+
+Viewers swipe away immediately when automated shorts feel stitched together or chaotic. Lock these 8 rules across **every** scene:
+
+1. **Locked typography (≤ 2 font families total)**: Pick at most 1 Display/Headline font + 1 Body/Caption font (or 1 single family + optional Monospace for code). Keep font family, weight hierarchy, alignment, and text colors **identical** across every scene — never switch fonts or random neon colors from scene to scene.
+2. **Locked color palette & visual anchor**: One background family, one primary ink, and one accent color across the whole short; never mix clashing template styles or morphing AI backgrounds.
+3. **Calm, readable captions (2–4 words per phrase)**: Sync captions tightly to speech cadence using a single bold sans-serif font with dark outline/scrim (`scripts/whisper_to_ass.mjs`). Avoid frantic flashing rainbow/neon words, typos, or mid-word breaks.
+4. **Strict safe zones**: Keep every title, badge, and caption inside platform margins (never hidden behind TikTok/Reels/Shorts UI icons).
+5. **0-second hook & tight cuts**: Start mid-action or with a bold visual claim on frame 0 (no "Hey guys", no logo sting, no dead air or breaths).
+6. **Balanced, clear audio**: Normalize voice to `-14 LUFS`, duck background music `-20` to `-25 dB` under speech, eliminate volume jumps between clips, and avoid flat robotic TTS delivery when expressive voice matters.
+7. **Play to the engine's strengths**: Never force diffusion AI into hyper-realistic human acting ("zombie stare" / warping hands) or readable body text; use deterministic HTML/Remotion/3D for graphics, data, and stylized visuals.
+8. **Zero "slot-machine" B-roll**: Every visual must directly illustrate the exact sentence being spoken — cut generic filler.
+
+---
+
+## 3. Fact-Checked Illustrations & Claims Gate
 
 Never bake unverified statistics, fabricated chart values, or misleading visual metaphors into rendered pixels:
 
@@ -40,9 +56,15 @@ Never bake unverified statistics, fabricated chart values, or misleading visual 
 
 ---
 
-## 3. Verified Readable Display Gate
+## 4. Verified Readable Display & Automated `--lint` Gate
 
-Every frame containing text, code, subtitles, or data visualizations must pass both **design thresholds** and **visual contact-sheet inspection** before full rendering:
+Every HTML/WebGL scene must pass both **automated DOM linting** and **visual contact-sheet inspection** before full rendering:
+
+```bash
+node scripts/render_html_video.mjs scene.html --lint --contact-sheet sheet.png --preset shorts --duration 6
+```
+
+`--lint` automatically checks sampled keyframes for clipped/overflowing text, overlapping text boxes, font sizes below resolution minimums, safe-zone violations, and **font-family drift (> 2 non-monospace families across scenes)**.
 
 ### Minimum Typography Thresholds
 

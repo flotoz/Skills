@@ -8,6 +8,9 @@ import {
   GPU_LAUNCH_ARGS,
   buildFfmpegArgs,
   ensureFfmpegAvailable,
+  getMinFontSizePx,
+  getSafeZoneInsets,
+  lintFrameSnapshots,
   parseOptions,
   resolveFfmpegBinary,
   resolveRenderMode,
@@ -251,8 +254,125 @@ describe("render_html_video options", () => {
         ),
         /--frames must be an integer/,
       );
+      const lintOnly = parseOptions([html, "--lint", "--preset", "shorts"]);
+      assert.equal(lintOnly.lint, true);
+      assert.equal(validateOptions(lintOnly), undefined);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("lints overflow, safe zones, minimum font size, overlapping text, and font-family drift", () => {
+    const shortsSafe = getSafeZoneInsets(1080, 1920);
+    assert.deepEqual(shortsSafe, {
+      top: 220,
+      bottom: 380,
+      left: 80,
+      right: 160,
+    });
+    assert.equal(getMinFontSizePx(1080, 1920), 44);
+
+    const clean = lintFrameSnapshots(
+      [
+        {
+          timeMs: 0,
+          elements: [
+            {
+              text: "Hook Headline",
+              rect: {
+                left: 100,
+                top: 300,
+                right: 800,
+                bottom: 420,
+                width: 700,
+                height: 120,
+              },
+              scrollWidth: 700,
+              clientWidth: 700,
+              scrollHeight: 120,
+              clientHeight: 120,
+              fontSize: 72,
+              fontFamily: '"Inter", sans-serif',
+            },
+          ],
+        },
+      ],
+      { width: 1080, height: 1920 },
+    );
+    assert.equal(clean.passed, true);
+    assert.deepEqual(clean.issues, []);
+
+    const dirty = lintFrameSnapshots(
+      [
+        {
+          timeMs: 0,
+          elements: [
+            {
+              text: "Too High & Small",
+              rect: {
+                left: 100,
+                top: 50,
+                right: 600,
+                bottom: 110,
+                width: 500,
+                height: 60,
+              },
+              scrollWidth: 580,
+              clientWidth: 500,
+              scrollHeight: 60,
+              clientHeight: 60,
+              fontSize: 24,
+              fontFamily: "Inter, sans-serif",
+            },
+            {
+              text: "Overlapping Text",
+              rect: {
+                left: 200,
+                top: 80,
+                right: 700,
+                bottom: 140,
+                width: 500,
+                height: 60,
+              },
+              scrollWidth: 500,
+              clientWidth: 500,
+              scrollHeight: 60,
+              clientHeight: 60,
+              fontSize: 48,
+              fontFamily: "Montserrat, sans-serif",
+            },
+          ],
+        },
+        {
+          timeMs: 2000,
+          elements: [
+            {
+              text: "Third Font Scene",
+              rect: {
+                left: 100,
+                top: 400,
+                right: 700,
+                bottom: 500,
+                width: 600,
+                height: 100,
+              },
+              scrollWidth: 600,
+              clientWidth: 600,
+              scrollHeight: 100,
+              clientHeight: 100,
+              fontSize: 54,
+              fontFamily: "Comic Sans MS, cursive",
+            },
+          ],
+        },
+      ],
+      { width: 1080, height: 1920 },
+    );
+    assert.equal(dirty.passed, false);
+    assert.ok(dirty.issues.some((i) => i.includes("clipped/overflow")));
+    assert.ok(dirty.issues.some((i) => i.includes("safe-zone violation")));
+    assert.ok(dirty.issues.some((i) => i.includes("font too small")));
+    assert.ok(dirty.issues.some((i) => i.includes("overlapping text")));
+    assert.ok(dirty.issues.some((i) => i.includes("font-family drift")));
   });
 });

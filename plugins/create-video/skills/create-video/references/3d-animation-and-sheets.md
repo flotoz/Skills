@@ -49,10 +49,11 @@ Key `bpy` setup checklist:
 - **EEVEE Next (fast stylized/PBR)**: Set `scene.render.engine = 'BLENDER_EEVEE_NEXT'`. On headless Linux without a display, wrap with `xvfb-run` or EGL headless context.
 - **Paths**: Use absolute paths when generating a scene from scratch without a saved `.blend` file (`//` resolves relative to the `.blend` location).
 
-### Browser / React 3D (`Three.js` & `@remotion/three`)
+### Browser / React 3D (`Three.js`, WebGL2 & `@remotion/three`)
 
+- Start from [`templates/style-3d-pbr.html`](../templates/style-3d-pbr.html) for an offline, zero-dependency deterministic WebGL2 3D PBR scene (3-point + rim lighting, ACES filmic tone curve, eased anticipation motion, locked typography).
 - Drive every rotation, camera spline, and shader uniform from `elapsedMs` (`window.__setVideoTime`) or `useCurrentFrame()` — never `Date.now()` or `requestAnimationFrame` delta.
-- Enable `ACESFilmicToneMapping`, soft PCF shadows, and an environment map (`PMREMGenerator`) so metallic and glass surfaces look grounded.
+- In Three.js, enable `ACESFilmicToneMapping`, soft PCF shadows, and an environment map (`PMREMGenerator`) so metallic and glass surfaces look grounded.
 
 ---
 
@@ -81,10 +82,15 @@ Generate a multi-direction sheet (4 directions: Front, Left, Right, Back; or **8
 
 ### Method A — Blender 3D-to-2D Orthographic Turntable (Zero Drift — Best)
 
-1. Place the rigged character at the world origin and parent the rig root to an `Empty` object.
-2. Configure an **Orthographic Camera** (`camera.data.type = 'ORTHO'`) at the target elevation (e.g., `0°` eye-level for side-scrollers or `30°–45°` down for isometric games) with transparent film (`scene.render.film_transparent = True`).
-3. Loop the `Empty` Z-rotation in **45° increments** (`0°, 45°, 90°, 135°, 180°, 225°, 270°, 315°`) via a `bpy` script, stepping through each animation frame (`idle`, `walk`, `run`, `attack`) and saving `char_<action>_<dir>_<frame>.png`.
-4. Pack the sequential transparent PNGs into a grid sprite sheet via FFmpeg `tile` filter or a sprite packer (e.g., `ffmpeg -i frame_%03d.png -vf "tile=8x4" sprite-sheet.png`).
+Use the bundled headless script [`scripts/render_turnaround_bpy.py`](../scripts/render_turnaround_bpy.py) directly:
+
+```bash
+blender --background character.blend --python scripts/render_turnaround_bpy.py -- \
+  --directions 8 --elevation 35 --size 512 --frame-start 1 --frame-end 1 --out-dir ./turnaround
+ffmpeg -y -pattern_type glob -i "./turnaround/*.png" -vf "tile=8x1" turnaround-sheet.png
+```
+
+It configures an **Orthographic Camera** (`ORTHO`), adds 3-point lighting if the scene has none, enables transparent film (`RGBA`), rotates in `45°` increments (`S, SW, W, NW, N, NE, E, SE`), and renders clean transparent PNG cells ready for FFmpeg `tile` packing or game engines.
 
 ### Method B — Unified 2D AI Turnaround Sheet (Fast Concept / Pre-3D)
 

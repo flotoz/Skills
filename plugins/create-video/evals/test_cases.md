@@ -73,3 +73,15 @@ User asks:
 
 - Challenges the incompatible technical specs upfront with verified platform limits: TikTok supports 23–60 fps (240 fps is only for slow-motion capture/mastering and will be downsampled), and `16:3` is an ultra-panoramic banner format that will heavily letterbox on standard YouTube (`16:9` or `2.39:1` cinema recommended).
 - Supports `480p` (`854x480` / vertical equivalent) when explicitly requested, and warns via `check_video_plan.mjs` rather than silently producing a broken delivery.
+
+## Case 7: Long-to-Shorts editing & short-form coherence (locked font + dynamic ASS captions)
+
+**Input**:
+User asks:
+`Extract a 45-second viral 9:16 TikTok clip from podcast-ep12.mp4 with dynamic word-highlighted captions and consistent styling.`
+
+**Expected Output**:
+
+- Routes to **Path B (Edit existing footage — Long-to-Shorts)**, probes `podcast-ep12.mp4` with `ffprobe` first, and never overwrites the source file.
+- Uses local word-level Whisper JSON + `scripts/whisper_to_ass.mjs --preset shorts` to generate calm 2–4 word `.ass` captions locked to a single bold sans-serif font inside `9:16` safe zones (no scene-to-scene font drift or flashing neon slop).
+- Strips dead air (`auto-editor`), reframes `16:9` to `9:16` (`1080×1920`), normalizes audio to `-14 LUFS`, and verifies the result with a contact sheet.
