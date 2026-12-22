@@ -102,7 +102,7 @@
     {
       "name": "create-video",
       "source": "./plugins/create-video",
-      "description": "Plan, create, generate, and edit videos end-to-end (HTML-to-video with Playwright + FFmpeg/ffmpeg-static, Remotion, Manim, FFmpeg editing, opt-in GenAI T2V/I2V) with 3-axis art direction, contact-sheet preview gates, and API budget approval.",
+      "description": "Routes end-to-end video creation from scratch or editing of existing footage (HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, multi-direction turnaround sheets, Manim, CLI editors, opt-in GenAI) with viral structure, film filters, fact-checking, readability and budget gates.",
       "category": "productivity",
       "tags": [
         "video",
@@ -110,6 +110,10 @@
         "playwright",
         "html-to-video",
         "motion-graphics",
+        "blender",
+        "3d",
+        "turnaround-sheet",
+        "viral",
         "storyboard",
         "subtitles",
         "webm"

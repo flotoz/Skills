@@ -1,11 +1,19 @@
 # Sources & Conceptual Inspiration
 
 Authored 100% from scratch under the MIT license. The repositories below served
-as conceptual inspiration only (zero code copied; verified 2026-12-18):
+as conceptual inspiration or documented external tools only (zero code copied;
+verified 2026-12-22):
 
-- `https://github.com/heygen-com/hyperframes` (Apache-2.0) — HTML-to-video and overflow linting
+- `https://github.com/heygen-com/hyperframes` (Apache-2.0) — agent-native HTML-to-video and overflow linting
+- `https://github.com/remotion-dev/skills` (verify repo license) — modular React programmatic motion rules and `@remotion/three`
+- `https://github.com/Tejashmakwana/motionmaxxing` (verify repo license) — anti-slop motion design discipline, measured timing curves, and automated DOM/layout quality gates
+- `https://github.com/Tencent/Hunyuan3D-2` (Tencent Hunyuan3D Community License) — local multi-view turnaround-to-3D `.glb`/PBR generation
+- `https://github.com/facebookresearch/map-anything` (Apache-2.0 / verify weights license) — feed-forward universal metric 3D scene reconstruction and camera pose estimation
+- `https://github.com/WyattBlue/auto-editor` (Public Domain / Unlicense) — CLI silence and dead-air removal
+- `https://github.com/Breakthrough/PySceneDetect` (BSD-3-Clause) — CLI shot-boundary and scene-cut detection
+- `https://github.com/mltframework/mlt` (LGPL-2.1) — CLI multi-track NLE timeline composition (`melt`)
+- `https://github.com/AcademySoftwareFoundation/OpenTimelineIO` (Apache-2.0) — editorial timeline interchange (`.otio`)
 - `https://github.com/kajisho5/ffmpeg-skill` (MIT) — `probe -> edit -> check -> verify` contract
-- `https://github.com/remotion-dev/skills` (unlicensed / verify) — modular programmatic motion rules
 - `https://github.com/Vincentwei1021/video-shotcraft` (Apache-2.0) — shot recipe cards and beat sync
 - `https://github.com/social-media-skills/video-editing-skill` (MIT) — `-14 LUFS` and silence/filler cuts
 - `https://github.com/tenfoldmarc/video-edit-skill` (unlicensed / verify) — `9:16` safe-zone checks and punch-ins

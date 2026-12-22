@@ -1,23 +1,22 @@
 # Create Video
 
-Plan, create, generate, and edit videos end-to-end from a prompt, script,
-storyboard, HTML/CSS/SVG, slides, images, or raw footage using a strict
-pipeline: **clarify → probe → plan → preview (contact sheet) → produce → check →
-verify**.
+Routes and executes end-to-end video creation from scratch or editing of
+existing footage using one strict pipeline: **route & clarify → probe → plan
+(fact-check) → preview (contact/turnaround sheet) → produce → check → verify**.
 
 Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
 releases tagged `create-video-v*`
 
 ## Skills
 
-| Skill                                        | What it does                                                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [create-video](skills/create-video/SKILL.md) | Routes video creation and editing across HTML-to-video, Remotion, Manim, FFmpeg, and opt-in GenAI with contact sheets and budget gates |
+| Skill                                        | What it does                                                                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [create-video](skills/create-video/SKILL.md) | Routes creation/editing across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, and opt-in GenAI with fact-check & preview gates |
 
 ## Prerequisites
 
 - **Node.js** (for `check_video_plan.mjs`, zero external dependencies).
-- **Optional (for HTML-to-video rendering & `--contact-sheet`):**
+- **Optional (HTML/WebGL rendering & `--contact-sheet`):**
   - Playwright (with Chromium installed).
   - System `ffmpeg` on `PATH`, **or** install the pinned `ffmpeg-static` binary:
 
@@ -27,6 +26,9 @@ releases tagged `create-video-v*`
 
   - Without FFmpeg, `.webm` falls back automatically to VSync-paced Playwright
     `recordVideo`.
+- **Optional (3D animation, turnaround sheets & CLI editing):**
+  - **3D**: Blender CLI (`blender -b`), and a local CUDA GPU for `Hunyuan3D-2` or `MapAnything`.
+  - **CLI editing & audio**: `ffmpeg`/`ffprobe`, `auto-editor`, `scenedetect` (PySceneDetect), `melt` (MLT), `opentimelineio`, `faster-whisper` / `whisper.cpp`, and local TTS (`Piper`/`Kokoro`).
 
 ## Install
 

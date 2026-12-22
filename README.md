@@ -8,15 +8,15 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 
 ## Catalog
 
-| Skill                                                                                  | Plugin                                                         | What it does                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)            | [`finary-coach`](plugins/finary-coach/README.md)               | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                   |
-| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                   | [`illustrate-it`](plugins/illustrate-it/README.md)             | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes. |
-| [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md) | [`agent-readiness`](plugins/agent-readiness/README.md)         | Audits repository readiness for AI coding agents across `.agents/`, `AGENTS.md`, `SKILL.md` frontmatter and triggers, feedback loops and guardrails, with a deterministic completeness score and prioritized fixes.       |
-| [review-anything](plugins/review-it/skills/review-anything/SKILL.md)                   | [`review-it`](plugins/review-it/README.md)                     | High-signal, anti-noise review of code, diffs, PRs, docs, specs, plans or topics using target-specific rubrics, `AGENTS.md` compliance, silent-failure hunting and a verification pass that drops false positives.        |
-| [create-pr](plugins/create-pr/skills/create-pr/SKILL.md)                               | [`create-pr`](plugins/create-pr/README.md)                     | Manual-only workflow to open structured GitHub PRs with Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt). Never merges without confirmation.    |
-| [create-presentation](plugins/create-presentation/skills/create-presentation/SKILL.md) | [`create-presentation`](plugins/create-presentation/README.md) | Builds timed, fact-checked 1920×1080 HTML talk decks outside any git repository (sourced figures, speaker notes, contrast checks) with optional headless-Chrome export to static PDF and presenter PPTX.                  |
-| [create-video](plugins/create-video/skills/create-video/SKILL.md)                      | [`create-video`](plugins/create-video/README.md)               | Plans, creates, generates, and edits videos end-to-end (HTML-to-video, Remotion, Manim, FFmpeg, opt-in GenAI) with 3-axis art direction, contact-sheet preview gates, and API budget approval.                            |
+| Skill                                                                                  | Plugin                                                         | What it does                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)            | [`finary-coach`](plugins/finary-coach/README.md)               | Personal finance coach (live Finary MCP check-ups: safety cushion, 50/30/20 budget, PEA vs CTO, exposure, fees, crypto) and fact-checked broker/wrapper/DCA comparisons without Finary.                                                                                    |
+| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                   | [`illustrate-it`](plugins/illustrate-it/README.md)             | One verified, accessible illustration per question: workflow, mechanism, anatomy, layout, exchange, lifecycle or chart, in Mermaid or SVG. Every box maps to real code or data; contrast linted on light and dark themes.                                                  |
+| [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md) | [`agent-readiness`](plugins/agent-readiness/README.md)         | Audits repository readiness for AI coding agents across `.agents/`, `AGENTS.md`, `SKILL.md` frontmatter and triggers, feedback loops and guardrails, with a deterministic completeness score and prioritized fixes.                                                        |
+| [review-anything](plugins/review-it/skills/review-anything/SKILL.md)                   | [`review-it`](plugins/review-it/README.md)                     | High-signal, anti-noise review of code, diffs, PRs, docs, specs, plans or topics using target-specific rubrics, `AGENTS.md` compliance, silent-failure hunting and a verification pass that drops false positives.                                                         |
+| [create-pr](plugins/create-pr/skills/create-pr/SKILL.md)                               | [`create-pr`](plugins/create-pr/README.md)                     | Manual-only workflow to open structured GitHub PRs with Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt). Never merges without confirmation.                                                     |
+| [create-presentation](plugins/create-presentation/skills/create-presentation/SKILL.md) | [`create-presentation`](plugins/create-presentation/README.md) | Builds timed, fact-checked 1920×1080 HTML talk decks outside any git repository (sourced figures, speaker notes, contrast checks) with optional headless-Chrome export to static PDF and presenter PPTX.                                                                   |
+| [create-video](plugins/create-video/skills/create-video/SKILL.md)                      | [`create-video`](plugins/create-video/README.md)               | Routes video creation from scratch or editing of existing footage (HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, opt-in GenAI) with viral structure, turnaround sheets, fact-checking, readability and budget gates. |
 
 ## Plugins
 
@@ -202,6 +202,22 @@ writing slides, and builds a self-contained 1920×1080 `slides.html` plus
 Optionally exports static PDF and presenter PPTX via your local Chrome/Chromium
 and `uv` (`python-pptx==1.0.2`), checking timing, sources, contrast and overflow.
 
+### create-video
+
+```text
+/create-video Create a 45-second 1080p viral TikTok explaining Amdahl's Law with crisp motion graphics
+```
+
+Routes between **creating from scratch**, **editing existing footage**, or
+**hybrid** timelines, asking only missing parameters (aspect ratio, `480p–4K`
+resolution, `24–60` fps or slow-mo capture, optional viral structure
+`Hook → Problem → Solution → Surprise → CTA`, style/film filters, engine and
+budget). Covers HTML/Playwright, HyperFrames, Remotion, 3D animation (Blender
+CLI `bpy`, Three.js, Hunyuan3D-2, MapAnything), 4/8-direction game-style
+turnaround sheets, Manim, and CLI editing (FFmpeg, Auto-Editor, PySceneDetect,
+MLT, OpenTimelineIO, Whisper), with fact-checked illustrations, readability
+checks, contact-sheet preview gates, and explicit API budget approval.
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -243,7 +259,8 @@ locally with `npm run build:skills`, preview the next release with
 │   ├── agent-readiness/                # same layout; skill ships audit script in scripts/
 │   ├── review-it/                      # same layout; target-specific review rubrics in references/
 │   ├── create-pr/                      # manual-only; Ship/Show/Ask + zero-dep debt_score.py
-│   └── create-presentation/            # HTML talk decks + optional export_deck.py (PDF/PPTX)
+│   ├── create-presentation/            # HTML talk decks + optional export_deck.py (PDF/PPTX)
+│   └── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)
