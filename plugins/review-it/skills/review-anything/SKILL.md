@@ -95,23 +95,28 @@ Pick the **Review Mode** from the user's intent (default: `Review`):
 - **`Qualify`** — evaluate readiness against an explicit Go / No-Go bar (e.g.
   ready for dev, ready to ship, ready to publish) and list exact exit criteria.
 
-### 2. Gather target content and scoped contracts
+### 2. Triage, gather target content & scoped contracts
 
-- Read the exact files, diff, or pasted artifact.
+- **Early-exit triage (PRs/diffs)**: skip heavy review if a PR is closed/merged,
+  a draft without an explicit request, purely auto-generated (lockfiles/build
+  artifacts), or already reviewed at the same HEAD SHA — state why and stop.
+- **Read the exact scope**: uncommitted `git diff`, branch vs default branch
+  (`git diff main...HEAD`), commit, PR + linked issue/prior comments, or a
+  pre-execution implementation plan/artifact. Never invent missing diff context.
 - For repository targets, check root `AGENTS.md` (and `CLAUDE.md` if present)
   plus any nested `AGENTS.md` in touched directories.
-- For PRs, stop cleanly if the diff cannot be fetched.
 
 ### 3. Run unbiased multi-angle review
 
 - **Fresh subagent for self-reviews**: if this session authored the target,
   delegate to a blind, read-only subagent with only the artifact/diff, scoped
   `AGENTS.md` paths, a neutral one-sentence goal, and the rubric(s).
-- **Parallel lenses for large targets**: when your client supports parallel
-  subagents and the target is multi-file or high-stakes, fan out independent
-  reviewers by angle (e.g. correctness & silent failures, git history &
-  regressions, security & `AGENTS.md`, coherence & readability, secondary
-  domain lens) and merge candidate findings.
+- **Parallel fan-out for large targets**: when your client supports parallel
+  subagents (or scripted dynamic workflows) and the target is multi-file or
+  high-stakes, fan out independent reviewers by angle or by module/file
+  (correctness & silent failures, git history/regressions, stale comments &
+  prior PR feedback, security & `AGENTS.md`, coherence & readability) and
+  deduplicate candidate findings.
 
 ### 4. Verification pass & confidence gate (anti-noise)
 
@@ -138,21 +143,25 @@ targets, or a strict self-refutation pass):
 
 ## Findings
 
-### Blocker
+### P0 — Blocker
 
-- **`file:line` or quote** — <issue, impact, violated rule if any> → _Fix_: <concrete patch or action>
+- **`file:Lstart-Lend` or quote** — <issue, impact, violated rule if any> → _Fix_: <concrete patch or action>
 
-### Major
+### P1 — Major
 
 - ...
 
-### Minor _(actionable only, never style nitpicks)_
+### P2 — Minor _(actionable only, never style nitpicks)_
 
 - ...
 
 ## Challenge / Simpler Alternative _(always include in `Challenge` mode; otherwise when relevant)_
 
 - <Strongest unaddressed objection, simpler alternative, or missing exit criteria>
+
+## Suggested Rule (`/learn`) _(optional — at most 1 concise rule if a recurring guardrail is missing from `AGENTS.md`; never edit files without confirmation)_
+
+- ...
 ```
 
 If zero findings survive verification, state plainly: _"No high-signal issues

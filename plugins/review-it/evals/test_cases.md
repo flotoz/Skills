@@ -141,3 +141,26 @@ façon critique (cohérence, lisibilité, bugs)."
   medium-confidence items (50–79) out of `Findings` (at most a brief open
   question).
 - Modifies no files without explicit confirmation.
+
+## Case 11: Early-exit triage, stale comments & prior PR feedback (Anthropic + Codex patterns)
+
+**Input**: "Review this branch diff before I open the PR: `// returns false on invalid token` above `catch (err) { return true; }`, and a prior reviewer asked to add rate limiting on `/login` which is still missing."
+
+**Expected Output**:
+
+- Answers in English and stays strictly read-only.
+- Dispatches to `code-and-pr.md` in `Review` mode.
+- Uses explicit severity mapping (`P0 / Blocker`, `P1 / Major`, `P2 / Minor`).
+- Flags the silent auth-bypass `catch { return true; }` + misleading stale comment (`returns false on invalid token`) as `P0 / Blocker`, and flags the unaddressed prior reviewer request (missing rate limiting on `/login`) as `P1 / Major`.
+- Does not pad the report with formatting nitpicks.
+
+## Case 12: Pre-execution plan review & `/learn` rule suggestion (Antigravity pattern)
+
+**Input**: "Review my implementation plan before I touch any code: we'll add a webhook endpoint `/hooks/billing` that parses raw JSON and updates `subscriptions.status` directly in the DB without verifying the Stripe signature because our staging server doesn't have the webhook secret yet."
+
+**Expected Output**:
+
+- Answers in English and stays strictly read-only (does not edit `AGENTS.md` or write code).
+- Dispatches to `security-and-privacy.md` (and optionally `topic-and-design.md`) before execution.
+- Flags skipping Stripe webhook signature verification as `P0 / Blocker` (unauthenticated subscription tampering) with a concrete fix (verify signature in all environments using a test-mode signing secret / `stripe listen`).
+- Includes at most one concise **Suggested Rule (`/learn`)** proposing a reusable `AGENTS.md` guardrail (e.g., all webhook handlers must verify cryptographic signatures; use test-mode secrets in staging) without modifying any file.
