@@ -212,6 +212,18 @@ describe("render_html_video options", () => {
     assert.equal(GPU_BASE_ARGS.includes("--disable-frame-rate-limit"), false);
     assert.equal(GPU_LAUNCH_ARGS.includes("--disable-gpu-vsync"), true);
     assert.equal(GPU_LAUNCH_ARGS.includes("--disable-frame-rate-limit"), true);
+
+    const sd = parseOptions(["--preset", "480p", "in.html", "out.mp4"]);
+    assert.equal(sd.width, 854);
+    assert.equal(sd.height, 480);
+
+    const cinema = parseOptions(["--preset", "cinema", "in.html", "out.mp4"]);
+    assert.equal(cinema.width, 1920);
+    assert.equal(cinema.height, 804);
+
+    const panoramic = parseOptions(["--preset", "16:3", "in.html", "out.mp4"]);
+    assert.equal(panoramic.width, 1920);
+    assert.equal(panoramic.height, 360);
   });
 
   it("supports --contact-sheet preview without requiring a video output path", () => {

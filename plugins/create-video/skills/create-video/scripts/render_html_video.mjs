@@ -45,6 +45,7 @@ export const GPU_LAUNCH_ARGS = [
 ];
 
 export const RESOLUTION_PRESETS = new Map([
+  ["480p", { width: 854, height: 480 }],
   ["720p", { width: 1280, height: 720 }],
   ["1080p", { width: 1920, height: 1080 }],
   ["1440p", { width: 2560, height: 1440 }],
@@ -55,6 +56,11 @@ export const RESOLUTION_PRESETS = new Map([
   ["1080p-vertical", { width: 1080, height: 1920 }],
   ["square", { width: 1080, height: 1080 }],
   ["portrait", { width: 1080, height: 1350 }],
+  ["cinema", { width: 1920, height: 804 }],
+  ["ultrawide", { width: 2560, height: 1080 }],
+  ["4:3", { width: 1440, height: 1080 }],
+  ["panoramic", { width: 1920, height: 360 }],
+  ["16:3", { width: 1920, height: 360 }],
 ]);
 
 export const ENCODING_PROFILES = new Map([
@@ -144,7 +150,7 @@ const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const TIMESTAMP_DECIMALS = 2;
 const USAGE =
-  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--frames 6] [--preset 720p|1080p|1440p|4k|shorts|square|portrait] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
+  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
 
 function isPositiveFinite(value) {
   return Number.isFinite(value) && value > ZERO;

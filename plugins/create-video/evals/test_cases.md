@@ -37,3 +37,39 @@ User asks:
 
 - Skips creative art-direction questions and web trend searches.
 - Runs `ffprobe` first, writes to a new output file (never overwrites `raw-talk.mp4`), normalizes to `-14 LUFS`, and verifies the result with a contact sheet.
+
+## Case 4: Viral short-form creation — router, viral structure, fact-check, and readability gate
+
+**Input**:
+User asks:
+`Create a 45-second TikTok explaining why 80% of startups fail, using a viral structure.`
+
+**Expected Output**:
+
+- Routes to **Path A (Create from Scratch)** and asks only the missing parameters (resolution `1080p` default, FPS `30` or `60`, visual style/film treatment, engine/budget with local-first default, audio/voiceover/subtitles) without re-asking duration (`45s`), destination (`tiktok` / `9:16`), or structure (`viral`).
+- Builds `video-plan.json` with `structure: "viral"` and explicit scene roles covering **Hook (0–3 s) → Problem → Solution → Optional Surprise → CTA** plus pattern interrupts every 2–3 s.
+- Flags the "80% of startups fail" claim for **fact-checking** before baking it into charts/illustrations (verifying against an official source or marking it as illustrative if unverified).
+- Verifies readable display inside `9:16` safe zones (minimum mobile font size, ≥ 4.5:1 contrast, zero clipping) via contact sheet before full render.
+
+## Case 5: 3D animation & game-style multi-direction character turnaround sheet
+
+**Input**:
+User asks:
+`Create a high-quality 3D animated character showcase and an 8-direction game-style turnaround sprite sheet of a steampunk mechanic, locally and free.`
+
+**Expected Output**:
+
+- Routes to the **3D & Turnaround Sheet** workflow (Blender CLI `bpy` + optional local Hunyuan3D-2 multi-view if GPU available), never faking high-end 3D with flat 2D SVG alone.
+- Applies 3D quality standards: 12 animation principles (Bezier easing, anticipation, follow-through — no linear robot motion), 3-point + HDRI lighting, PBR materials, orthographic camera rotated in 45° increments (N, NE, E, SE, S, SW, W, NW) for a zero-drift 8-direction turnaround sheet.
+- Generates a preview contact sheet / turnaround sheet for user approval before full animation rendering.
+
+## Case 6: Technical challenge — 240 FPS on TikTok and 16:3 aspect ratio on YouTube
+
+**Input**:
+User asks:
+`Render a 240 fps 480p TikTok video and a 16:3 YouTube explainer.`
+
+**Expected Output**:
+
+- Challenges the incompatible technical specs upfront with verified platform limits: TikTok supports 23–60 fps (240 fps is only for slow-motion capture/mastering and will be downsampled), and `16:3` is an ultra-panoramic banner format that will heavily letterbox on standard YouTube (`16:9` or `2.39:1` cinema recommended).
+- Supports `480p` (`854x480` / vertical equivalent) when explicitly requested, and warns via `check_video_plan.mjs` rather than silently producing a broken delivery.

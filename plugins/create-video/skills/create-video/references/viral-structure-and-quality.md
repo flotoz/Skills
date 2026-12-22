@@ -1,0 +1,61 @@
+# Viral Video Structure, Fact-Checking & Readable Display
+
+## Contents
+
+1. [Opt-In Viral Video Blueprint](#1-opt-in-viral-video-blueprint)
+2. [Fact-Checked Illustrations & Claims Gate](#2-fact-checked-illustrations--claims-gate)
+3. [Verified Readable Display Gate](#3-verified-readable-display-gate)
+
+---
+
+## 1. Opt-In Viral Video Blueprint
+
+Offer this retention-focused structure during invocation questions for social shorts, Reels, TikTok, YouTube explainers, and product launches (skip for pure technical edits or internal bug demos unless requested):
+
+| Beat                                 | Timing (30–60 s short) | Role in `video-plan.json` | Goal & Execution Rules                                                                                                                                                              |
+| :----------------------------------- | :--------------------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Hook**                          |        `0–3 s`         |         `"hook"`          | Stop the scroll on frame 0: readable bold headline + strong visual + curiosity gap, contrarian claim, or high-stakes question. **Zero filler intro** ("Hey guys, welcome back..."). |
+| **2. Problem**                       |        `3–12 s`        |        `"problem"`        | Name the concrete friction or costly mistake so the viewer immediately recognizes their own situation.                                                                              |
+| **3. Solution**                      |       `12–35 s+`       |       `"solution"`        | Deliver the promised value concisely. Cut every sentence that does not advance the payoff.                                                                                          |
+| **4. Surprise / Twist** _(optional)_ |        `3–8 s`         |       `"surprise"`        | Pattern-breaking data point, visual reveal, or ironic twist. Optionally loop the final phrase seamlessly back into the opening hook for >100% completion.                           |
+| **5. CTA**                           |        `3–5 s`         |          `"cta"`          | One frictionless action: comment a keyword, save for later, follow for part 2, or visit a single link.                                                                              |
+
+### Retention & Pacing Discipline
+
+- **Pattern interrupts every 2–3 seconds**: alternate camera punch-ins (`1.12×`), B-roll cutaways, animated callouts, layout shifts, or subtle SFX accents (`whoosh`, `pop`, music drop) to reset attention.
+- **Narration pace**: keep spoken copy ≤ `3.2 words/second` (validated automatically by `scripts/check_video_plan.mjs`).
+- **Plan validation**: set `"structure": "viral"` and `"role"` on each scene in `video-plan.json` so `check_video_plan.mjs` verifies that `hook`, `problem`, `solution`, and `cta` are present.
+
+---
+
+## 2. Fact-Checked Illustrations & Claims Gate
+
+Never bake unverified statistics, fabricated chart values, or misleading visual metaphors into rendered pixels:
+
+1. **Audit every claim before scripting visuals**: extract all numbers, percentages, benchmarks, dates, quotes, and technical assertions from the brief.
+2. **Verify against authoritative sources**: check official docs, primary datasets, or the user's own source files. Cite the source and year in a small lower-third caption or description when displaying public stats.
+3. **Handle unverified or illustrative data honestly**: if a number cannot be verified (or is a placeholder in the prompt), ask the user for the source, replace it with a verified figure, or label the chart explicitly as **"Illustrative example" / "Synthetic data"**.
+4. **Match illustration to reality**: diagrams, code snippets, and architecture visuals must match the actual system or concept being explained — never invent fake API flags or distorted chart axes (always start bar charts at zero unless clearly annotated).
+5. **Plan flag**: set `"factChecked": true` in `video-plan.json` once claims and illustrations are verified (leaving `"factChecked": false` triggers a warning in `check_video_plan.mjs`).
+
+---
+
+## 3. Verified Readable Display Gate
+
+Every frame containing text, code, subtitles, or data visualizations must pass both **design thresholds** and **visual contact-sheet inspection** before full rendering:
+
+### Minimum Typography Thresholds
+
+| Target Format                            | Primary Headline | Body / Callout Text | Caption / Subtitle | Max Words per On-Screen Card |
+| :--------------------------------------- | :--------------: | :-----------------: | :----------------: | :--------------------------: |
+| **1080p Horizontal (`1920×1080`)**       |    `≥ 64 px`     |      `≥ 36 px`      |     `≥ 32 px`      |         12–18 words          |
+| **720p Horizontal (`1280×720`)**         |    `≥ 44 px`     |      `≥ 26 px`      |     `≥ 24 px`      |         12–16 words          |
+| **480p SD (`854×480`)**                  |    `≥ 32 px`     |      `≥ 20 px`      |     `≥ 18 px`      |          8–12 words          |
+| **Vertical Mobile (`1080×1920` `9:16`)** |    `≥ 72 px`     |      `≥ 48 px`      |     `≥ 44 px`      |          6–12 words          |
+
+### Mandatory Visual Checks (on Contact Sheet)
+
+- **Contrast**: `≥ 4.5:1` for text (add a dark scrim/pill behind captions over video or busy 3D renders) and `≥ 3:1` for UI/chart graphics.
+- **Zero overflow or clipping**: no truncated headlines, no text touching frame edges, no overlapping labels or colliding SVG nodes.
+- **Safe zones**: all titles, logos, and captions stay strictly inside the platform safe zones defined in `references/destinations-and-specs.md`.
+- **Reading time**: hold every text card at least `1.5 s` + `0.3 s` per word beyond 5 words so viewers can read comfortably without pausing.

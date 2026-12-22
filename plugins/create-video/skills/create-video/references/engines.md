@@ -4,63 +4,58 @@ Choose the simplest engine that meets the visual and technical requirement.
 
 ## Comparison Matrix
 
-| Engine                         | Best For                                                                      | Output Quality (Text/Code) |         Runtime Cost         |             Determinism             | Local Setup                               |
-| :----------------------------- | :---------------------------------------------------------------------------- | :------------------------: | :--------------------------: | :---------------------------------: | :---------------------------------------- |
-| **HTML + Playwright + FFmpeg** | Slides, UI demos, kinetic typography, KPI cards, `metoz.fr` animations        |         Excellent          |             Free             | High (with `window.__setVideoTime`) | Node + Playwright + FFmpeg                |
-| **HyperFrames**                | Editable HTML/CSS/GSAP videos, clip remakes, multi-track web comps            |         Excellent          |      Free (Apache-2.0)       |           Frame-accurate            | `hyperframes` CLI + FFmpeg                |
-| **Remotion**                   | Complex React motion graphics, data-driven promos, OpenTimelineIO export      |         Excellent          | Free (check company license) |           Frame-accurate            | Node + React + Chromium + FFmpeg          |
-| **Manim CE**                   | Math proofs, algorithms, 3Blue1Brown-style vector transitions                 |         Excellent          |          Free (MIT)          |           Frame-accurate            | Python + Cairo + FFmpeg (+ LaTeX)         |
-| **FFmpeg (+ Whisper)**         | Cutting, trimming, silence removal, punch-ins, reframing, audio mix, captions |       N/A (editing)        |             Free             |         100% deterministic          | FFmpeg (+ `whisper` / `faster-whisper`)   |
-| **GenAI T2V / I2V**            | Photorealistic B-roll, abstract atmospheres, animating still artwork          |     Poor (avoid text)      |     Paid (or local GPU)      |             Stochastic              | API key (Veo, Sora, Kling, Seedance, LTX) |
+| Engine                         | Best For                                                                                        |  Output Quality (Text/Code)   |         Runtime Cost         |          Determinism           | Local Setup                               |
+| :----------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------: | :--------------------------: | :----------------------------: | :---------------------------------------- |
+| **HTML + Playwright + FFmpeg** | Slides, UI demos, kinetic typography, KPI cards, `metoz.fr` animations                          |           Excellent           |             Free             | High (`window.__setVideoTime`) | Node + Playwright + FFmpeg                |
+| **HyperFrames**                | Editable HTML/CSS/GSAP videos, clip remakes, multi-track web comps                              |           Excellent           |      Free (Apache-2.0)       |         Frame-accurate         | `hyperframes` CLI + FFmpeg                |
+| **Remotion**                   | Complex React motion graphics, `@remotion/three`, OpenTimelineIO export                         |           Excellent           | Free (check company license) |         Frame-accurate         | Node + React + Chromium + FFmpeg          |
+| **Blender CLI (`bpy`)**        | Studio-grade 3D animation, Cycles/EEVEE PBR, 8-dir game sprite sheets                           | Good (composite text in post) |          Free (GPL)          |         Frame-accurate         | Blender headless + FFmpeg                 |
+| **Three.js / WebGL**           | Interactive/deterministic 3D scenes rendered via Playwright or Remotion                         |   Excellent (HTML overlay)    |          Free (MIT)          |       High (`elapsedMs`)       | Browser + WebGL + FFmpeg                  |
+| **Hunyuan3D-2 / MapAnything**  | Turnaround → 3D `.glb` mesh (Hunyuan3D); photo → metric 3D scene (MapAnything)                  |      N/A (3D asset prep)      |       Free (local GPU)       |   Stochastic / Feed-forward    | Python + CUDA GPU + Blender               |
+| **Manim CE**                   | Math proofs, algorithms, 3Blue1Brown-style vector transitions                                   |           Excellent           |          Free (MIT)          |         Frame-accurate         | Python + Cairo + FFmpeg (+ LaTeX)         |
+| **FFmpeg + CLI Editors**       | Cutting, silence removal (`auto-editor`), scene splits (`scenedetect`), `melt`, `otio`, Whisper |         N/A (editing)         |             Free             |       100% deterministic       | FFmpeg + Python/CLI tools                 |
+| **GenAI T2V / I2V**            | Photorealistic B-roll, abstract atmospheres, animating still artwork                            |       Poor (avoid text)       |     Paid (or local GPU)      |           Stochastic           | API key (Veo, Sora, Kling, Seedance, LTX) |
 
 ## 1. HTML + Playwright + FFmpeg (Default Free & Local Engine)
 
-- **Free-first priority**: prefer free, open-source, local libraries (`HTML/CSS/SVG`, `Canvas 2D`, `GSAP`, `Three.js`, `Lottie`, `Playwright`, `FFmpeg`, `faster-whisper`, `Piper TTS` / `Kokoro`, `Freesound` CC0) before introducing paid cloud APIs.
-- Build a single self-contained HTML file at the exact target resolution (e.g., `1920x1080` or `1080x1920`).
-- Expose `window.__setVideoTime(elapsedMs)` to seek animations deterministically (CSS custom properties, inline SVG transforms, `Canvas 2D`, or Web Animations API `animation.currentTime = elapsedMs`). Avoid `Math.random()` (use a seeded PRNG) so every frame is reproducible.
-- **GPU & high-FPS Playwright optimization** (applied automatically by `scripts/render_html_video.mjs`):
-  - **Resolution presets (`--preset`)**: `720p` (`1280x720`), `1080p` (`1920x1080`, default), `1440p`/`2k` (`2560x1440`), `4k`/`2160p` (`3840x2160`), `shorts` (`1080x1920`), `square` (`1080x1080`), `portrait` (`1080x1350`). Explicit `--width`/`--height` override the preset.
-  - **Encoding profiles (`--profile`)**:
-    - `web` (**30 FPS** default): VP9 CRF 30, H.264 CRF 23, AV1 CRF 32 (`-preset 6`), GOP `2 × fps` — ideal for Core Web Vitals, UI demos, and loops.
-    - `quality` (**60 FPS** default): VP9 CRF 24, H.264 CRF 16, AV1 CRF 26 (`-preset 4`), GOP `2 × fps` — ideal for fast motion graphics, particles, and impacts.
-    - `youtube` (**60 FPS** default): H.264 High CRF 16, **GOP `fps / 2`**, `-bf 2` (2 consecutive B-frames per YouTube guidelines). Explicit `--fps 24|30|60` always overrides.
-  - **Codec (`--codec`)**: `auto` (`vp9` for `.webm`, `h264` for `.mp4`), `h264`, `vp9`, or `av1` (`libsvtav1`, 40–50% smaller than H.264).
-  - **GPU launch flags**: `GPU_BASE_ARGS` enables GPU rasterization, zero-copy, WebGL, accelerated 2D canvas, ANGLE, and disables background throttling. Deterministic `ffmpeg` mode additionally enables `--disable-gpu-vsync --disable-frame-rate-limit`. Real-time `record-video` fallback **keeps VSync enabled** so `requestAnimationFrame` does not starve Chromium's CDP screencast encoder.
-  - **Supersampling & fonts**: `--scale 1..4` (`deviceScaleFactor`) sharpens vector/text edges; waits for `document.fonts.ready` before frame 0.
-  - **FFmpeg resolution**: prefers system `ffmpeg` on `PATH`, then falls back automatically to the pinned `ffmpeg-static` binary (`npm ci --prefix .agents/skills/create-video/scripts`) for zero-install deterministic 30/60 FPS on Windows/macOS/Linux.
-  - **Zero-FFmpeg fallback**: when `ffmpeg` is missing and output is `.webm`, `--mode auto` falls back to `Playwright recordVideo` (real-time ~10–25 FPS VP8; install FFmpeg or `ffmpeg-static` for guaranteed zero-lag 30/60 FPS).
-- Zero npm dependencies required inside the HTML itself; ideal for `metoz.fr` (reuses `DESIGN_SYSTEM.md` tokens and SVG illustrations).
+- **Free-first priority**: prefer free, open-source, local libraries (`HTML/CSS/SVG`, `Canvas 2D`, `GSAP`, `Three.js`, `Lottie`, `Playwright`, `FFmpeg`, `faster-whisper`, `Piper TTS` / `Kokoro`, `Freesound` CC0) before paid cloud APIs.
+- **MotionMaxxing discipline**: separate creative direction from deterministic motion mechanics — drive every property from `window.__setVideoTime(elapsedMs)` using eased curves (never linear robot motion, never `Math.random()` without a seed), and lint DOM geometry/overflow before full render.
+- **Presets & encoding (`scripts/render_html_video.mjs`)**:
+  - `--preset`: `480p`, `720p`, `1080p` (default), `1440p`/`2k`, `4k`/`2160p`, `shorts`, `square`, `portrait`, `cinema` (`2.39:1`), `ultrawide` (`21:9`), `4:3`, `16:3`/`panoramic`. Explicit `--width`/`--height` override.
+  - `--profile`: `web` (30 fps), `quality` (60 fps), `youtube` (60 fps, GOP `fps/2`, 2 B-frames). Explicit `--fps` overrides.
+  - `--codec`: `auto` (`vp9` for `.webm`, `h264` for `.mp4`), `h264`, `vp9`, or `av1` (`libsvtav1`).
+  - **FFmpeg resolution**: prefers system `ffmpeg` on `PATH`, then falls back to pinned `ffmpeg-static`, or VSync-paced Playwright `recordVideo` for `.webm`.
 
 ## 2. HyperFrames (`heygen-com/hyperframes`)
 
-- Use when the user wants a reusable, studio-editable HTML/GSAP video project or needs to remake/reverse-engineer an existing video.
-- Supports HTML compositions, CSS/GSAP timelines, overflow/clipping lint, and hot-reload preview.
+- Agent-native HTML/CSS/GSAP video framework with frame-accurate MP4 rendering, overflow/clipping lint, and studio-editable compositions.
 - Always pin the exact CLI version before installing in a repository.
 
 ## 3. Remotion (`remotion-dev/skills`)
 
-- Use when the user already has React components, needs reusable parametric templates (e.g., 50 changelog videos), or exports to OpenTimelineIO.
-- Core discipline: drive every animation from `useCurrentFrame()` and `interpolate()` / `spring()` — never rely on CSS `transition` or `setTimeout`.
+- Best for React component reuse, parametric templates (e.g., 50 changelog videos), `@remotion/three` 3D scenes, and OpenTimelineIO export.
+- Core rule: drive every animation from `useCurrentFrame()` and `interpolate()` / `spring()` — never CSS `transition` or `setTimeout`.
 - Verify Remotion's commercial license terms if used inside an organization.
 
-## 4. Manim Community Edition
+## 4. 3D Engines: Blender CLI, Three.js, Hunyuan3D-2 & MapAnything
 
-- Use for mathematical equations, graph algorithms, or smooth geometric morphs.
-- Prefer Manim CE (MIT) over the legacy ManimGL. Preview at low quality (`-ql`) during iteration; render final at `-qh` (1080p60).
+Read [`references/3d-animation-and-sheets.md`](./3d-animation-and-sheets.md) for full workflows:
 
-## 5. FFmpeg + Whisper (Local Editing)
+- **Blender CLI (`blender -b --python ...`)**: primary engine for studio-grade 3D animations (Cycles/EEVEE Next, PBR, 3-point+HDRI lighting) and zero-drift 8-direction game sprite/turnaround sheets.
+- **Three.js / `@remotion/three`**: deterministic WebGL 3D inside browser pipelines (`ACESFilmicToneMapping`, HDRI IBL, camera splines).
+- **Hunyuan3D-2**: generates textured `.glb`/`.obj` 3D assets locally from a multi-view turnaround sheet (requires local NVIDIA GPU), then refines/rigs in Blender.
+- **MapAnything**: reconstructs metric 3D scenes and camera poses from 1+ real images for 3D camera flythroughs and VFX matching.
 
-- Default for any editing task on existing footage.
-- Follow `probe -> edit -> check -> verify` (see `editing-and-audio.md`).
-- Use `faster-whisper` or `whisper.cpp` for local word-level timestamps (`SRT`/`VTT`/JSON) without sending audio to the cloud.
+## 5. Manim Community Edition
 
-## 6. Generative Video (Veo, Sora, Kling, Seedance, LTX, Wan)
+- Use for mathematical equations, graph algorithms, or smooth geometric morphs. Preview at `-ql`; render final at `-qh` (1080p60).
 
-- Reserve for scenes that cannot be filmed or drawn cleanly in code (cinematic landscapes, physical metaphors, stylized B-roll).
-- Always prefer **image-to-video** anchored on a locked keyframe (or a 3×3 consistency grid) over blind text-to-video.
-- Keep clips short (4–8 s per shot), then assemble, trim, add typography, and mix audio in FFmpeg or HTML/Remotion.
-- **Cost & approval gate**: Show the exact shot count, duration, provider, and estimated USD cost before executing any API call.
+## 6. CLI Editing Stack (FFmpeg, Auto-Editor, PySceneDetect, MLT, OTIO, Whisper)
 
-## Optional Observability
+- Default for any editing task on existing footage. Follow `probe -> edit -> check -> verify` and see [`references/editing-and-audio.md`](./editing-and-audio.md) for recipes and film filters.
 
-For multi-step agentic video pipelines (dozens of LLM/TTS/video-API calls), you can optionally instrument traces and prompt versions using an observability tool such as Langfuse (see `langfuse/skills`), keeping API payloads free of secrets and PII.
+## 7. Generative Video (Veo, Sora, Kling, Seedance, LTX, Wan)
+
+- Reserve for scenes that cannot be filmed, modeled, or drawn cleanly in code.
+- Always prefer **image-to-video** anchored on a locked keyframe or 3×3 consistency grid; keep shots `4–8 s`; composite text/captions in post.
+- **Cost & approval gate**: show exact shot count, duration, provider, and estimated USD cost before executing any API call.

@@ -236,6 +236,54 @@ describe("validateVideoPlan", () => {
     );
     assert.ok(result.warnings.some((w) => w.includes("styleAnchor")));
   });
+
+  it("supports 3D/CLI engines, viral structure checks, high-FPS warnings, 16:3 letterbox warning, and factChecked warning", () => {
+    const validViral = validateVideoPlan(
+      buildValidPlan({
+        destination: "tiktok",
+        aspectRatio: "9:16",
+        format: "mp4",
+        fps: 60,
+        engine: "blender",
+        structure: "viral",
+        targetDurationSec: 18,
+        scenes: [
+          { id: "s1", role: "hook", durationSec: 3, visual: "Bold stat card" },
+          { id: "s2", role: "problem", durationSec: 5, visual: "Pain point" },
+          { id: "s3", role: "solution", durationSec: 7, visual: "3D demo" },
+          { id: "s4", role: "cta", durationSec: 3, visual: "Follow CTA" },
+        ],
+      }),
+    );
+    assert.equal(validViral.valid, true);
+    assert.deepEqual(validViral.warnings, []);
+
+    const warned = validateVideoPlan(
+      buildValidPlan({
+        destination: "youtube",
+        aspectRatio: "16:3",
+        format: "mp4",
+        fps: 240,
+        engine: "threejs",
+        structure: "viral",
+        factChecked: false,
+        targetDurationSec: 6,
+        scenes: [
+          { id: "s1", role: "hook", durationSec: 3, visual: "Opening" },
+          { id: "s2", role: "solution", durationSec: 3, visual: "Demo" },
+        ],
+      }),
+    );
+    assert.equal(warned.valid, true);
+    assert.ok(warned.warnings.some((w) => w.includes("16:3")));
+    assert.ok(warned.warnings.some((w) => w.includes("60 fps delivery cap")));
+    assert.ok(warned.warnings.some((w) => w.includes("factChecked is false")));
+    assert.ok(
+      warned.warnings.some((w) =>
+        w.includes("missing scene role(s): problem, cta"),
+      ),
+    );
+  });
 });
 
 describe("generateSrt", () => {

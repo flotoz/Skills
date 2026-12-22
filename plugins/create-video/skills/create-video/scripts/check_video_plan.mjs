@@ -11,9 +11,19 @@ const VALID_DESTINATIONS = new Set([
   "metoz-article",
   "pr",
   "github",
+  "custom",
 ]);
 
-const VALID_ASPECT_RATIOS = new Set(["16:9", "9:16", "1:1", "4:5"]);
+const VALID_ASPECT_RATIOS = new Set([
+  "16:9",
+  "9:16",
+  "1:1",
+  "4:5",
+  "21:9",
+  "2.39:1",
+  "4:3",
+  "16:3",
+]);
 
 const VALID_ENGINES = new Set([
   "html-playwright",
@@ -21,6 +31,11 @@ const VALID_ENGINES = new Set([
   "remotion",
   "manim",
   "ffmpeg",
+  "auto-editor",
+  "melt",
+  "blender",
+  "threejs",
+  "hunyuan3d",
   "genai-t2v",
   "genai-i2v",
   "hybrid",
@@ -30,8 +45,8 @@ const GENERATIVE_ENGINES = new Set(["genai-t2v", "genai-i2v", "hybrid"]);
 const DIRECT_GENAI_ENGINES = new Set(["genai-t2v", "genai-i2v"]);
 
 const DESTINATION_RATIOS = new Map([
-  ["youtube", new Set(["16:9"])],
-  ["web", new Set(["16:9"])],
+  ["youtube", new Set(["16:9", "21:9", "2.39:1", "4:3", "16:3"])],
+  ["web", new Set(["16:9", "21:9", "2.39:1", "4:3", "16:3"])],
   ["shorts", new Set(["9:16"])],
   ["reels", new Set(["9:16"])],
   ["tiktok", new Set(["9:16"])],
@@ -39,11 +54,24 @@ const DESTINATION_RATIOS = new Map([
   ["metoz-article", new Set(["16:9"])],
   ["pr", new Set(["16:9"])],
   ["github", new Set(["16:9"])],
+  ["custom", VALID_ASPECT_RATIOS],
 ]);
+
+const STANDARD_DELIVERY_DESTINATIONS = new Set([
+  "youtube",
+  "web",
+  "shorts",
+  "reels",
+  "tiktok",
+  "linkedin",
+  "metoz-article",
+]);
+const REQUIRED_VIRAL_ROLES = ["hook", "problem", "solution", "cta"];
 
 const VALID_FORMATS = new Set(["mp4", "webm"]);
 const MIN_FPS = 12;
-const MAX_FPS = 120;
+const MAX_DELIVERY_FPS = 60;
+const MAX_FPS = 240;
 const MIN_SCENE_SEC = 0.5;
 const MAX_SCENE_SEC = 600;
 const MAX_GENAI_SHOT_SEC = 8;
@@ -106,7 +134,7 @@ function validateMetadata(plan, errors) {
   }
 }
 
-function validateDestinationConstraints(plan, errors) {
+function validateDestinationConstraints(plan, errors, warnings) {
   const allowedRatios = DESTINATION_RATIOS.get(plan.destination);
   if (
     allowedRatios &&
@@ -119,6 +147,28 @@ function validateDestinationConstraints(plan, errors) {
   }
   if (plan.destination === "metoz-article" && plan.format !== "webm") {
     errors.push('destination "metoz-article" requires format "webm"');
+  }
+  if (
+    plan.aspectRatio === "16:3" &&
+    (plan.destination === "youtube" || plan.destination === "web")
+  ) {
+    warnings.push(
+      `aspectRatio "16:3" is an ultra-panoramic format and will heavily letterbox on "${plan.destination}" (prefer 16:9 or 2.39:1 for standard players)`,
+    );
+  }
+  if (
+    isFinitePositive(plan.fps) &&
+    plan.fps > MAX_DELIVERY_FPS &&
+    STANDARD_DELIVERY_DESTINATIONS.has(plan.destination)
+  ) {
+    warnings.push(
+      `fps ${plan.fps} exceeds the standard ${MAX_DELIVERY_FPS} fps delivery cap on "${plan.destination}"; use >60 fps only for slow-motion capture/mastering`,
+    );
+  }
+  if (plan.factChecked === false) {
+    warnings.push(
+      "factChecked is false; verify factual claims, charts, and illustrations against sources before rendering",
+    );
   }
 }
 
@@ -255,6 +305,21 @@ function validateSceneCollectionSummary(plan, totalDuration, errors, warnings) {
       "plan has narration; set subtitles: true to keep output accessible for muted playback",
     );
   }
+  if (plan.structure === "viral") {
+    const roles = new Set(
+      plan.scenes
+        .map((scene) =>
+          isNonEmptyString(scene?.role) ? scene.role.trim().toLowerCase() : "",
+        )
+        .filter(Boolean),
+    );
+    const missing = REQUIRED_VIRAL_ROLES.filter((role) => !roles.has(role));
+    if (missing.length > ZERO) {
+      warnings.push(
+        `viral structure is missing scene role(s): ${missing.join(", ")} (expected hook, problem, solution, optional surprise, cta)`,
+      );
+    }
+  }
 }
 
 function validateScenes(plan, errors, warnings) {
@@ -277,7 +342,7 @@ export function validateVideoPlan(plan) {
     return { valid: false, errors: ["plan must be a JSON object"], warnings };
   }
   validateMetadata(plan, errors);
-  validateDestinationConstraints(plan, errors);
+  validateDestinationConstraints(plan, errors, warnings);
   validateBudgetAndApproval(plan, errors, warnings);
   validateScenes(plan, errors, warnings);
   return { valid: errors.length === ZERO, errors, warnings };
