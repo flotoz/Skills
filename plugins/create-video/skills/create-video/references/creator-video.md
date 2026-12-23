@@ -58,8 +58,8 @@ thumbnails. If the page cannot be read, say so and ask for a link or a screensho
 
 - First sentence: the tension, no greeting. "You are told X. So why Y?"
 - One idea per video, one step per sentence, 8 to 14 words. Talk to one person.
-- Short sentences bring pauses: count 2.3 to 2.8 words per second, 60 to 75 words for
-  25 to 30 s. Read the length of the draft (section 5) before showing the script.
+- Short sentences bring pauses: count 2.3 to 2.8 words per second, 65 to 85 words for
+  30 s. Read the length of the draft (section 5) before showing the script.
 - Alternate question and answer: each question is a cut point.
 - Each sentence gets a visual intention in the script, before any drawing:
 
@@ -127,10 +127,11 @@ this stage, name the claims still to check: they block the render, not the previ
 5. Clips: `node "<skill-dir>/scripts/voice_track.mjs" clip.mp4 --frames clip` exports them,
    then use `show: { frames: "clip", fps: 30, count }` with the printed count. For
    serious 3D inserts, use [`professional-motion.md`](./professional-motion.md).
-6. Lint and look at the contact sheet, render, then mix voice and ducked music:
+6. Lint and look at the contact sheet, render with `--fps 30` (a warning says when `voice.js` was not
+   found), then mix voice and ducked music:
 
    ```bash
-   ffmpeg -i silent.mp4 -i voice.wav -i bed.wav -filter_complex "[1]asplit[v][k];[2][k]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=250,volume=0.5[m];[v][m]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[a]" -map 0:v -map "[a]" -ar 48000 -c:v copy -c:a aac -b:a 192k final.mp4
+   ffmpeg -i silent.mp4 -i voice.wav -i bed.wav -filter_complex "[1]aformat=channel_layouts=stereo,asplit[v][k];[2][k]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=250,volume=0.5[m];[v][m]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[a]" -map 0:v -map "[a]" -ar 48000 -c:v copy -c:a aac -b:a 192k final.mp4
    ```
 
 ## 6. Clips and Rights

@@ -13,6 +13,8 @@ import { describe, it } from "node:test";
 import { resolveFfmpegBinary } from "./render_html_video.mjs";
 import {
   RATE,
+  assertNoWordCut,
+  assertWordTimes,
   assertWordsFit,
   keptRanges,
   measureLevels,
@@ -77,6 +79,38 @@ describe("voice_track", () => {
     assert.doesNotThrow(() => assertWordsFit(words, 5.5));
   });
 
+  it("keeps quiet speech after a loud knock", () => {
+    const pcm = new Int16Array(RATE * 5);
+    for (let i = 0; i < pcm.length; i += 1) {
+      const knock = i < RATE * 0.03;
+      pcm[i] = Math.sin((i / RATE) * 2 * Math.PI * 220) * (knock ? 32000 : 800);
+    }
+    assert.deepEqual(keptRanges(pcm, 0.2), [[0, 5]]);
+  });
+
+  it("refuses to cut a whole word away", () => {
+    const words = [{ word: "lost", start: 1.5, end: 1.9 }];
+    const ranges = [
+      [0, 1],
+      [2, 3],
+    ];
+    assert.throws(
+      () => assertNoWordCut(words, remapWords(words, ranges)),
+      /"lost" at 1\.50s/,
+    );
+    assert.doesNotThrow(() => assertNoWordCut(words, words));
+  });
+
+  it("refuses a transcript without word times", () => {
+    const bare = { start: 0, end: 4, text: " one two" };
+    assert.throws(() => assertWordTimes({ segments: [bare] }), /word times/);
+    assert.throws(() => assertWordTimes([bare]), /word times/);
+    const timed = { ...bare, words: [{ word: "one", start: 0, end: 1 }] };
+    assert.doesNotThrow(() =>
+      assertWordTimes({ segments: [timed, { text: " " }] }),
+    );
+  });
+
   it("refuses a missing file or a bad option with exit code 1", () => {
     assert.equal(runCli(["none.wav", "none.json", "out"]), 1);
     assert.equal(runCli(["a.wav"]), 1);
@@ -129,6 +163,21 @@ describe("voice_track", () => {
         assert.ok(existsSync(join(pictures, "0120.jpg")));
         assert.equal(runCli([clip, "--frames", pictures]), 1);
         assert.equal(runCli([clip, "--frames", join(dir, "clip")]), 0);
+
+        const original = readFileSync(raw);
+        assert.equal(runCli([raw, words, join(dir, "RAW")]), 1);
+        assert.deepEqual(readFileSync(raw), original);
+
+        const late = join(dir, "late.mkv");
+        const shifted = spawnSync(resolveFfmpegBinary().binary, [
+          ...["-loglevel", "error", "-f", "lavfi"],
+          ...["-i", "color=s=64x64:r=30:d=4", "-itsoffset", "0.5"],
+          ...["-i", raw, late],
+        ]);
+        assert.equal(shifted.status, 0);
+        const lateArgs = [late, words, join(dir, "late")];
+        assert.equal(runCli([...lateArgs, "--frames", join(dir, "l")]), 1);
+        assert.ok(!existsSync(join(dir, "late.wav")));
 
         const out = join(dir, "voice");
         assert.equal(runCli([raw, words, out, "--tighten", "0.3"]), 0);

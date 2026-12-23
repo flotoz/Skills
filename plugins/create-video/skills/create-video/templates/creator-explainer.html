@@ -336,6 +336,7 @@
         return { duration: t, fps, ranges: [[0, t]], words, levels };
       }
       const VOICE = window.VOICE ?? draftVoice(DRAFT);
+      window.__videoDraft = !window.VOICE;
 
       const $ = (id) => document.getElementById(id);
       const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -368,6 +369,11 @@
         if (typeof cue.show !== "string") return;
         for (const el of $(cue.show).querySelectorAll("[data-say]")) {
           const word = find(el.dataset.say, cue.index);
+          if (word >= (cues[i + 1]?.index ?? VOICE.words.length)) {
+            throw new Error(
+              `"${el.dataset.say}" of #${cue.show} is said after the cue "${cue.say}" ends`,
+            );
+          }
           reveals.push({ el, cue: i, at: VOICE.words[word].start - 0.08 });
         }
       });
@@ -395,7 +401,10 @@
       }
 
       async function setFrame(img, clip, seconds) {
-        const n = Math.min(clip.count, Math.floor(seconds * clip.fps) + 1);
+        const n = Math.min(
+          clip.count,
+          Math.floor(seconds * clip.fps + 1e-6) + 1,
+        );
         const src = `${clip.frames}/${String(n).padStart(4, "0")}.jpg`;
         if (img.getAttribute("src") !== src) {
           img.src = src;

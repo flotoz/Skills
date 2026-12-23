@@ -109,7 +109,9 @@ export const ENCODING_PROFILES = new Map([
   ],
 ]);
 
-const ALLOWED_EXTENSIONS = new Set([".webm", ".mp4"]);
+// .mov keeps a transparent page transparent (ProRes 4444), to lay over footage.
+const ALPHA_EXTENSION = ".mov";
+const ALLOWED_EXTENSIONS = new Set([".webm", ".mp4", ALPHA_EXTENSION]);
 const VALID_MODES = new Set(["auto", "ffmpeg", "record-video"]);
 const VALID_CODECS = new Set(["auto", "h264", "vp9", "av1"]);
 const NUMERIC_FLAGS = new Map([
@@ -139,6 +141,7 @@ const DEFAULT_SCALE = 1;
 const DEFAULT_CONTACT_FRAMES = 6;
 const MIN_CONTACT_FRAMES = 2;
 const MAX_CONTACT_FRAMES = 16;
+const MAX_LISTED_FRAMES = 48;
 const CONTACT_TILE_WIDTH = 420;
 const CONTACT_GAP = 8;
 const CONTACT_MAX_COLS = 3;
@@ -160,7 +163,7 @@ const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const TIMESTAMP_DECIMALS = 2;
 const USAGE =
-  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--lint] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
+  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4|mov] [--contact-sheet sheet.png] [--lint] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
 
 function isPositiveFinite(value) {
   return Number.isFinite(value) && value > ZERO;
@@ -335,7 +338,7 @@ export function validateOptions(options) {
   if (options.outputPath) {
     const extension = extname(options.outputPath).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(extension)) {
-      return `Output extension must be .webm or .mp4 (received "${extension || "none"}")`;
+      return `Output extension must be .webm, .mp4 or .mov (received "${extension || "none"}")`;
     }
     if (options.mode === "record-video" && extension !== ".webm") {
       return "--mode record-video only supports .webm output";
@@ -384,6 +387,19 @@ export function buildFfmpegArgs(
   const codec = resolveCodec(outputPath, requestedCodec);
   const gop = String(Math.max(MIN_GOP, Math.round(fps * profile.gopFactor)));
   const isMp4 = extname(outputPath).toLowerCase() === ".mp4";
+  if (extname(outputPath).toLowerCase() === ALPHA_EXTENSION) {
+    return [
+      ...["-y", "-f", "image2pipe", "-vcodec", "png", "-r", String(fps)],
+      ...[
+        "-i",
+        "-",
+        "-vf",
+        "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
+      ],
+      ...["-colorspace", "bt709", "-an", "-c:v", "prores_ks"],
+      ...["-profile:v", "4444", "-pix_fmt", "yuva444p10le", outputPath],
+    ];
+  }
   const baseArgs = [
     "-y",
     "-f",
@@ -396,7 +412,8 @@ export function buildFfmpegArgs(
     "-",
     // Without this FFmpeg converts with BT.601 and HD players show other colours.
     "-vf",
-    "scale=out_color_matrix=bt709:out_range=tv",
+    // setparams: FFmpeg 9 no longer writes the two -color_ flags by themselves.
+    "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
     "-colorspace",
     "bt709",
     "-color_primaries",
@@ -540,6 +557,8 @@ function startFfmpeg(options, binary) {
 }
 
 async function preparePage(page, inputPath) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(pathToFileURL(resolve(inputPath)).href, {
     waitUntil: "networkidle",
   });
@@ -551,16 +570,26 @@ async function preparePage(page, inputPath) {
   });
   if (!hasHook) {
     throw new Error(
-      "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
+      errors.length > ZERO
+        ? `The page failed to load: ${errors[FIRST_INDEX]}`
+        : "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
     );
   }
 }
 
-async function pipeFrames(page, ffmpeg, totalFrames, fps) {
+async function warnIfDraft(page) {
+  if (await page.evaluate(() => window.__videoDraft === true)) {
+    console.warn(
+      "WARN  the page uses estimated word times: it did not load the voice (voice.js), so this is a draft",
+    );
+  }
+}
+
+async function pipeFrames(page, ffmpeg, totalFrames, fps, omitBackground) {
   for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
     const elapsedMs = (frame / fps) * MS_PER_SECOND;
     await page.evaluate((ms) => window.__setVideoTime(ms), elapsedMs);
-    const png = await page.screenshot({ type: "png" });
+    const png = await page.screenshot({ type: "png", omitBackground });
     await writeFrame(ffmpeg, png);
   }
 }
@@ -577,8 +606,10 @@ async function renderViaFfmpeg(options, binary) {
     });
     const page = await context.newPage();
     await preparePage(page, options.inputPath);
+    await warnIfDraft(page);
     encoder = startFfmpeg(options, binary);
-    await pipeFrames(page, encoder.ffmpeg, totalFrames, options.fps);
+    const alpha = extname(options.outputPath).toLowerCase() === ALPHA_EXTENSION;
+    await pipeFrames(page, encoder.ffmpeg, totalFrames, options.fps, alpha);
     encoder.ffmpeg.stdin.end();
     await encoder.done;
     await context.close();
@@ -611,6 +642,7 @@ async function renderViaRecordVideo(options) {
     });
     const page = await context.newPage();
     await preparePage(page, options.inputPath);
+    await warnIfDraft(page);
     const video = page.video();
     const frames = await page.evaluate(async (targetMs) => {
       const start = performance.now();
@@ -671,7 +703,13 @@ async function renderContactSheet(options) {
     const totalMs = options.durationSec * MS_PER_SECOND;
     const listed = await page.evaluate(() => window.__videoCheckTimes);
     const tiles = [];
-    for (const ms of sheetTimes(options.contactFrames, totalMs, listed)) {
+    const times = sheetTimes(options.contactFrames, totalMs, listed);
+    if (listed?.length > MAX_LISTED_FRAMES) {
+      console.warn(
+        `WARN  the sheet shows ${times.length} of the ${listed.length} instants listed by the page`,
+      );
+    }
+    for (const ms of times) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const png = await page.screenshot({ type: "png" });
       const label = `${(ms / MS_PER_SECOND).toFixed(TIMESTAMP_DECIMALS)}s`;
@@ -847,9 +885,15 @@ export function lintTimes(count, totalMs, extra = []) {
 // A sheet shows the listed instants when there are enough of them.
 export function sheetTimes(count, totalMs, extra = []) {
   const listed = lintTimes(MIN_CONTACT_FRAMES, totalMs, extra).slice(0, -1);
-  return listed.length > count && listed.length <= MAX_CONTACT_FRAMES
-    ? listed
-    : lintTimes(count, totalMs);
+  if (listed.length <= count) {
+    return lintTimes(count, totalMs);
+  }
+  // A long film: spread the tiles over the listed instants.
+  const step = Math.max(STEP_ONE, listed.length / MAX_LISTED_FRAMES);
+  return Array.from(
+    { length: Math.min(listed.length, MAX_LISTED_FRAMES) },
+    (_, index) => listed[Math.floor(index * step)],
+  );
 }
 
 async function runDomLint(options) {

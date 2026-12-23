@@ -92,6 +92,13 @@ gives true depth of field, soft shadows, reflections and motion blur. Write only
 - Allow 1 to 1.5 s per 1080p frame on an integrated GPU, so about 20 min for 30 s,
   and far more without a GPU. Time one frame, announce the duration, and run the
   render in the background. Use `SAMPLES = 8` for contact sheets, 32 for the film.
+- The renderer defaults to 60 fps: always pass `--fps 30`, equal to `FPS` in the template, or the time
+  doubles and motion blur mixes two shots at each cut:
+
+  ```bash
+  node "<skill-dir>/scripts/render_html_video.mjs" film.html film.mp4 --preset 1080p --fps 30 --duration 30
+  ```
+
 - `focus` is the distance from the camera to the subject. A blurred subject means a
   wrong `focus`, or an `aperture` too large.
 - Light from the side or three-quarters, not from behind the subject: the faces

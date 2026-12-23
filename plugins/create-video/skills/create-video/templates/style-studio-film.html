@@ -36,7 +36,7 @@
         letter-spacing: -0.02em;
       }
       #note {
-        top: 25vmin;
+        top: 27vmin;
         font-size: 3vmin;
         color: #b9b6b0;
       }
@@ -633,7 +633,7 @@
 
       // ======================= YOUR FILM STARTS HERE =======================
       const SAMPLES = 32; // 8 is enough for a contact sheet
-      const FPS = 30;
+      const FPS = 30; // must equal --fps
       const canvas = document.getElementById("gl");
       canvas.width = Math.round(innerWidth * devicePixelRatio);
       canvas.height = Math.round(innerHeight * devicePixelRatio);

@@ -23,6 +23,12 @@ import {
 describe("encoded colours", () => {
   const { binary: ffmpeg } = resolveFfmpegBinary();
 
+  it("keeps the transparency of a .mov", () => {
+    const args = buildFfmpegArgs("a.mov", 30, "quality", "auto");
+    assert.equal(args[args.indexOf("-c:v") + 1], "prores_ks");
+    assert.equal(args[args.indexOf("-pix_fmt") + 1], "yuva444p10le");
+  });
+
   it("tags every codec as BT.709", () => {
     for (const [file, codec] of [
       ["a.mp4", "h264"],
@@ -134,7 +140,7 @@ describe("render_html_video options", () => {
       writeFileSync(html, "<html></html>", "utf8");
       assert.match(
         validateOptions(parseOptions([html, "out.gif"])),
-        /\.webm or \.mp4/,
+        /\.webm, \.mp4 or \.mov/,
       );
       assert.match(
         validateOptions(
@@ -448,5 +454,13 @@ describe("sheetTimes", () => {
   it("shows every listed instant, or even samples when there are few", () => {
     assert.deepEqual(sheetTimes(3, 1000, [200, 400, 600]), [0, 200, 400, 600]);
     assert.deepEqual(sheetTimes(3, 1000, undefined), [0, 500, 1000]);
+  });
+
+  it("keeps every cue of a dense short, and spreads those of a long film", () => {
+    const cues = (length) => Array.from({ length }, (_, i) => (i + 1) * 100);
+    assert.equal(sheetTimes(6, 30000, cues(20)).length, 21);
+    const long = sheetTimes(6, 30000, cues(200));
+    assert.equal(long.length, 48);
+    assert.ok(long.at(-1) > 19000);
   });
 });

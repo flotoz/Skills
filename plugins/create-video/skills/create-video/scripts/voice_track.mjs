@@ -7,7 +7,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolveFfmpegBinary } from "./render_html_video.mjs";
 import { extractWords } from "./whisper_to_ass.mjs";
@@ -15,7 +15,7 @@ import { extractWords } from "./whisper_to_ass.mjs";
 export const RATE = 48000;
 const VIDEO_FPS = 30;
 const WINDOW_SEC = 0.01;
-const SILENCE_RATIO = 0.03; // about 30 dB under the loudest window
+const SILENCE_RATIO = 0.03; // about 30 dB under the usual loud speech
 const JPEG_SEAM = Buffer.from([0xff, 0xd9, 0xff, 0xd8]); // end, then start
 const MAX_BUFFER = 1024 * 1024 * 1024;
 const USAGE =
@@ -34,12 +34,18 @@ function windowLevels(pcm, size) {
   return levels;
 }
 
+// Level of loud speech: a clap or a knock is too short to count.
+function loudLevel(levels) {
+  const sorted = [...levels].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+}
+
 // Parts of the recording to keep, in seconds: pauses are cut down to maxPause.
 export function keptRanges(pcm, maxPause) {
   const duration = pcm.length / RATE;
   const levels = windowLevels(pcm, Math.round(RATE * WINDOW_SEC));
-  const loudest = levels.reduce((max, level) => Math.max(max, level), 0);
-  if (!(maxPause > 0) || loudest === 0) {
+  const loud = loudLevel(levels);
+  if (!(maxPause > 0) || loud === 0) {
     return [[0, duration]];
   }
   const ranges = [];
@@ -47,7 +53,7 @@ export function keptRanges(pcm, maxPause) {
   let quietSince = null;
   levels.forEach((level, i) => {
     const time = i * WINDOW_SEC;
-    if (level < loudest * SILENCE_RATIO) {
+    if (level < loud * SILENCE_RATIO) {
       quietSince ??= time;
       return;
     }
@@ -100,11 +106,37 @@ export function assertWordsFit(words, duration) {
   }
 }
 
+export function assertNoWordCut(before, after) {
+  const lost = before.findIndex(
+    ({ start, end }, i) => end > start && after[i].end <= after[i].start,
+  );
+  if (lost !== -1) {
+    throw new Error(
+      `--tighten would remove the word "${before[lost].word}" at ${before[lost].start.toFixed(2)}s: raise it, or check the word times`,
+    );
+  }
+}
+
+// Without word times, extractWords spreads the words evenly: fine for a
+// subtitle, wrong for cuts.
+export function assertWordTimes(transcript) {
+  const segments = transcript?.segments ?? transcript;
+  const bare =
+    Array.isArray(segments) &&
+    segments.some(
+      ({ text, words } = {}) => String(text ?? "").trim() && !words?.length,
+    );
+  if (bare) {
+    throw new Error(
+      "the transcript has sentences without word times: export it again with word times",
+    );
+  }
+}
+
 // Loudness of each video frame, from 0 to 1, to drive a mouth or a meter.
 export function measureLevels(pcm, fps) {
   const levels = windowLevels(pcm, Math.round(RATE / fps));
-  const sorted = [...levels].sort((a, b) => a - b);
-  const top = sorted[Math.floor(sorted.length * 0.95)] || 1;
+  const top = loudLevel(levels) || 1;
   return levels.map(
     (level) => Math.round(Math.min(1, level / top) * 100) / 100,
   );
@@ -123,6 +155,30 @@ function ffmpeg(args, input) {
     throw new Error(String(result.error ?? result.stderr));
   }
   return result.stdout;
+}
+
+// Time of the first picture or sound of a file.
+function firstTime(path, filter) {
+  const { binary } = resolveFfmpegBinary();
+  const { stderr } = spawnSync(
+    binary,
+    [
+      ...["-hide_banner", "-t", "10", "-i", path, ...filter],
+      ...["-f", "null", "-"],
+    ],
+    { maxBuffer: MAX_BUFFER },
+  );
+  return Number(/pts_time:\s*(-?[\d.]+)/.exec(String(stderr))?.[1] ?? 10);
+}
+
+function assertInSync(path) {
+  const picture = firstTime(path, ["-an", "-vf", "showinfo"]);
+  const sound = firstTime(path, ["-vn", "-af", "ashowinfo"]);
+  if (Math.abs(sound - picture) > 1 / VIDEO_FPS) {
+    throw new Error(
+      `sound and picture do not start together (${sound.toFixed(2)}s and ${picture.toFixed(2)}s): export the take again with both from 0, then transcribe that file`,
+    );
+  }
 }
 
 function decode(path) {
@@ -197,6 +253,18 @@ export function runCli(argv) {
       return 1;
     }
   }
+  const same = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+  if (
+    !clipOnly &&
+    [voicePath, transcriptPath].some(
+      (path) => same(path, `${outBase}.wav`) || same(path, `${outBase}.js`),
+    )
+  ) {
+    console.error(
+      "FAIL  the output would overwrite a source file: choose another <output-base>",
+    );
+    return 1;
+  }
   try {
     if (clipOnly) {
       const count = exportFrames(voicePath, frames);
@@ -206,19 +274,25 @@ export function runCli(argv) {
     const transcript = JSON.parse(
       readFileSync(transcriptPath, "utf8").replace(/^\uFEFF/, ""),
     );
+    assertWordTimes(transcript);
     const words = extractWords(transcript);
     if (words.length === 0) {
       throw new Error("no word found: export the transcript with word times");
     }
+    if (frames !== undefined) {
+      assertInSync(voicePath);
+    }
     const pcm = decode(voicePath);
     assertWordsFit(words, pcm.length / RATE);
     const ranges = keptRanges(pcm, maxPause);
+    const cutWords = remapWords(words, ranges);
+    assertNoWordCut(words, cutWords);
     const tight = cut(pcm, ranges);
     const voice = {
       duration: tight.length / RATE,
       fps: VIDEO_FPS,
       ranges,
-      words: remapWords(words, ranges),
+      words: cutWords,
       levels: measureLevels(tight, VIDEO_FPS),
     };
     if (frames !== undefined) {

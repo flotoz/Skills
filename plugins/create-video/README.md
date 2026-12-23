@@ -9,9 +9,9 @@ releases tagged `create-video-v*`
 
 ## Skills
 
-| Skill                                        | What it does                                                                                                                                                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [create-video](skills/create-video/SKILL.md) | Routes creation/editing across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
+| Skill                                        | What it does                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [create-video](skills/create-video/SKILL.md) | Edits raw footage from an edit file (story, transitions, figures, music, every format), finds free media with its licence, and routes creation across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
 
 ## Prerequisites
 
@@ -66,6 +66,8 @@ npx skills add flotoz/Skills --skill create-video -g
 /create-video Create a 15-second 1080p 60 FPS teaser for our new release
 /create-video Turn this article into a 30-second film with characters
 /create-video Make a TikTok explainer: an avatar tells it, with illustrations and clips in between
+/create-video Edit these rushes into a 45-second vertical and a 3-minute horizontal video, with our figures on screen
+/create-video Find free clips to illustrate this script, with their licences
 /create-video Turn these figures into a serious, studio-quality film, no cartoon
 ```
 

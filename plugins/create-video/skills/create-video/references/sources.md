@@ -28,3 +28,12 @@ Official documentation behind [`native-generation.md`](./native-generation.md)
 - `https://learn.chatgpt.com/docs/image-generation` and `https://github.com/openai/skills` (`imagegen` system skill) — Codex image tool, local references, output folder, no automatic paid fallback
 - `https://antigravity.google/docs/sdk/tools/` — Antigravity built-in tools: image generation, no video tool listed
 - `https://platform.claude.com/docs/en/build-with-claude/vision` — Claude reads images and does not generate them
+
+Editing practice behind [`raw-footage-editing.md`](./raw-footage-editing.md)
+(ideas studied 2026-12-24, no code copied):
+
+- `https://github.com/browser-use/video-use` (MIT) — transcript first, plan approved before cutting, captions last, checks at each cut
+- `https://github.com/petergyang/video-short` and `https://github.com/louisedesadeleer/cut-video` (MIT) — last complete take, short inserts over the voice, proxy first
+- `https://github.com/Prateekiiitg56/video-editing-skills` (MIT) and `https://github.com/vidmoat/skills` (Apache-2.0) — range of kinds of video
+- `https://support.google.com/youtube/answer/15424877` — length and shape of YouTube Shorts
+- `https://www.pexels.com/api/documentation/` — Pexels API, link and credit guidelines

@@ -152,7 +152,7 @@ ffmpeg -i input.mp4 -c:v copy -af "highpass=f=80,loudnorm=I=-14:TP=-1:LRA=11" -c
 **Duck background music under voiceover:**
 
 ```bash
-ffmpeg -i voice.wav -i music.mp3 -filter_complex "[1:a]volume=0.22[bg];[bg][0:a]sidechaincompress=threshold=0.03:ratio=6:attack=25:release=300[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1:LRA=11[a]" -map "[a]" -c:a aac -b:a 192k mix.m4a
+ffmpeg -i voice.wav -i music.mp3 -filter_complex "[0:a]aformat=channel_layouts=stereo,asplit[v][k];[1:a]volume=0.22[bg];[bg][k]sidechaincompress=threshold=0.03:ratio=6:attack=25:release=300[ducked];[v][ducked]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1:LRA=11[a]" -map "[a]" -c:a aac -b:a 192k mix.m4a
 ```
 
 ---
