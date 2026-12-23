@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,11 +12,67 @@ import {
   getMinFontSizePx,
   getSafeZoneInsets,
   lintFrameSnapshots,
+  lintTimes,
+  sheetTimes,
   parseOptions,
   resolveFfmpegBinary,
   resolveRenderMode,
   validateOptions,
 } from "./render_html_video.mjs";
+
+describe("encoded colours", () => {
+  const { binary: ffmpeg } = resolveFfmpegBinary();
+
+  it("tags every codec as BT.709", () => {
+    for (const [file, codec] of [
+      ["a.mp4", "h264"],
+      ["a.webm", "vp9"],
+      ["a.mp4", "av1"],
+    ]) {
+      const args = buildFfmpegArgs(file, 30, "web", codec);
+      for (const flag of ["-colorspace", "-color_primaries", "-color_trc"]) {
+        assert.equal(args[args.indexOf(flag) + 1], "bt709", `${codec} ${flag}`);
+      }
+    }
+  });
+
+  it(
+    "keeps an accent colour when a player reads BT.709",
+    { skip: !ffmpeg },
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "colour-"));
+      try {
+        const run = (args, input) => {
+          const result = spawnSync(ffmpeg, ["-loglevel", "error", ...args], {
+            input,
+          });
+          assert.equal(result.status, 0, String(result.stderr));
+          return result.stdout;
+        };
+        const png = run([
+          ...[
+            "-f",
+            "lavfi",
+            "-i",
+            "color=0xF2A04A:s=64x64:r=1:d=1,format=rgb24",
+          ],
+          ...["-frames:v", "1", "-c:v", "png", "-f", "image2pipe", "-"],
+        ]);
+        const out = join(dir, "a.mp4");
+        run(buildFfmpegArgs(out, 30, "quality", "h264"), png);
+        const pixels = run([
+          ...["-i", out, "-vf", "scale=in_color_matrix=bt709,format=rgb24"],
+          ...["-frames:v", "1", "-f", "rawvideo", "-"],
+        ]);
+        [0xf2, 0xa0, 0x4a].forEach((want, i) =>
+          assert.ok(Math.abs(pixels[i] - want) <= 4, `${pixels[i]} vs ${want}`),
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+});
 
 describe("render_html_video options", () => {
   it("defaults to 60 fps and parses flags in any order", () => {
@@ -374,5 +431,22 @@ describe("render_html_video options", () => {
     assert.ok(dirty.issues.some((i) => i.includes("font too small")));
     assert.ok(dirty.issues.some((i) => i.includes("overlapping text")));
     assert.ok(dirty.issues.some((i) => i.includes("font-family drift")));
+  });
+});
+
+describe("lintTimes", () => {
+  it("adds the instants listed by the page, in order and inside the video", () => {
+    assert.deepEqual(
+      lintTimes(3, 1000, [900, 500, -5, 2000, "x"]),
+      [0, 500, 900, 1000],
+    );
+    assert.deepEqual(lintTimes(2, 1000, undefined), [0, 1000]);
+  });
+});
+
+describe("sheetTimes", () => {
+  it("shows every listed instant, or even samples when there are few", () => {
+    assert.deepEqual(sheetTimes(3, 1000, [200, 400, 600]), [0, 200, 400, 600]);
+    assert.deepEqual(sheetTimes(3, 1000, undefined), [0, 500, 1000]);
   });
 });

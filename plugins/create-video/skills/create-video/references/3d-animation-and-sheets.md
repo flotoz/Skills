@@ -51,7 +51,8 @@ Key `bpy` setup checklist:
 
 ### Browser / React 3D (`Three.js`, WebGL2 & `@remotion/three`)
 
-- Start from [`templates/style-3d-pbr.html`](../templates/style-3d-pbr.html) for an offline, zero-dependency deterministic WebGL2 3D PBR scene (3-point + rim lighting, ACES filmic tone curve, eased anticipation motion, locked typography).
+- For a finished film, start from [`templates/style-studio-film.html`](../templates/style-studio-film.html) (depth of field, soft shadows, reflections, motion blur; see [`professional-motion.md`](./professional-motion.md)).
+- For a quick test of one rotating object, use [`templates/style-3d-pbr.html`](../templates/style-3d-pbr.html): an offline, zero-dependency deterministic WebGL2 3D PBR scene (3-point + rim lighting, ACES filmic tone curve, eased anticipation motion, locked typography).
 - Drive every rotation, camera spline, and shader uniform from `elapsedMs` (`window.__setVideoTime`) or `useCurrentFrame()` — never `Date.now()` or `requestAnimationFrame` delta.
 - In Three.js, enable `ACESFilmicToneMapping`, soft PCF shadows, and an environment map (`PMREMGenerator`) so metallic and glass surfaces look grounded.
 

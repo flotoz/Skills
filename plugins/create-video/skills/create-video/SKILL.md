@@ -9,8 +9,9 @@ description: >-
   image/video generation first when it has one; paid GenAI is opt-in. Verifies
   facts and readable display before rendering. Use when the user asks to create,
   generate, edit, cut, clip, animate in 3D, build a turnaround sheet, or
-  subtitle a video, trailer, reel, short, promo, or storyboard (vidéo, montage,
-  sous-titres, planche personnage). Not for single-flow UI bug captures (use
+  subtitle a video, trailer, reel, short, promo, or storyboard, or a YouTuber or
+  TikTok style explainer with an avatar (vidéo, montage, sous-titres,
+  planche personnage, vulgarisation, avatar). Not for single-flow UI bug captures (use
   illustrate-it).
 version: "0.2.0"
 author: Florian METOZ
@@ -36,13 +37,11 @@ sheet with the user (they may delegate the creative choices, never the cost).
 > `illustrate-it`. Use `create-video` for scripting, montage, audio, subtitles,
 > motion graphics, 3D animation, turnaround sheets, or multi-scene assembly.
 
----
-
 ## 0. Mode Router (Aiguilleur) & Missing Questions
 
 Classify the request first, then ask **only the missing questions** for that
 path in **one grouped turn** (recommendation first; skip anything already
-stated in the prompt or repo context). A story or characters take two more turns:
+stated in the prompt or repo context). A creative brief takes two more turns:
 3 story pitches, then 3 boards ([`references/story-and-boards.md`](./references/story-and-boards.md)).
 
 - **Path A — Create from scratch** (prompt, script, slides, HTML/Remotion, 3D,
@@ -51,6 +50,8 @@ stated in the prompt or repo context). A story or characters take two more turns
   reframe, color grade/film filters, audio mastering, subtitles) — _skip
   creative art-direction and viral script questions unless requested_
 - **Path C — Hybrid** (existing footage + motion graphics / 3D / GenAI B-roll)
+- **Creator video** (a presenter or avatar talks, illustrations and clips between): read
+  [`references/creator-video.md`](./references/creator-video.md); it replaces the pitches and boards
 
 Check these dimensions and ask only what is unspecified:
 
@@ -64,8 +65,11 @@ Check these dimensions and ask only what is unspecified:
    see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
 3. **Message & structure _(Path A/C)_**: Audience, the one idea to remember, and
    explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
-4. **Look**: Ask only if the user has a style, brand or character to keep; else it is
-   chosen on the boards. Film filters: [`references/editing-and-audio.md`](./references/editing-and-audio.md).
+4. **Register & look**: **Professional** by default for business, technical, data or
+   product subjects: no mascot, face on an object or cartoon; follow
+   [`references/professional-motion.md`](./references/professional-motion.md). **Illustrated**
+   when characters, humour or children are asked for. Ask only if the brief leaves a real
+   doubt, or for a brand to keep; the boards settle the rest. Film filters: [`references/editing-and-audio.md`](./references/editing-and-audio.md).
 5. **Engine & budget**: Agent-native generation when available (section 1),
    else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
    Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (video, voice or music provider).
@@ -77,8 +81,6 @@ every assumption in the plan. Visuals that section 1 routes to a native tool:
 deliver the sheet and keyframes for later approval, no clip (one exception, in
 the native guide). Everything else:
 finish the video with local-first defaults.
-
----
 
 ## 1. Pick the Right Engine
 
@@ -101,6 +103,8 @@ local/offline work. Without a native tool, use the table; see
 | :----------------------------------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | Text, code, UI, KPIs, slides → video       | **HTML + Playwright → FFmpeg** or **HyperFrames**                        | Crisp typography, deterministic, zero AI text hallucination.          |
 | React motion graphics / templates          | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.             |
+| Serious film: data, process, product       | **Studio template** (`templates/style-studio-film.html`) or **Blender**  | Real light, depth of field, motion blur; no cartoon.                  |
+| Creator video: avatar or face + inserts    | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                |
 | Studio 3D animation & 8-dir sprite sheets  | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.    |
 | Math, algorithms, 3Blue1Brown explainers   | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                    |
 | Edit raw footage (cuts, silences, filters) | **FFmpeg** + **Auto-Editor** / **PySceneDetect** / **MLT** / **Whisper** | Lossless/local, deterministic, zero cloud cost.                       |
@@ -114,8 +118,6 @@ local/offline work. Without a native tool, use the table; see
   sheets**, read [`references/3d-animation-and-sheets.md`](./references/3d-animation-and-sheets.md)
   (12 animation principles, no linear robot motion, PBR + 3-point/HDRI, 45°
   orthographic turntable).
-
----
 
 ## 2. Pipeline: `probe → plan → preview → produce → check → verify`
 
@@ -150,8 +152,8 @@ local/offline work. Without a native tool, use the table; see
      ```
 
    - **No locked style on a creative brief?** Make **3 boards** of the chosen story
-     that differ in character design and image style (starters in `templates/`),
-     and ask the user to pick or mix A/B/C. Choices delegated: one board, no wait.
+     that differ in how the subject is filmed, or in character design and image style (starters in `templates/`),
+     and ask the user to pick or mix A/B/C. Delegated choices or creator video: one board.
    - **Agent-native visuals**: the approved reference sheet is this gate; no clip
      is generated before it. Propose the 3 styles as native images.
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
@@ -178,10 +180,9 @@ local/offline work. Without a native tool, use the table; see
      respected.
    - **Hook & pacing**: crisp hook within 3 s, pattern interrupts every 2–3 s on
      viral shorts, no rapid flashing (> 3 flashes/s).
+   - **Studio review** _(professional register)_: the seven questions of `professional-motion.md`.
    - **Audio & captions**: `-14 LUFS` (web/YouTube) or `-16 LUFS` (mobile),
      music ducked under VO, `SRT`/`WebVTT` or burnt-in captions provided.
-
----
 
 ## 3. Security, Privacy & Licensing
 

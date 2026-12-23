@@ -32,6 +32,9 @@ story and the drawing style on the boards; ask in words only for what neither sh
 
 ## 3. Curated Style Catalog (Filtered by Engine)
 
+Most of these styles are illustrated. For a professional register, take the
+directions of [`professional-motion.md`](./professional-motion.md) first.
+
 ### A. Free / Local-First Styles (`$0` — HTML/SVG, Canvas, Remotion, Manim, Three.js)
 
 | Style                        | Best Free Engine       | Natural FPS | Starter Template                       | Core Visual Anchor                                                                               |

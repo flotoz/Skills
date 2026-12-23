@@ -27,6 +27,7 @@ describe("scripts reached through a linked folder", () => {
     "check_video_plan.mjs",
     "production_bible.mjs",
     "render_html_video.mjs",
+    "voice_track.mjs",
     "whisper_to_ass.mjs",
   ]) {
     it(`${script} runs and rejects a call without arguments`, () => {

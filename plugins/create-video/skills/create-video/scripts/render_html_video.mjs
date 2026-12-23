@@ -394,6 +394,17 @@ export function buildFfmpegArgs(
     String(fps),
     "-i",
     "-",
+    // Without this FFmpeg converts with BT.601 and HD players show other colours.
+    "-vf",
+    "scale=out_color_matrix=bt709:out_range=tv",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
   ];
   const faststart = isMp4 ? ["-movflags", "+faststart"] : [];
 
@@ -658,10 +669,9 @@ async function renderContactSheet(options) {
     });
     await preparePage(page, options.inputPath);
     const totalMs = options.durationSec * MS_PER_SECOND;
+    const listed = await page.evaluate(() => window.__videoCheckTimes);
     const tiles = [];
-    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
-      const ratio = index / (options.contactFrames - STEP_ONE);
-      const ms = ratio * totalMs;
+    for (const ms of sheetTimes(options.contactFrames, totalMs, listed)) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const png = await page.screenshot({ type: "png" });
       const label = `${(ms / MS_PER_SECOND).toFixed(TIMESTAMP_DECIMALS)}s`;
@@ -669,8 +679,8 @@ async function renderContactSheet(options) {
         `<figure><img src="data:image/png;base64,${png.toString("base64")}" /><figcaption>${label}</figcaption></figure>`,
       );
     }
-    const cols = Math.min(CONTACT_MAX_COLS, options.contactFrames);
-    const rows = Math.ceil(options.contactFrames / cols);
+    const cols = Math.min(CONTACT_MAX_COLS, tiles.length);
+    const rows = Math.ceil(tiles.length / cols);
     const tileHeight = Math.round(
       (CONTACT_TILE_WIDTH * options.height) / options.width,
     );
@@ -684,7 +694,7 @@ async function renderContactSheet(options) {
       `<!doctype html><style>body{margin:0;background:#05070c;color:#f8fafc;font:700 13px system-ui;display:grid;grid-template-columns:repeat(${cols},${CONTACT_TILE_WIDTH}px);gap:${CONTACT_GAP}px;padding:${CONTACT_GAP}px}figure{margin:0;position:relative;width:${CONTACT_TILE_WIDTH}px;height:${tileHeight}px;overflow:hidden}img{width:100%;height:100%;display:block;border:1px solid #334155}figcaption{position:absolute;left:6px;bottom:6px;background:rgba(4,6,12,.84);padding:2px 7px;border-radius:3px}</style>${tiles.join("")}`,
     );
     await sheetPage.screenshot({ path: options.contactSheet });
-    return options.contactFrames;
+    return tiles.length;
   } finally {
     await browser.close();
   }
@@ -821,6 +831,27 @@ export function lintFrameSnapshots(
   };
 }
 
+// Even samples miss short overlaps: a page can list the instants that matter,
+// in milliseconds, in window.__videoCheckTimes.
+export function lintTimes(count, totalMs, extra = []) {
+  const even = Array.from(
+    { length: count },
+    (_, index) => (index / (count - STEP_ONE)) * totalMs,
+  );
+  const listed = (Array.isArray(extra) ? extra : []).filter(
+    (ms) => Number.isFinite(ms) && ms >= ZERO && ms <= totalMs,
+  );
+  return [...new Set([...even, ...listed])].sort((a, b) => a - b);
+}
+
+// A sheet shows the listed instants when there are enough of them.
+export function sheetTimes(count, totalMs, extra = []) {
+  const listed = lintTimes(MIN_CONTACT_FRAMES, totalMs, extra).slice(0, -1);
+  return listed.length > count && listed.length <= MAX_CONTACT_FRAMES
+    ? listed
+    : lintTimes(count, totalMs);
+}
+
 async function runDomLint(options) {
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ args: GPU_BASE_ARGS });
@@ -832,9 +863,9 @@ async function runDomLint(options) {
     await preparePage(page, options.inputPath);
     const totalMs = options.durationSec * MS_PER_SECOND;
     const snapshots = [];
-    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
-      const ratio = index / (options.contactFrames - STEP_ONE);
-      const ms = ratio * totalMs;
+    const listed = await page.evaluate(() => window.__videoCheckTimes);
+    const times = lintTimes(options.contactFrames, totalMs, listed);
+    for (const ms of times) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const elements = await page.evaluate(() => {
         const results = [];
@@ -928,10 +959,18 @@ async function runDomLint(options) {
       });
       snapshots.push({ timeMs: ms, elements });
     }
-    return lintFrameSnapshots(snapshots, {
+    const result = lintFrameSnapshots(snapshots, {
       width: options.width,
       height: options.height,
     });
+    const lastMs = Math.max(ZERO, ...(Array.isArray(listed) ? listed : []));
+    if (lastMs > totalMs) {
+      result.passed = false;
+      result.issues.push(
+        `the page goes on after --duration ${options.durationSec}: use at least ${Math.ceil(lastMs / 100) / 10}`,
+      );
+    }
+    return { ...result, checked: times.length };
   } finally {
     await browser.close();
   }
@@ -957,7 +996,7 @@ async function main(argv) {
       lintFailed = true;
     } else {
       console.log(
-        `LINT  OK (${options.contactFrames} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
+        `LINT  OK (${lintResult.checked} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
       );
     }
     if (!options.contactSheet && !options.outputPath) {

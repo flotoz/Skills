@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Studio Film Starter</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0c10;
+        color: #f3f1ec;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      #gl {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .line {
+        position: absolute;
+        left: 11vmin;
+        overflow: hidden;
+        white-space: nowrap;
+        line-height: 1.5;
+      }
+      .line span {
+        display: block;
+      }
+      #title {
+        top: 14vmin;
+        font-size: 8vmin;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      #note {
+        top: 25vmin;
+        font-size: 3vmin;
+        color: #b9b6b0;
+      }
+      #pin {
+        position: absolute;
+        transform: translate(-50%, -130%);
+        font-size: 5vmin;
+        font-weight: 600;
+        color: #f2a04a;
+      }
+      @media (orientation: portrait) {
+        .line {
+          margin-top: 26vmin;
+        }
+        #note {
+          font-size: 4.4vmin;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div class="line" id="title"><span>One bar decides</span></div>
+    <div class="line" id="note"><span>Illustrative values</span></div>
+    <div id="pin">Slowest step</div>
+    <script>
+      // Studio renderer: every output frame averages SAMPLES full renders. Each one moves
+      // the lens, the lights and the clock a little, which gives depth of field, soft
+      // shadows, contact shading, motion blur and anti-aliasing with plain WebGL2.
+      function createStudio(
+        canvas,
+        { samples = 32, shutter = 0.5, fps = 30 } = {},
+      ) {
+        const gl = canvas.getContext("webgl2", {
+          antialias: false,
+          preserveDrawingBuffer: true,
+          powerPreference: "high-performance",
+        });
+        if (!gl || !gl.getExtension("EXT_color_buffer_float")) {
+          throw new Error("This scene needs WebGL2 with float render targets");
+        }
+        gl.getExtension("EXT_float_blend");
+        const W = canvas.width;
+        const H = canvas.height;
+        const SHADOW = 1024;
+
+        // --- small maths -------------------------------------------------------
+        const sub = (a, b) => a.map((v, i) => v - b[i]);
+        const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+        const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        const unit = (a) => a.map((v) => v / Math.hypot(...a));
+        const cross = (a, b) => [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0],
+        ];
+        const mul = (a, b) => {
+          const o = new Float32Array(16);
+          for (let c = 0; c < 4; c++)
+            for (let r = 0; r < 4; r++)
+              for (let k = 0; k < 4; k++)
+                o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+          return o;
+        };
+        const basis = (eye, target) => {
+          const f = unit(sub(target, eye));
+          const s = unit(
+            cross(f, Math.abs(f[1]) > 0.99 ? [0, 0, 1] : [0, 1, 0]),
+          );
+          return { f, s, u: cross(s, f) };
+        };
+        const view = (eye, { f, s, u }) =>
+          new Float32Array([
+            s[0],
+            u[0],
+            -f[0],
+            0,
+            s[1],
+            u[1],
+            -f[1],
+            0,
+            s[2],
+            u[2],
+            -f[2],
+            0,
+            -dot(s, eye),
+            -dot(u, eye),
+            dot(f, eye),
+            1,
+          ]);
+        const ortho = (r, n, f) =>
+          new Float32Array([
+            1 / r,
+            0,
+            0,
+            0,
+            0,
+            1 / r,
+            0,
+            0,
+            0,
+            0,
+            -2 / (f - n),
+            0,
+            0,
+            0,
+            -(f + n) / (f - n),
+            1,
+          ]);
+        const halton = (i, b) => {
+          let f = 1;
+          let r = 0;
+          for (; i > 0; i = Math.floor(i / b)) r += (f /= b) * (i % b);
+          return r;
+        };
+
+        // --- programs ----------------------------------------------------------
+        const program = (vs, fs) => {
+          const p = gl.createProgram();
+          for (const [type, src] of [
+            [gl.VERTEX_SHADER, vs],
+            [gl.FRAGMENT_SHADER, fs],
+          ]) {
+            const s = gl.createShader(type);
+            gl.shaderSource(
+              s,
+              "#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n" +
+                src,
+            );
+            gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+              throw new Error(gl.getShaderInfoLog(s));
+            gl.attachShader(p, s);
+          }
+          gl.linkProgram(p);
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+            throw new Error(gl.getProgramInfoLog(p));
+          const at = {};
+          return { p, u: (n) => (at[n] ??= gl.getUniformLocation(p, n)) };
+        };
+        const BOX_VS = `
+          layout(location=0) in vec3 aCorner; layout(location=1) in vec3 aNormal;
+          layout(location=2) in vec4 iPos;    // centre, bevel
+          layout(location=3) in vec4 iHalf;   // half size, turn around Y
+          layout(location=4) in vec4 iColor;  // linear colour, roughness
+          layout(location=5) in vec2 iMat;    // metal, glow
+          uniform mat4 uVP; uniform float uMirror;
+          out vec3 vP; out vec3 vN; out vec4 vColor; out vec2 vMat;
+          void main(){
+            float r = min(iPos.w, min(iHalf.x, min(iHalf.y, iHalf.z)));
+            vec3 p = aCorner*(iHalf.xyz-r) + aNormal*r, n = aNormal;
+            float c = cos(iHalf.w), s = sin(iHalf.w);
+            mat3 R = mat3(c,0.,-s, 0.,1.,0., s,0.,c);
+            vP = R*p + iPos.xyz; vN = R*n; vColor = iColor; vMat = iMat;
+            vec3 q = vP; if (uMirror > .5) q.y = -q.y;
+            gl_Position = uVP*vec4(q,1.);
+          }`;
+        const LIGHTING = `
+          uniform vec3 uEye, uKeyPos, uKeyColor, uDome0, uDome1, uSky, uGround, uFog;
+          uniform vec2 uFogRange;
+          uniform mat4 uKeyVP, uDomeVP0, uDomeVP1;
+          uniform sampler2DShadow uKeyMap, uDomeMap0, uDomeMap1;
+          float lit(sampler2DShadow m, mat4 vp, vec3 p, vec3 n){
+            vec3 q = (vp*vec4(p+n*.03,1.)).xyz*.5+.5;
+            if (any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.)))) return 1.;
+            float s = 0., t = 1./${SHADOW}.;
+            s += texture(m, vec3(q.xy+vec2(-t,-t),q.z-.0012)); s += texture(m, vec3(q.xy+vec2(t,-t),q.z-.0012));
+            s += texture(m, vec3(q.xy+vec2(-t,t),q.z-.0012)); s += texture(m, vec3(q.xy+vec2(t,t),q.z-.0012));
+            return s*.25;
+          }
+          float panel(vec3 d, vec3 c, vec2 size, float soft){   // softbox seen in reflections
+            vec3 f = normalize(c), s = normalize(cross(vec3(0,1,0),f)), u = cross(f,s);
+            float k = dot(d,f); if (k <= 0.) return 0.;
+            vec2 q = abs(vec2(dot(d,s),dot(d,u))/k);
+            vec2 e = 1.-smoothstep(size-soft, size+soft, q);
+            return e.x*e.y;
+          }
+          vec3 studio(vec3 d, float rough){
+            float soft = .04+rough*.7, gain = 1./(1.+3.*rough);
+            vec3 c = mix(uGround, uSky, smoothstep(-.3,.9,d.y))*.5;
+            c += uKeyColor*.9*gain*panel(d, uKeyPos, vec2(.55,.35), soft);
+            c += vec3(.75,.85,1.)*1.1*gain*panel(d, vec3(-1.,.35,-.9), vec2(.18,.9), soft);
+            c += vec3(1.)*.8*gain*panel(d, vec3(.1,1.,-.35), vec2(1.3,.12), soft);
+            return c;
+          }
+          vec3 shade(vec3 p, vec3 n, vec3 base, float rough, float metal){
+            vec3 v = normalize(uEye-p), l = normalize(uKeyPos-p), h = normalize(l+v);
+            float nl = max(dot(n,l),0.), nv = max(dot(n,v),.02), nh = max(dot(n,h),0.);
+            float key = nl > 0. ? lit(uKeyMap,uKeyVP,p,n) : 0.;
+            vec3 f0 = mix(vec3(.04), base, metal);
+            vec3 F = f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough*.8);
+            float a = max(rough*rough,.02), a2 = a*a, dd = nh*nh*(a2-1.)+1.;
+            float D = a2/(3.1416*dd*dd), G = .25/mix(nl*nv*4.+.02, 1., a);
+            vec3 diff = base*(1.-metal);
+            vec3 c = diff*uKeyColor*nl*key + f0*uKeyColor*min(D*G,6.)*nl*key;
+            float d0 = max(dot(n,uDome0),0.), d1 = max(dot(n,uDome1),0.);
+            float s0 = d0 > 0. ? lit(uDomeMap0,uDomeVP0,p,n) : 0., s1 = d1 > 0. ? lit(uDomeMap1,uDomeVP1,p,n) : 0.;
+            float open = d0*s0+d1*s1;                              // mean of two dome samples x 2
+            c += diff*uSky*open + diff*uGround*.35*(.5-.5*n.y);
+            c += F*studio(reflect(-v,n),rough)*(.35+.65*min(open,1.));
+            return c;
+          }
+          vec3 fog(vec3 c, vec3 p){ return mix(c, uFog, smoothstep(uFogRange.x,uFogRange.y,distance(p.xz,uFogC))); }`.replace(
+          "uniform vec2 uFogRange;",
+          "uniform vec2 uFogRange, uFogC;",
+        );
+        const boxes = program(
+          BOX_VS,
+          LIGHTING +
+            `in vec3 vP; in vec3 vN; in vec4 vColor; in vec2 vMat; out vec4 o;
+            void main(){
+              vec3 c = shade(vP, normalize(vN), vColor.rgb, vColor.a, vMat.x)+vColor.rgb*vMat.y;
+              o = vec4(fog(c,vP),1.);
+            }`,
+        );
+        const depth = program(BOX_VS, "in vec3 vP; void main(){}");
+        const floor = program(
+          `uniform mat4 uVP; uniform vec2 uFogC; out vec3 vP; out vec4 vC;
+           void main(){ vec2 q = vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; vP = vec3(uFogC.x+q.x*140.,0.,uFogC.y+q.y*140.); vC = gl_Position = uVP*vec4(vP,1.); }`,
+          LIGHTING +
+            `uniform vec4 uFloor; uniform vec2 uJit; uniform sampler2D uRefl; in vec3 vP; in vec4 vC; out vec4 o;
+            void main(){
+              vec3 n = vec3(0,1,0), v = normalize(uEye-vP);
+              vec3 c = shade(vP,n,uFloor.rgb,.85,0.);
+              float F = .05+.6*pow(1.-max(v.y,0.),4.);
+              vec2 uv = vC.xy/vC.w*.5+.5;
+              vec4 r = texture(uRefl, uv+uJit*uFloor.a*vec2(.012,.05));
+              c += r.rgb*r.a*F;
+              o = vec4(fog(c,vP),1.);
+            }`,
+        );
+        const FULL = `out vec2 uv; void main(){ uv = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(uv*2.-1.,0.,1.); }`;
+        const copy = program(
+          FULL,
+          "uniform sampler2D uT; uniform float uK; in vec2 uv; out vec4 o; void main(){ o = texture(uT,uv)*uK; }",
+        );
+        const grade = program(
+          FULL,
+          `uniform sampler2D uT; uniform float uExposure, uSeed; uniform vec2 uSize; in vec2 uv; out vec4 o;
+          float rnd(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031+uSeed); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+          void main(){
+            vec3 c = texture(uT,uv).rgb, b = vec3(0.);
+            for (int i=0;i<12;i++){ float a = float(i)*2.4, r = sqrt(float(i)+.5)*.011;
+              vec3 s = textureLod(uT, uv+vec2(cos(a)*uSize.y/uSize.x,sin(a))*r, 4.).rgb;
+              float l = dot(s,vec3(.2126,.7152,.0722)); b += s*max(l-.95,0.)/max(l,.001); }
+            c = (c+b/12.*.5)*uExposure;
+            vec2 q = uv-.5; c *= 1.-.55*smoothstep(.25,.85,length(q*vec2(1.,.8)));
+            c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);             // filmic curve
+            c = pow(clamp(c,0.,1.), vec3(1./2.2));
+            float y = dot(c,vec3(.2126,.7152,.0722));
+            c = mix(c, c*mix(vec3(.93,.98,1.07),vec3(1.03,1.,.96),y), .8);  // cool shadows, warm lights
+            c += (rnd(gl_FragCoord.xy)-.5)*.014;                    // grain, also hides banding
+            o = vec4(c,1.);
+          }`,
+        );
+
+        // --- bevelled box: the bevel keeps its size whatever the box size ------
+        const verts = [];
+        const ring = [];
+        const K = 4;
+        for (let i = K; i >= 0; i--)
+          ring.push([-1, Math.tan((i / K) * (Math.PI / 4))]);
+        for (let i = 0; i <= K; i++)
+          ring.push([1, Math.tan((i / K) * (Math.PI / 4))]);
+        for (let axis = 0; axis < 3; axis++)
+          for (const side of [-1, 1]) {
+            const point = ([su, a], [sv, b]) => {
+              const corner = [0, 0, 0];
+              const n = [0, 0, 0];
+              corner[axis] = n[axis] = side;
+              corner[(axis + 1) % 3] = su;
+              n[(axis + 1) % 3] = su * a;
+              corner[(axis + 2) % 3] = sv;
+              n[(axis + 2) % 3] = sv * b;
+              return [...corner, ...unit(n)];
+            };
+            for (let i = 0; i < ring.length - 1; i++)
+              for (let j = 0; j < ring.length - 1; j++) {
+                const q = [
+                  point(ring[i], ring[j]),
+                  point(ring[i + 1], ring[j]),
+                  point(ring[i + 1], ring[j + 1]),
+                  point(ring[i], ring[j + 1]),
+                ];
+                for (const k of side > 0
+                  ? [0, 1, 2, 0, 2, 3]
+                  : [0, 2, 1, 0, 3, 2])
+                  verts.push(...q[k]);
+              }
+          }
+        const count = verts.length / 6;
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+        for (const [i, off] of [
+          [0, 0],
+          [1, 12],
+        ]) {
+          gl.enableVertexAttribArray(i);
+          gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, off);
+        }
+        const instances = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+        for (const [i, size, off] of [
+          [2, 4, 0],
+          [3, 4, 16],
+          [4, 4, 32],
+          [5, 2, 48],
+        ]) {
+          gl.enableVertexAttribArray(i);
+          gl.vertexAttribPointer(i, size, gl.FLOAT, false, 56, off);
+          gl.vertexAttribDivisor(i, 1);
+        }
+        const empty = gl.createVertexArray();
+
+        // --- targets -----------------------------------------------------------
+        const target = (w, h, isDepth, format = gl.RGBA16F) => {
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          const fbo = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          if (isDepth) {
+            gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+            gl.texParameteri(
+              gl.TEXTURE_2D,
+              gl.TEXTURE_COMPARE_MODE,
+              gl.COMPARE_REF_TO_TEXTURE,
+            );
+            gl.framebufferTexture2D(
+              gl.FRAMEBUFFER,
+              gl.DEPTH_ATTACHMENT,
+              gl.TEXTURE_2D,
+              tex,
+              0,
+            );
+          } else {
+            gl.texStorage2D(gl.TEXTURE_2D, 6, format, w, h);
+            gl.framebufferTexture2D(
+              gl.FRAMEBUFFER,
+              gl.COLOR_ATTACHMENT0,
+              gl.TEXTURE_2D,
+              tex,
+              0,
+            );
+            const rb = gl.createRenderbuffer();
+            gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+            gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+            gl.framebufferRenderbuffer(
+              gl.FRAMEBUFFER,
+              gl.DEPTH_ATTACHMENT,
+              gl.RENDERBUFFER,
+              rb,
+            );
+          }
+          const linear = isDepth || format === gl.RGBA16F;
+          gl.texParameteri(
+            gl.TEXTURE_2D,
+            gl.TEXTURE_MAG_FILTER,
+            linear ? gl.LINEAR : gl.NEAREST,
+          );
+          gl.texParameteri(
+            gl.TEXTURE_2D,
+            gl.TEXTURE_MIN_FILTER,
+            isDepth ? gl.LINEAR : gl.LINEAR_MIPMAP_NEAREST,
+          );
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          return { tex, fbo, w, h };
+        };
+        const maps = [0, 1, 2].map(() => target(SHADOW, SHADOW, true));
+        const mirror = target(W >> 1, H >> 1);
+        const single = target(W, H);
+        const sum = target(W, H);
+
+        const use = (t) => {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null);
+          gl.viewport(0, 0, t ? t.w : W, t ? t.h : H);
+        };
+        const lens = ({ fov, near = 0.1, far = 200 }, jx, jy) => {
+          const f = 1 / Math.tan((fov * Math.PI) / 360);
+          return { f, near, far, jx, jy };
+        };
+        const project = ({ f, near, far, jx, jy }, sx, sy) =>
+          new Float32Array([
+            (f * H) / W,
+            0,
+            0,
+            0,
+            0,
+            f,
+            0,
+            0,
+            -(jx + sx),
+            -(jy + sy),
+            -(far + near) / (far - near),
+            -1,
+            0,
+            0,
+            (-2 * far * near) / (far - near),
+            0,
+          ]);
+
+        // Camera matrix for one lens position. Shifting the frustum keeps the focus plane still.
+        const camera = (cam, i, n) => {
+          const b = basis(cam.eye, cam.target);
+          const focus = cam.focus ?? Math.hypot(...sub(cam.target, cam.eye));
+          const r = n > 1 ? Math.sqrt((i + 0.5) / n) * (cam.aperture ?? 0) : 0;
+          const a = i * 2.39996;
+          const lx = r * Math.cos(a);
+          const ly = r * Math.sin(a);
+          const eye = add(add(cam.eye, b.s, lx), b.u, ly);
+          const jx = n > 1 ? ((halton(i + 1, 2) - 0.5) * 2) / W : 0;
+          const jy = n > 1 ? ((halton(i + 1, 3) - 0.5) * 2) / H : 0;
+          const l = lens(cam, jx, jy);
+          const P = project(
+            l,
+            (lx * l.f * (H / W)) / focus,
+            (ly * l.f) / focus,
+          );
+          return { eye, vp: mul(P, view(eye, b)) };
+        };
+
+        function setLights(pr, look, s) {
+          const set3 = (n, v) => gl.uniform3fv(pr.u(n), v);
+          set3("uEye", s.eye);
+          set3("uKeyPos", s.key);
+          set3("uKeyColor", look.keyColor);
+          set3("uSky", look.sky);
+          set3("uGround", look.ground);
+          set3("uFog", look.fog);
+          set3("uDome0", s.dome[0]);
+          set3("uDome1", s.dome[1]);
+          gl.uniform2fv(pr.u("uFogRange"), look.fogRange);
+          gl.uniform2fv(pr.u("uFogC"), s.centre);
+          ["uKeyVP", "uDomeVP0", "uDomeVP1"].forEach((n, i) =>
+            gl.uniformMatrix4fv(pr.u(n), false, s.lightVP[i]),
+          );
+          ["uKeyMap", "uDomeMap0", "uDomeMap1"].forEach((n, i) => {
+            gl.activeTexture(gl.TEXTURE0 + i);
+            gl.bindTexture(gl.TEXTURE_2D, maps[i].tex);
+            gl.uniform1i(pr.u(n), i);
+          });
+        }
+
+        // scene(ms) returns { camera, look, items }; it must depend on ms only.
+        function render(ms, scene) {
+          use(sum);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          for (let i = 0; i < samples; i++) {
+            // Time order is unrelated to lens order, so blur and focus do not correlate.
+            const t =
+              samples > 1
+                ? ((((i * 0.61803399) % 1) - 0.5) * shutter * 1000) / fps
+                : 0;
+            const { camera: cam, look, items } = scene(Math.max(0, ms + t));
+            const data = new Float32Array(items.length * 14);
+            items.forEach((it, k) =>
+              data.set(
+                [
+                  ...it.at,
+                  it.bevel ?? 0.05,
+                  ...it.half,
+                  it.turn ?? 0,
+                  ...it.color,
+                  it.rough ?? 0.5,
+                  it.metal ?? 0,
+                  it.glow ?? 0,
+                ],
+                k * 14,
+              ),
+            );
+            const { eye, vp } = camera(cam, i, samples);
+            const c = look.centre ?? cam.target;
+            const R = look.radius ?? 16;
+            const ka = i * 2.39996 + 1;
+            const kr = Math.sqrt((i + 0.5) / samples) * look.keySize;
+            const key = add(look.key, [
+              Math.cos(ka) * kr,
+              Math.sin(i * 1.7) * kr * 0.6,
+              Math.sin(ka) * kr,
+            ]);
+            const dome = [0, 1].map((j) => {
+              const k = i * 2 + j;
+              const y = (k + 0.5) / (samples * 2);
+              const a = halton(k + 1, 2) * Math.PI * 2;
+              const h = Math.sqrt(1 - y * y);
+              return [Math.cos(a) * h, y, Math.sin(a) * h];
+            });
+            const origins = [key, ...dome.map((d) => add(c, d, R * 2))];
+            const lightVP = origins.map((o) =>
+              mul(ortho(R, 0.1, R * 4), view(o, basis(o, c))),
+            );
+            const s = { eye, key, dome, lightVP, centre: [c[0], c[2]] };
+
+            gl.enable(gl.DEPTH_TEST);
+            gl.enable(gl.CULL_FACE);
+            gl.disable(gl.BLEND);
+            gl.bindVertexArray(vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+            for (let k = 0; k < 4; k++) {
+              // never sample a map while it is drawn
+              gl.activeTexture(gl.TEXTURE0 + k);
+              gl.bindTexture(gl.TEXTURE_2D, null);
+            }
+            gl.useProgram(depth.p);
+            gl.uniform1f(depth.u("uMirror"), 0);
+            maps.forEach((m, k) => {
+              use(m);
+              gl.clear(gl.DEPTH_BUFFER_BIT);
+              gl.uniformMatrix4fv(depth.u("uVP"), false, lightVP[k]);
+              gl.drawArraysInstanced(gl.TRIANGLES, 0, count, items.length);
+            });
+
+            gl.useProgram(boxes.p);
+            setLights(boxes, look, s);
+            gl.uniformMatrix4fv(boxes.u("uVP"), false, vp);
+            use(mirror);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.uniform1f(boxes.u("uMirror"), 1);
+            gl.cullFace(gl.FRONT);
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, count, items.length);
+            gl.cullFace(gl.BACK);
+
+            use(single);
+            gl.clearColor(...look.fog, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.uniform1f(boxes.u("uMirror"), 0);
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, count, items.length);
+
+            gl.bindVertexArray(empty);
+            gl.disable(gl.CULL_FACE);
+            gl.useProgram(floor.p);
+            setLights(floor, look, s);
+            gl.uniformMatrix4fv(floor.u("uVP"), false, vp);
+            gl.uniform4f(
+              floor.u("uFloor"),
+              ...look.floor,
+              look.floorBlur ?? 0.35,
+            );
+            gl.uniform2f(
+              floor.u("uJit"),
+              halton(i + 1, 5) * 2 - 1,
+              halton(i + 1, 7) * 2 - 1,
+            );
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, mirror.tex);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.uniform1i(floor.u("uRefl"), 3);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+            gl.disable(gl.DEPTH_TEST);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            gl.useProgram(copy.p);
+            gl.activeTexture(gl.TEXTURE3);
+            use(sum);
+            gl.bindTexture(gl.TEXTURE_2D, single.tex);
+            gl.uniform1i(copy.u("uT"), 3);
+            gl.uniform1f(copy.u("uK"), 1 / samples);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.disable(gl.BLEND);
+          }
+          gl.useProgram(grade.p);
+          use(null);
+          gl.activeTexture(gl.TEXTURE3);
+          gl.bindTexture(gl.TEXTURE_2D, sum.tex);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.uniform1i(grade.u("uT"), 3);
+          gl.uniform1f(grade.u("uExposure"), scene(ms).look.exposure ?? 1);
+          gl.uniform1f(grade.u("uSeed"), (ms * 0.0137) % 1);
+          gl.uniform2f(grade.u("uSize"), W, H);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.finish();
+        }
+
+        // Screen position of a world point, to pin HTML labels on objects.
+        function toScreen(ms, scene, p) {
+          const { vp } = camera(scene(ms).camera, 0, 1);
+          const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+          const x = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12];
+          const y = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13];
+          return {
+            x: ((x / w) * 0.5 + 0.5) * W,
+            y: (0.5 - (y / w) * 0.5) * H,
+            visible: w > 0,
+          };
+        }
+        return { render, toScreen };
+      }
+
+      // ======================= YOUR FILM STARTS HERE =======================
+      const SAMPLES = 32; // 8 is enough for a contact sheet
+      const FPS = 30;
+      const canvas = document.getElementById("gl");
+      canvas.width = Math.round(innerWidth * devicePixelRatio);
+      canvas.height = Math.round(innerHeight * devicePixelRatio);
+      const studio = createStudio(canvas, { samples: SAMPLES, fps: FPS });
+
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const mixed = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+      const inOut = (x) => {
+        const k = clamp(x);
+        return k * k * k * (k * (6 * k - 15) + 10);
+      };
+      const out = (x) => 1 - (1 - clamp(x)) ** 4;
+
+      // Linear colours. One accent, one neutral.
+      const ACCENT = [0.86, 0.36, 0.055];
+      const NEUTRAL = [0.17, 0.175, 0.19];
+      const HEIGHTS = [2.2, 2.6, 2.1, 2.9, 2.4, 6.2, 2.7, 2.2, 2.5];
+      const SLOWEST = 5;
+
+      function scene(ms) {
+        const t = ms / 1000;
+        const items = HEIGHTS.map((h, i) => {
+          const grow = out((t - 0.2 - i * 0.09) / 1.4);
+          const height = 0.3 + h * grow;
+          const isAccent = i === SLOWEST;
+          return {
+            at: [i * 1.5, height / 2, 0],
+            half: [0.5, height / 2, 1],
+            color: isAccent ? ACCENT : NEUTRAL,
+            rough: isAccent ? 0.3 : 0.4,
+            metal: isAccent ? 0.75 : 0,
+          };
+        });
+        const move = inOut(t / 6);
+        return {
+          items,
+          camera: {
+            eye: mixed([-2, 3.4, 15], [2.5, 4.6, 17], move),
+            target: [5.6, 3.6, 0],
+            fov: canvas.width > canvas.height ? 38 : 62,
+            aperture: 0.12, // 0 = everything sharp
+            focus: 17,
+          },
+          look: {
+            key: [-5, 12, 9], // main light: position, size, colour
+            keySize: 3,
+            keyColor: [2.5, 2.25, 1.95],
+            sky: [0.3, 0.36, 0.46],
+            ground: [0.05, 0.045, 0.04],
+            fog: [0.012, 0.013, 0.017],
+            fogRange: [10, 32],
+            floor: [0.02, 0.021, 0.025],
+            floorBlur: 0.35, // 0 = mirror, 1 = satin
+            centre: [6, 0, 0], // the shadows cover this radius around the centre
+            radius: 14,
+          },
+        };
+      }
+
+      const title = document.querySelector("#title span");
+      const note = document.querySelector("#note span");
+      const pin = document.getElementById("pin");
+      const reveal = (el, x) => {
+        el.style.visibility = x > 0 ? "visible" : "hidden";
+        el.style.transform = `translateY(${(1 - out(x)) * 105}%)`;
+      };
+      window.__setVideoTime = (ms) => {
+        const t = ms / 1000;
+        studio.render(ms, scene);
+        reveal(title, (t - 0.05) / 0.8);
+        reveal(note, (t - 0.6) / 0.8);
+        const top = studio.toScreen(ms, scene, [SLOWEST * 1.5, 6.5, 0]);
+        pin.style.left = `${top.x / devicePixelRatio}px`;
+        pin.style.top = `${top.y / devicePixelRatio}px`;
+        pin.style.visibility = t > 1.9 ? "visible" : "hidden";
+        pin.style.opacity = inOut((t - 1.9) / 0.5);
+      };
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>

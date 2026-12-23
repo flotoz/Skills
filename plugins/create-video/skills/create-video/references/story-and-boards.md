@@ -4,6 +4,12 @@ Read this file when the video tells a story or shows characters, and for any
 creative brief without a chosen look. Skip it for cuts, subtitles, UI demos and
 data clips.
 
+**Register first.** Story does not mean cartoon. For a business, technical or data
+subject, stay professional unless the user asked for characters or humour: the
+pitches follow an object and an event, and the boards show the directions of
+[`professional-motion.md`](./professional-motion.md). Everything below about
+heroes, opponents and character drawing is for the illustrated register.
+
 The user directs, you propose. Their choices are the inputs of the video, and
 each one is easier to make on something concrete than on a list of style names.
 
@@ -19,11 +25,11 @@ each one is easier to make on something concrete than on a list of style names.
 
 One turn each, in this order: a board drawn before the story is chosen is wasted.
 
-| Turn          | You show                               | The user decides                                                    |
-| :------------ | :------------------------------------- | :------------------------------------------------------------------ |
-| **1. Brief**  | One grouped set of questions           | Destination, duration, audience, idea to remember, audio, budget    |
-| **2. Story**  | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                      |
-| **3. Boards** | 3 boards of that story, in one picture | Characters and image style, mixable ("characters of A, image of C") |
+| Turn          | You show                               | The user decides                                                                       |
+| :------------ | :------------------------------------- | :------------------------------------------------------------------------------------- |
+| **1. Brief**  | One grouped set of questions           | Destination, duration, audience, idea to remember, audio, budget                       |
+| **2. Story**  | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                                         |
+| **3. Boards** | 3 boards of that story, in one picture | What is filmed or characters, and image style, mixable ("characters of A, image of C") |
 
 - Stop after each turn and wait. Use the host's question tool when it has one,
   with your recommendation first.
@@ -129,7 +135,7 @@ an assumed choice, ask, unless section 5 applies. Write "none" as the value of
   one board for your own check, record them as `assumed`, and list them in the final
   answer with an offer to change one. Paid calls and uploads still need a yes.
 - **No user present**: same, within the limits of SKILL.md section 0.
-- **The brief already tells the story** (who, what happens): skip the pitches and show
+- **The brief already tells the story** (conflict and ending; a subject with an activity is only a premise): skip the pitches and show
   the timed beats with the brief questions or the boards, whichever comes first.
 - **A mixed story** needs no turn of its own: restate its beats above the boards.
 - **The look is given** (a style, a brand, an approved bible): skip the boards and
