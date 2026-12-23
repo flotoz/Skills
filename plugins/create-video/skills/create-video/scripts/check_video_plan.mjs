@@ -182,11 +182,24 @@ function usesGenerativeEngine(plan) {
   );
 }
 
+// The plan flag covers scenes on the plan's engine; a scene that names its own
+// generative engine may be external, so it must carry its own flag.
+function isFullyAgentNative(plan) {
+  if (GENERATIVE_ENGINES.has(plan.engine) && plan.agentNative !== true) {
+    return false;
+  }
+  const scenes = Array.isArray(plan.scenes) ? plan.scenes : [];
+  return scenes.every(
+    (scene) =>
+      !GENERATIVE_ENGINES.has(scene?.engine) || scene.agentNative === true,
+  );
+}
+
 function validateBudgetAndApproval(plan, errors, warnings) {
   const isGenerative = usesGenerativeEngine(plan);
   if (isGenerative && plan.estimatedCostUsd === undefined) {
     errors.push(
-      "generative engine requires estimatedCostUsd (use 0 for local GPU)",
+      "generative engine requires estimatedCostUsd (use 0 for local GPU or an unmetered agent-native tool)",
     );
   }
   if (
@@ -197,10 +210,11 @@ function validateBudgetAndApproval(plan, errors, warnings) {
     return;
   }
   const cost = plan.estimatedCostUsd ?? ZERO;
-  const usesExternalApi = isGenerative && plan.localOnly !== true;
+  const usesExternalApi =
+    isGenerative && plan.localOnly !== true && !isFullyAgentNative(plan);
   if ((cost > ZERO || usesExternalApi) && plan.apiApproved !== true) {
     errors.push(
-      "paid or external API plans require explicit apiApproved: true (or localOnly: true for local GPU)",
+      "paid or external API plans require explicit apiApproved: true (or localOnly: true for local GPU, agentNative: true for the host agent's built-in tool, repeated on each scene that sets its own generative engine; both at zero cost)",
     );
   }
   if (isGenerative && !isNonEmptyString(plan.styleAnchor)) {

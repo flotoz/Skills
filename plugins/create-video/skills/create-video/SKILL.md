@@ -5,7 +5,8 @@ description: >-
   existing footage: HTML/GSAP/Playwright, HyperFrames, Remotion, 3D animation
   (Blender CLI, Three.js, Hunyuan3D, MapAnything), game-style multi-direction
   turnaround sheets, Manim, CLI editing (FFmpeg, Auto-Editor, PySceneDetect,
-  MLT, OTIO, Whisper), film filters, viral structure, and opt-in GenAI. Verifies
+  MLT, OTIO, Whisper), film filters, and viral structure. Uses the agent's own
+  image/video generation first when it has one; paid GenAI is opt-in. Verifies
   facts and readable display before rendering. Use when the user asks to create,
   generate, edit, cut, clip, animate in 3D, build a turnaround sheet, or
   subtitle a video, trailer, reel, short, promo, or storyboard (vidéo, montage,
@@ -64,20 +65,35 @@ Check these dimensions and ask only what is unspecified:
    and film look/FFmpeg filter (cinema anamorphic + grain, B&W noir, warm vintage,
    LUT, VHS — see [`references/styles-catalog.md`](./references/styles-catalog.md)
    and [`references/editing-and-audio.md`](./references/editing-and-audio.md)).
-5. **Engine & budget**: Free/local-first (**default**: HTML/Playwright,
-   HyperFrames, Remotion, Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs.
-   paid/external GenAI API (Veo, Sora, Kling, Seedance, LTX, ElevenLabs).
+5. **Engine & budget**: Agent-native generation when available (section 1),
+   else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
+   Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (Veo, Sora, Kling, Seedance, LTX, ElevenLabs).
 6. **Audio & language**: Voiceover (human, local TTS, cloud TTS), music/SFX,
    muted autoplay captions, and locale (`fr-FR`, `en-US`, bilingual).
 
-If invoked headlessly with no user present, pick local-first defaults, refuse
-paid API calls, and state every assumption in the plan.
+If invoked headlessly with no user present, refuse paid API calls and state
+every assumption in the plan. Visuals that section 1 routes to a native tool:
+deliver the sheet and keyframes for later approval, no clip (one exception, in
+the native guide). Everything else:
+finish the video with local-first defaults.
 
 ---
 
 ## 1. Pick the Right Engine
 
-Read [`references/engines.md`](./references/engines.md) for setup and trade-offs.
+**Agent-native first.** If this session exposes a built-in image or video
+generation tool (check the actual tools, never the product name), use it for
+every illustrated, painted, 3D-look or photorealistic visual instead of the
+bundled templates, Three.js, Blender or an external API. Read
+[`references/native-generation.md`](./references/native-generation.md) before
+generating: reuse an approved bible from the project's `video-bibles/`, or write
+one (characters, world, style, light, camera) and get its reference sheet
+approved, then pass that text and sheet to every shot.
+
+Local engines keep: readable text/code/UI/charts, equations, exact geometry
+(meshes, sprite angles), footage editing, and any request for a named engine or
+local/offline work. Without a native tool, use the table; see
+[`references/engines.md`](./references/engines.md) for setup and trade-offs.
 
 | Request                                    | Primary Engine                                                           | Why                                                                   |
 | :----------------------------------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------- |
@@ -86,7 +102,7 @@ Read [`references/engines.md`](./references/engines.md) for setup and trade-offs
 | Studio 3D animation & 8-dir sprite sheets  | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.    |
 | Math, algorithms, 3Blue1Brown explainers   | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                    |
 | Edit raw footage (cuts, silences, filters) | **FFmpeg** + **Auto-Editor** / **PySceneDetect** / **MLT** / **Whisper** | Lossless/local, deterministic, zero cloud cost.                       |
-| Photorealistic B-roll / animate stills     | **GenAI I2V/T2V** (or FFmpeg Ken Burns)                                  | Locked 3×3 keyframe grid; never render body text in diffusion pixels. |
+| Photorealistic B-roll / animate stills     | **External GenAI I2V/T2V** (or FFmpeg Ken Burns)                         | Locked 3×3 keyframe grid; never render body text in diffusion pixels. |
 
 **Hard rules:**
 
@@ -115,12 +131,13 @@ Read [`references/engines.md`](./references/engines.md) for setup and trade-offs
      node scripts/check_video_plan.mjs video-plan.json [--srt captions.srt]
      ```
 
-   - For generative multi-scene clips, read
+   - For **external** generative multi-scene clips, read
      [`references/generative-and-storyboard.md`](./references/generative-and-storyboard.md)
-     and generate a **3×3 consistency keyframe grid** first.
+     and generate a **3×3 consistency keyframe grid** first. Native clips use the approved sheet and one
+     full-size keyframe per shot instead.
    - If `estimatedCostUsd > 0` or any external generative API is used without
-     `localOnly: true`, **stop and obtain explicit user approval**
-     (`apiApproved: true`).
+     `localOnly: true` (local GPU) or `agentNative: true` (built-in tool),
+     **stop and obtain explicit user approval** (`apiApproved: true`).
 3. **Preview & Automated Lint (mandatory before full render)**:
    - For HTML/WebGL scenes, lint readability/safe-zones/font-consistency and
      render a fast 4–9 keyframe sheet:
@@ -133,9 +150,13 @@ Read [`references/engines.md`](./references/engines.md) for setup and trade-offs
      distinct styles achievable on the chosen engine (2 from `styles-catalog.md`
      - 1 hybrid/trend; starters in `templates/`, including `style-3d-pbr.html`)
        and ask the user to pick A/B/C.
-   - For character/3D work, preview the **4- or 8-direction turnaround sheet**
+   - **Agent-native visuals**: the approved reference sheet is this gate; no clip
+     is generated before it. Propose the 3 styles as native images.
+   - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
      (`scripts/render_turnaround_bpy.py`) or 4–6 keyframes before full render.
 4. **Produce**:
+   - **Agent-native**: one shot at a time from the approved sheet, each
+     compared with it (`scripts/check_drift.mjs`), then FFmpeg.
    - **HTML/WebGL**: [`scripts/render_html_video.mjs`](./scripts/render_html_video.mjs)
      (`--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3`,
      `--profile web|quality|youtube`, `--codec auto|h264|vp9|av1`, deterministic

@@ -28,7 +28,7 @@ axes (recommendation first, grouped in one turn):
   them.
 - **Engine honesty**: never propose a style the chosen engine cannot credibly
   deliver (e.g., never pitch photorealistic 35 mm or claymation on a `$0`
-  HTML/SVG-only engine).
+  HTML/SVG-only engine). With a native image/video tool, both tables are open.
 
 ## 3. Curated Style Catalog (Filtered by Engine)
 
@@ -49,7 +49,7 @@ axes (recommendation first, grouped in one turn):
 | **Kinetic Typography**       | HTML/CSS / Remotion    |    30–60    | —                                      | Oversized bold headlines, sharp contrast, beat-synced reveals                                    |
 | **Pixel Art 16-bit**         | HTML Canvas            |    12–24    | —                                      | Limited palette, `image-rendering: pixelated`, optional subtle CRT scanlines                     |
 
-### B. Generative / Paid API Styles (Require `apiApproved: true` or Local GPU)
+### B. Generative Styles (Agent-Native Tool, Local GPU, or `apiApproved: true`)
 
 | Style                        | Best Engine          | Natural FPS | Core Visual Anchor (for `styleAnchor`)                                                     |
 | :--------------------------- | :------------------- | :---------: | :----------------------------------------------------------------------------------------- |
@@ -65,6 +65,7 @@ axes (recommendation first, grouped in one turn):
 When a creative brief has **no locked style**, pick **3 distinct styles**
 compatible with the chosen engine (2 from the catalog above + 1 hybrid or
 optional current trend, e.g., _Bauhaus × Kurzgesagt_ or _Ukiyo-e × Kinetic
-Typography_). Generate 3 fast contact sheets (`--contact-sheet`, ~1–2 s each),
+Typography_). Generate 3 fast contact sheets (native images when the agent has
+an image tool, else `--contact-sheet`, ~1–2 s each),
 inspect them, and ask the user to choose **A, B, or C** (or a hybrid) before
 launching the full render.

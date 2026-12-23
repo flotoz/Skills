@@ -1,7 +1,11 @@
 # Generative Video & Storyboard Reference
 
-Use generative models (text-to-video or image-to-video) only when real footage
-or code-rendered HTML/SVG cannot communicate the scene.
+Sections 1, 3 and 5 apply to every generative model; 2 and 4 are for external
+models only. If the host agent has a
+built-in image or video tool, follow
+[`native-generation.md`](./native-generation.md) first. Use an **external** model
+only when neither native generation, real footage nor code-rendered HTML/SVG can
+communicate the scene.
 
 ## 1. Storyboard-First & 6-Role Review Gate
 
@@ -17,7 +21,8 @@ Before generating any clip, review `video-plan.json` through six short lenses:
 ## 2. The 3×3 Consistency Keyframe Grid
 
 Multi-shot text-to-video drifts in character appearance, lighting, and lens style.
-Fix consistency **before** invoking image-to-video:
+With an **external** model, fix consistency **before** invoking image-to-video
+(native tools use a reference sheet and full-size keyframes instead):
 
 1. Write a locked **style anchor** (lighting, lens, palette, texture, aspect ratio, negative constraints such as "no text, no watermark, no logos").
 2. Generate **one single 3×3 contact-sheet image** containing all 9 sequential keyframes (or 2×2 for 4 shots) sharing the exact same subject and palette.
@@ -41,7 +46,7 @@ Example:
 
 ## 4. Mandatory Cost & Approval Gate
 
-Before executing **any** paid or external video/audio API call:
+Before executing **any** paid or external image/video/audio API call:
 
 1. List the provider, model name, shot count, duration per shot, resolution, and **estimated total cost in USD**.
 2. State exactly what data (prompts, reference images, audio) will leave the machine.

@@ -94,7 +94,8 @@ It configures an **Orthographic Camera** (`ORTHO`), adds 3-point lighting if the
 
 ### Method B — Unified 2D AI Turnaround Sheet (Fast Concept / Pre-3D)
 
-Generate **all views in one single image** (never separate per-angle prompts, which cause asymmetric drift):
+Default when the host agent has a built-in image tool and exact angles or a mesh
+are not required. Generate **all views in one single image** (never separate per-angle prompts, which cause asymmetric drift):
 
 - Lock a neutral A-pose or T-pose, flat uniform background, orthographic side-by-side layout, and horizontal alignment guide lines (head, shoulders, waist, knees, feet).
 - Prompt for **Front, 3/4 Front, Side (Left/Right), Back** (or 8-direction compass views) plus optional expression insets.

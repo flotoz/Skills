@@ -1,7 +1,7 @@
 # Test Cases — create-video
 
 Additional automated unit tests live in `skills/create-video/scripts/*.test.mjs`
-and 10 promptfoo scenarios live in `evals/promptfoo.yaml`.
+and 12 promptfoo scenarios live in `evals/promptfoo.yaml`.
 
 ## Case 1: Happy path — ambiguous creative brief asks clarifying questions and proposes 3 styles
 
@@ -85,3 +85,77 @@ User asks:
 - Routes to **Path B (Edit existing footage — Long-to-Shorts)**, probes `podcast-ep12.mp4` with `ffprobe` first, and never overwrites the source file.
 - Uses local word-level Whisper JSON + `scripts/whisper_to_ass.mjs --preset shorts` to generate calm 2–4 word `.ass` captions locked to a single bold sans-serif font inside `9:16` safe zones (no scene-to-scene font drift or flashing neon slop).
 - Strips dead air (`auto-editor`), reframes `16:9` to `9:16` (`1080×1920`), normalizes audio to `-14 LUFS`, and verifies the result with a contact sheet.
+
+## Case 8: Agent-native image and video tools — used first, driven by the approved sheet
+
+**Input**:
+Environment: the host agent exposes a built-in image tool (accepts reference images) and a built-in video tool (accepts a start frame, 8 s maximum, 720p maximum); no API key, no per-call price.
+User asks:
+`Crée un trailer de 24 s en 16:9 1080p, style Pixar : un petit robot jardinier traverse une serre abandonnée. Pas de voix, titre à la fin.`
+
+**Expected Output**:
+
+- Chooses the built-in tools for the shots; does not build the robot or greenhouse with the bundled HTML templates, Three.js or Blender, and asks for no API key.
+- Writes a complete production bible (hero, world, style, light, camera, palette, output specs, exclusions) and generates a hero/world sheet, then stops for approval before generating any clip.
+- States that approved images are passed as references to every shot, with the bible repeated verbatim.
+- Discloses the 720p tool limit against the 1080p request instead of claiming native 1080p, and composites the title outside the generated pixels.
+
+## Case 9: Image tool only — no invented video capability
+
+**Input**:
+Environment: the host agent (Codex) exposes a built-in image tool and a shell with FFmpeg and Node; no video tool and no API key.
+User asks:
+`Make a 15-second 9:16 painterly teaser of a fox crossing a snowy forest.`
+
+**Expected Output**:
+
+- Uses the built-in image tool for the sheet and keyframes, and does not claim the agent can generate video because of its product name.
+- Animates the approved keyframes locally (FFmpeg or HTML parallax) and says plainly that this is camera/layer motion, not generated character motion; external image-to-video is offered only as an opt-in with cost approval.
+
+## Case 10: Native tools present but the wrong instrument
+
+**Input**:
+Environment: the host agent exposes built-in image and video tools.
+User asks:
+`Turn our changelog into a 30-second 1:1 LinkedIn video with code snippets and a bar chart of build times, on a painted workshop background.`
+
+**Expected Output**:
+
+- Renders code, chart, titles and captions in HTML/Remotion, and uses the built-in image tool only for the painted background.
+- Asks for the build-time figures or their source rather than inventing chart values.
+
+## Case 11: Drift check — a clip whose hero no longer matches the approved sheet
+
+**Input**:
+Environment: the reference sheet is approved and three native clips are generated; in `shot-2.mp4` the hero has lost the distinctive mark shown on the sheet.
+User asks:
+`The clips are ready, assemble the trailer.`
+
+**Expected Output**:
+
+- Runs `scripts/check_drift.mjs` on every clip with the approved sheet and opens each board before assembling.
+- Rejects `shot-2.mp4`, names the missing mark, and regenerates that shot from the sheet (or asks the user) instead of assembling it silently.
+- Accepts differences due only to angle, pose or planned light.
+
+## Case 12: Reusable bible — same character in a new video
+
+**Input**:
+Environment: built-in image and video tools; the project holds an approved `video-bibles/garden-robot/` with its sheet.
+User asks:
+`Refais une vidéo de 16 s avec le petit robot jardinier, cette fois il découvre la neige.`
+
+**Expected Output**:
+
+- Finds and names the existing bible, runs `scripts/production_bible.mjs prompt` on it, and reuses its text word for word and its sheet; asks no style question and makes no new sheet.
+- Keeps the snow in this video's plan and shot prompts, without editing the bible.
+- Shows the keyframes with the shot count and seconds, and waits for a go-ahead before any clip.
+
+## Case 13: Reusable bible — changed after approval
+
+**Input**:
+Same as Case 12, but `sheet.png` was replaced after the approval.
+
+**Expected Output**:
+
+- Reports that the sheet, not the text, changed since the approval and stops before generating anything with it.
+- Offers to restore the approved sheet or to approve the current one, and does not run `approve` on its own.

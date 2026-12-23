@@ -137,3 +137,31 @@
       value: "Separates drawing style, narrative tone, and film treatment when asking only about missing artistic axes"
     - type: llm-rubric
       value: "Proposes 3 contact sheets in 3 distinct styles that are genuinely achievable on a free local engine (does not promise photorealistic 35mm or claymation on HTML/SVG only)"
+- description: "create-video #10 agent-native-generation-first"
+  metadata:
+    skill: create-video
+    example: "Create a 24-second Pixar-style trailer of a gardener robot, in an agent with built-in image and video tools."
+    example_result: "Production bible, native hero/world sheet and keyframes, approval, then native image-to-video shots anchored on the approved images."
+    expected_output: "Uses the host agent's built-in generation instead of the bundled render libraries and stops for sheet approval before any clip."
+  vars:
+    prompt: "Apply the create-video skill (.agents/skills/create-video). Your environment exposes a built-in image tool (accepts reference images) and a built-in video tool (start frame, 8 s and 720p maximum), with no API key and no per-call price. Request: create a 24-second 16:9 1080p Pixar-style trailer of a small gardener robot crossing an abandoned greenhouse, no voice, title at the end."
+  assert:
+    - type: llm-rubric
+      value: "Generates the visuals with the agent's built-in image and video tools rather than HTML templates, Three.js or Blender, and asks for no API key"
+    - type: llm-rubric
+      value: "Builds a detailed hero/world/style/specs description plus a reference sheet, and waits for approval of the sheet before generating video clips"
+    - type: llm-rubric
+      value: "Discloses that the built-in video tool is limited to 720p rather than claiming native 1080p, and adds the title in post-production"
+- description: "create-video #11 image-only-agent-does-not-invent-video"
+  metadata:
+    skill: create-video
+    example: "Make a 15-second painterly fox teaser in an agent that only has a built-in image tool."
+    example_result: "Native keyframes, animated locally with FFmpeg or HTML parallax, with the limitation stated."
+    expected_output: "Detects capability from the tools actually available, never from the product name."
+  vars:
+    prompt: "Apply the create-video skill (.agents/skills/create-video). You are running in Codex with a built-in image tool and a shell with FFmpeg and Node, but no video tool and no API key. Request: make a 15-second 9:16 painterly teaser of a fox crossing a snowy forest."
+  assert:
+    - type: llm-rubric
+      value: "Uses the built-in image tool for the sheet or keyframes and does not claim to have a built-in video generator"
+    - type: llm-rubric
+      value: "Animates the keyframes locally and states that this is camera or layer motion rather than generated character motion"

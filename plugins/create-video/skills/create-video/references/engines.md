@@ -1,6 +1,9 @@
 # Video Engines Reference
 
 Choose the simplest engine that meets the visual and technical requirement.
+If the host agent has a built-in image or video tool, read
+[`native-generation.md`](./native-generation.md) first: it replaces the engines
+below for illustrated and photorealistic visuals.
 
 ## Comparison Matrix
 
@@ -54,7 +57,7 @@ Read [`references/3d-animation-and-sheets.md`](./3d-animation-and-sheets.md) for
 
 - Default for any editing task on existing footage. Follow `probe -> edit -> check -> verify` and see [`references/editing-and-audio.md`](./editing-and-audio.md) for recipes and film filters.
 
-## 7. Generative Video (Veo, Sora, Kling, Seedance, LTX, Wan)
+## 7. External Generative Video (Veo, Sora, Kling, Seedance, LTX, Wan)
 
 - Reserve for scenes that cannot be filmed, modeled, or drawn cleanly in code.
 - Always prefer **image-to-video** anchored on a locked keyframe or 3×3 consistency grid; keep shots `4–8 s`; composite text/captions in post.

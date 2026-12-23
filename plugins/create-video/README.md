@@ -9,12 +9,14 @@ releases tagged `create-video-v*`
 
 ## Skills
 
-| Skill                                        | What it does                                                                                                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [create-video](skills/create-video/SKILL.md) | Routes creation/editing across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, and opt-in GenAI with fact-check & preview gates |
+| Skill                                        | What it does                                                                                                                                                                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [create-video](skills/create-video/SKILL.md) | Routes creation/editing across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
 
 ## Prerequisites
 
+- **Optional (agent-native visuals):** an agent with a built-in image or video
+  tool. The skill detects it, uses it first, and falls back to local engines.
 - **Node.js** (for `check_video_plan.mjs`, zero external dependencies).
 - **Optional (HTML/WebGL rendering & `--contact-sheet`):**
   - Playwright (with Chromium installed).
