@@ -1,0 +1,186 @@
+{
+  "incomeYear": 2026,
+  "settled": false,
+  "openBecause": "The finance and social security acts for 2027 can still change 2026 income.",
+  "sources": {
+    "bareme": {
+      "title": "BOI-BAREME-000044 (19/08/2026)",
+      "url": "https://bofip.impots.gouv.fr/bofip/14069-PGP.html/identifiant=BOI-BAREME-000044-20260819",
+      "checkedOn": "2026-12-23"
+    },
+    "meuble": {
+      "title": "BOI-BIC-CHAMP-40-20 (19/08/2026), § 55 and 250",
+      "url": "https://bofip.impots.gouv.fr/bofip/3610-PGP.html/identifiant=BOI-BIC-CHAMP-40-20-20260819",
+      "checkedOn": "2026-12-23"
+    },
+    "actu2025": {
+      "title": "BOFiP news ACTU-2025-00127, income from 2026",
+      "url": "https://bofip.impots.gouv.fr/bofip/14765-PGP.html/ACTU-2025-00127",
+      "checkedOn": "2026-12-23"
+    },
+    "lmp": {
+      "title": "BOI-BIC-CHAMP-40-10 (15/04/2026)",
+      "url": "https://bofip.impots.gouv.fr/bofip/3615-PGP.html/identifiant=BOI-BIC-CHAMP-40-10-20260415",
+      "checkedOn": "2026-12-23"
+    },
+    "cfe2026": {
+      "title": "Entreprendre.Service-Public F23547 (02/04/2026)",
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F23547",
+      "checkedOn": "2026-12-23"
+    },
+    "urssaf": {
+      "title": "Entreprendre.Service-Public F39451",
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F39451",
+      "checkedOn": "2026-12-23"
+    },
+    "dep": {
+      "title": "BOI-BIC-AMT-20-40-10-20 (01/03/2017), yearly limit; the carryforward itself is in BOI-BIC-AMT-20-40-10-30",
+      "url": "https://bofip.impots.gouv.fr/bofip/4527-PGP.html/identifiant=BOI-BIC-AMT-20-40-10-20-20170301",
+      "checkedOn": "2026-12-23"
+    },
+    "small": {
+      "title": "BOI-BIC-CHG-20-30-10 (01/03/2017)",
+      "url": "https://bofip.impots.gouv.fr/bofip/2109-PGP.html/identifiant=BOI-BIC-CHG-20-30-10-20170301",
+      "checkedOn": "2026-12-23"
+    },
+    "ps": {
+      "title": "Service-Public F2329",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2329",
+      "checkedOn": "2026-12-23"
+    },
+    "foncier2025": {
+      "title": "BOI-RFPI-BASE-30-20 (16/09/2025)",
+      "url": "https://bofip.impots.gouv.fr/bofip/4142-PGP.html/identifiant=BOI-RFPI-BASE-30-20-20250916",
+      "checkedOn": "2026-12-23"
+    },
+    "f1991": {
+      "title": "Service-Public F1991 (15/04/2026)",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1991",
+      "checkedOn": "2026-12-23"
+    },
+    "f32744": {
+      "title": "Service-Public F32744 (15/04/2026)",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32744",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "rules": {
+    "microBicCeiling": {
+      "value": {
+        "long_term": 83600,
+        "classified_tourist": 83600,
+        "unclassified_tourist": 15000,
+        "chambre_hotes": 83600,
+        "managed_residence": 83600
+      },
+      "unit": "EUR per year",
+      "source": "bareme",
+      "status": "verified"
+    },
+    "microBicAllowanceRate": {
+      "value": {
+        "long_term": 0.5,
+        "classified_tourist": 0.5,
+        "unclassified_tourist": 0.3,
+        "chambre_hotes": 0.5,
+        "managed_residence": 0.5
+      },
+      "unit": "share of receipts",
+      "source": "actu2025",
+      "status": "verified"
+    },
+    "microBicMinAllowance": {
+      "value": 305,
+      "unit": "EUR",
+      "source": "f32744",
+      "status": "verified"
+    },
+    "lmpReceiptThreshold": {
+      "value": 23000,
+      "unit": "EUR per household",
+      "source": "lmp",
+      "status": "verified"
+    },
+    "shortTermUrssafThreshold": {
+      "value": 23000,
+      "unit": "EUR per household",
+      "source": "urssaf",
+      "status": "verified"
+    },
+    "socialContribRate": {
+      "value": 0.186,
+      "unit": "share of LMNP profit",
+      "source": "ps",
+      "status": "verified",
+      "note": "CSG raised to 10.6 % from 2025 income (LFSS 2026, loi 2025-1403, art. 12); unfurnished rent and property gains stay at 17.2 %."
+    },
+    "deductibleCsgRate": {
+      "value": 0.068,
+      "unit": "share of LMNP profit, deducted from the income of the next year",
+      "source": "ps",
+      "status": "verified"
+    },
+    "cfeExemptionReceiptCeiling": {
+      "value": 5000,
+      "unit": "EUR per year",
+      "source": "cfe2026",
+      "status": "verified"
+    },
+    "amortizationCarryforwardAllowed": {
+      "value": true,
+      "unit": "boolean",
+      "source": "dep",
+      "status": "verified",
+      "note": "Depreciation above rent less other charges is deducted from the profits of later years (CGI art. 39 C)."
+    },
+    "dwellingDepreciationCap": {
+      "value": null,
+      "unit": "EUR per year and household",
+      "source": "dep",
+      "status": "verified",
+      "note": "No cap in this text. See pending/ for the act that would add one."
+    },
+    "dwellingDepreciationMaxRate": {
+      "value": null,
+      "unit": "share of the dwelling value per year",
+      "source": "dep",
+      "status": "verified"
+    },
+    "smallEquipmentThresholdHt": {
+      "value": 500,
+      "unit": "EUR excluding VAT per item",
+      "source": "small",
+      "status": "verified"
+    },
+    "lmnpDeficitYears": {
+      "value": 10,
+      "unit": "years",
+      "source": "meuble",
+      "status": "verified"
+    },
+    "microFoncierCeiling": {
+      "value": 15000,
+      "unit": "EUR per year",
+      "source": "f1991",
+      "status": "verified"
+    },
+    "microFoncierAllowanceRate": {
+      "value": 0.3,
+      "unit": "share of receipts",
+      "source": "f1991",
+      "status": "verified"
+    },
+    "unfurnishedSocialContribRate": {
+      "value": 0.172,
+      "unit": "share of net rent",
+      "source": "f1991",
+      "status": "verified"
+    },
+    "unfurnishedDeficitGeneralCap": {
+      "value": 10700,
+      "unit": "EUR per year",
+      "source": "foncier2025",
+      "status": "verified"
+    }
+  }
+}

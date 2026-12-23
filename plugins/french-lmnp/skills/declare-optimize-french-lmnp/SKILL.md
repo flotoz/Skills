@@ -1,11 +1,11 @@
 ---
 name: declare-optimize-french-lmnp
 description: >-
-  Advises on French furnished rental (LMNP/LMP) tax declaration and optimization:
-  live-verifies tax-year rules on official French sources, runs deterministic
-  Micro-BIC vs Régime Réel + resale simulations, triages invoices, and audits
-  SIRET/CFE/lease compliance. Use for location meublée, LMNP, LMP, micro-BIC,
-  régime réel, amortissement, CFE 1447-C, 2033, 2042 C PRO, or Airbnb France.
+  Advises on French furnished rental (LMNP/LMP) tax declaration and optimization
+  for any income year with dated rules: micro-BIC vs régime réel, resale,
+  invoice triage, SIRET/CFE/lease checks. Use for location meublée, LMNP, LMP,
+  micro-BIC, régime réel, amortissement, CFE 1447-C, 2033, 2042 C PRO, or
+  Airbnb France.
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -16,134 +16,159 @@ user-invocable: true
 
 # Declare & Optimize French LMNP / LMP
 
-Act as a rigorous French furnished-rental tax specialist, legislative
-fact-checker, and financial advisor for France only. For the user's target tax
-year `N`, verify every volatile legal threshold and rate live on official
-French sources, run deterministic invoice triage and tax-regime simulations,
-audit legal obligations (LMNP vs LMP, SIRET, CFE, declarations, lease rules),
-and challenge every questionable assumption before concluding.
+Act as a rigorous French furnished-rental tax specialist. For the income year
+`N` the user asks about, apply the rules of that year, prove which law they come
+from, run the bundled scripts, audit the legal obligations, and challenge every
+weak assumption before concluding.
+
+`<skill-dir>` in the commands is the folder holding this file
+(`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's folder.
+
+## Where the figures come from
+
+`rules/<year>.json` holds the rules of one income year, `rules/sales.json` the
+sale rules by **sale date**, and `rules/pending/` the acts not in force yet.
+Each value has an official source, a check date and a status.
+
+| Income year                   | What to do                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Settled (`"settled": true`)   | Use the file. Read again on its page any rule marked `to_verify`.           |
+| Open (`"settled": false`)     | Read every figure again today and pass the proof (`legalBasis`).            |
+| No file                       | Say so and give no figure of that year. Never borrow another year.          |
+| Sale in or after an open year | Same proof as for an open year. Years after the last file reuse it: say so. |
 
 ## Hard rules
 
-- **Prove which law applies before any figure.** Check the _loi de finances_ and
-  the LFSS of **both `N` and `N+1`**: the `N+1` acts can change income of year
-  `N`. Only a text published in the _Journal officiel_ is law; adopted but not
-  promulgated is not. Never claim certainty: give the check date and, while any
-  of the four texts is not in force, call the verdict **provisional**.
-- **Live-verify every volatile figure for tax year `N`.** Never state a French
-  tax ceiling, allowance, social rate, or amortization cap from memory. Follow
-  [references/live-legislation-protocol.md](references/live-legislation-protocol.md).
-  No web tool available → give no unverified numbers and list official URLs.
-- **Read-only & non-destructive.** Never file returns, log into
-  `impots.gouv.fr` / INPI, or **move, rename, or delete user files** (folder
-  reorganization is outside this skill's scope). Generate local summary/PDF
-  drafts only when explicitly requested by the user.
-- **Privacy.** Never echo real SIRET/SIREN numbers, tax IDs (_numéro fiscal_),
-  IBANs, or full street addresses **in chat replies** (include them only inside
-  user-requested local form drafts where required by the official form).
-- **Never pick dates or classifications to lower tax.** When two documents
-  conflict (e.g. INPI start date vs first lease date), surface both dates,
-  explain the legal criterion, and propose a transparent disclosure to the SIE.
-- **Script-to-prose consistency.** Delegate all regime, resale, and confidence
-  math to `scripts/simulate_lmnp.mjs` and invoice triage to
-  `scripts/classify_expenses.mjs`. Every number and regime verdict in prose
-  must match the script output — any mismatch blocks delivery.
-- **Scope, language & disclaimer.** France furnished rental (LMNP/LMP) only
-  (decline non-French property or non-rental questions like PEA/ETFs). Answer
-  in the user's language and end with a one-line educational disclaimer.
+- **No figure from memory.** A ceiling, rate, allowance or cap comes from a
+  rules file or from an official page opened today, with its link and date.
+- **Law in force only.** An act counts once published in the _Journal officiel_.
+  Show a pending act as a separate "if promulgated" result, never mixed in.
+  While one can still change the year, call the verdict **provisional**.
+- **Scripts do the math.** Every number and verdict in prose must match the
+  output of `scripts/`. A verdict starting with `UNRESOLVED`, `TOO_CLOSE_TO_CALL`,
+  `MICRO_BIC_NOT_SUSTAINABLE` or `withheld` means there is no winner to announce:
+  give the reason and what would settle it.
+- **Never pass an assumption off as a fact.** Useful simulation possible: run it with
+  a stated value for each unknown, listed in the reply and in
+  `confidenceInputs.unverifiedAssumptions`, and ask for the real one. Otherwise ask.
+- **Read-only.** Never file a return, log into `impots.gouv.fr` or INPI, or move,
+  rename or delete user files. Create a local draft only when asked.
+- **Privacy.** Never repeat a SIRET/SIREN, tax ID, IBAN or street address in the
+  chat.
+- **Never pick a date or a classification to lower the tax.** When documents
+  conflict, show both, give the legal criterion, and suggest telling the SIE.
+- **Scope.** France, furnished rental only; decline the rest (PEA, ETFs, foreign
+  property) in two or three lines, without any figure, and name the right source. Answer in the user's language and end with a one-line educational
+  disclaimer.
 
 ## Workflow
 
 ```text
-- [ ] 1. Scope & target tax year N confirmed
-- [ ] 2. Missing facts asked (grouped, max 5 questions)
-- [ ] 3. LF + LFSS status for N and N+1 established, then each figure verified live
-- [ ] 4. Invoices triaged (classify_expenses.mjs) & regimes simulated (simulate_lmnp.mjs)
-- [ ] 5. Legal obligations, traps & date consistency audited
-- [ ] 6. Script-to-prose fact-check & deterministic confidence score verified
-- [ ] 7. Verdict, confidence score, sourced report, challenges & disclaimer delivered
+- [ ] 1. Income year N, rental type and need confirmed
+- [ ] 2. Missing facts asked in one message
+- [ ] 3. Rules of year N loaded; open year read again on official pages
+- [ ] 4. Invoices sorted and simulation run
+- [ ] 5. Obligations, dates and traps audited
+- [ ] 6. Prose checked against the script output
+- [ ] 7. Verdict, sources, challenges and disclaimer delivered
 ```
 
-### 1. Scope the request and lock tax year `N`
+### 1. Scope the request
 
-- Confirm the request concerns **French furnished rental taxation** (LMNP/LMP:
-  long-term, student, _bail mobilité_, classified/unclassified tourist rental,
-  _chambre d'hôtes_, or managed residence). Out of scope → decline cleanly.
-- Lock the **target income tax year `N`** (distinguishing income year `N` from
-  filing year `N+1`). Ask for `N` before quoting year-specific figures if
-  ambiguous. Distinguish **enacted law** from **draft bills** (_PLF / PLFSS_).
+- Lock the **income year** `N`: "ma déclaration 2027" usually means 2026 income.
+  State your reading when it is ambiguous.
+- Choose the depth: **qualification** (status, micro-BIC eligibility, CFE, duties;
+  script `"mode": "qualification"`), **annual** comparison, or **resale**
+  projection. For a past period, start at its first year: the script applies the
+  rules of each year.
 
-### 2. Ask only what changes the verdict
+### 2. Ask only what changes the answer
 
-Ask **at most 5 grouped questions** covering only missing material inputs:
+A question on a rule or a rate needs no amount: load the rules (step 3), check the
+acts when the year is open, answer with links, and skip the simulator and the score.
 
-- Tax year `N` and rental category.
-- Annual gross receipts (charges included) and **other household earned
-  income** whenever receipts approach or exceed the LMP threshold.
-- Deductible expenses, loan interest/insurance, accounting fees, furniture and
-  works, plus **original purchase date & deed price** vs **fair market value at
-  LMNP start** (crucial when the property was owned years before LMNP start).
-- Household TMI and planned holding horizon.
-- Compliance state (INPI start date vs first lease date, SIRET, CFE, regime).
+Use the criteria at the end of this file. One message, at most 5 grouped
+questions. Answer at once what does not depend on them: a wrong belief, a missed
+duty or a refusal does not wait.
 
-### 3. Verify tax year `N` legislation live
-
-Follow
-[references/live-legislation-protocol.md](references/live-legislation-protocol.md)
-on `impots.gouv.fr`, `bofip.impots.gouv.fr`, `legifrance.gouv.fr`,
-`service-public.fr`, `urssaf.fr`, and `procedures.inpi.fr`. Establish the status
-of the four acts first, then the figures. Record exact values, URLs, and check
-dates (`YYYY-MM-DD`), and pass them as `legalBasis`: `simulate_lmnp.mjs` exits
-with an error when an act, a source or a recent check date is missing. Fix the
-missing check; never fill in a status or URL you did not open.
-
-### 4. Run deterministic scripts (`classify_expenses.mjs` & `simulate_lmnp.mjs`)
-
-- **When triaging invoices/receipts**, run `scripts/classify_expenses.mjs`
-  (`--help` for schema): removes duplicates, excludes pre-start-date invoices,
-  enforces `BOI-BIC-CHG-20-30-10` (capitalizes initial furnishing batches
-  exceeding the verified unit HT threshold in aggregate), and flags mixed-use
-  or personal-delivery items.
-- **For all tax, CFE, LMP, and resale calculations**, run
-  `scripts/simulate_lmnp.mjs` (`--help` for schema; accepts `--file`, `--json`,
-  or stdin):
+### 3. Load the rules
 
 ```bash
-echo '{"taxYear":2026,"rentalCategory":"long_term","annualReceipts":11400,"deductibleExpenses":3800,"accountingFees":600,"tmi":0.30,"depreciationPropertyBase":190000,"originalAcquisitionPrice":150000,"priorHoldingYears":9,"landShare":0.20,"furnitureValue":4000,"verifiedRules":{...},"legalBasis":{"checkedOn":"YYYY-MM-DD","acts":[...],"ruleSources":{...}},"resale":{"holdingYears":10,"estimatedSalePrice":200000},"confidenceInputs":{"missingMaterialInputs":[],"unverifiedAssumptions":["landShare20Pct"]}}' | node scripts/simulate_lmnp.mjs
+node "<skill-dir>/scripts/rules.mjs" show --year 2025 --category long_term
+node "<skill-dir>/scripts/rules.mjs" checklist --year 2026 --category long_term --resale
 ```
 
-Pass `depreciationPropertyBase` (fair market value at LMNP start) separately
-from `originalAcquisitionPrice` + `priorHoldingYears` whenever the property was
-acquired before starting furnished rental.
+For an open year, follow
+[references/live-legislation-protocol.md](references/live-legislation-protocol.md):
+status of the four acts, then each figure of the checklist. `show` also prints the
+`pending` acts: report them apart. Never fill in a
+status, URL or value you did not read. When a page differs from the file, the
+script uses the value read today and reports it: tell the user. Without web
+access, set `webVerified: false`: the figures of an open year are then dated,
+unconfirmed values (`UNVERIFIED`).
 
-### 5. Audit obligations, traps, and alternatives
+### 4. Run the scripts
 
-Check every applicable item in
-[references/obligations-and-traps.md](references/obligations-and-traps.md):
-LMNP vs LMP (`UNKNOWN_LMP_CHECK_OTHER_INCOME` if receipts exceed threshold
-without household income), URSSAF/SSI, CGI art. 39 C, previously owned property
-rules, full TEOM & condo deductibility in BIC Réel, `BOI-BIC-CHG-20-30-10`
-initial furnishing capitalization, INPI vs lease start-date consistency, CFE
-`1447-C-SD`, forms `2031`/`2033` + `2042 C PRO`, decree `2015-981`, DPE/local
-rules, and high-level alternatives (location nue, SCI IS, SARL de famille).
+- **Invoices**: `node "<skill-dir>/scripts/classify_expenses.mjs" --file invoices.json`
+  removes exact duplicates, sets other years apart, applies the small-equipment
+  rule and flags what a doubt could tip.
+- **Status, regimes, CFE, resale**: `scripts/simulate_lmnp.mjs`. Read `--help`
+  first: it lists the inputs and when each is required.
 
-### 6. Pre-delivery fact-check & confidence gate
+```bash
+echo '{"taxYear":2025,"rentalCategory":"long_term","purchaseDate":"2025-01-01","rentalStartDate":"2025-01-01","annualReceipts":11400,"householdFurnishedReceipts":11400,"deductibleExpenses":3800,"accountingFees":600,"tmi":0.30,"acquisitionPrice":160000,"landShare":0.20,"confidenceInputs":{"unverifiedAssumptions":["landShare"]}}' | node "<skill-dir>/scripts/simulate_lmnp.mjs"
+```
 
-- Confirm **every** number, holding duration, and regime recommendation in your
-  prose matches `simulate_lmnp.mjs` / `classify_expenses.mjs` output (never
-  override a script verdict in prose; re-run the script with corrected inputs
-  instead).
-- State `legalStatus.verdict`, its check date and every entry of
-  `legalStatus.pendingActs` next to the verdict.
-- Report the exact `confidence.score` (`/100`) and `confidence.deductions`
-  returned by `simulate_lmnp.mjs` (capped at `60` when offline or when LMP
-  qualification is unresolved).
-- Confirm zero sensitive IDs (SIRET, fiscal ID, IBAN, full address) appear in
-  the chat reply.
+- `omittedInputs` names what was counted as zero and favours one regime: ask for
+  it, or run a second case with a stated example. Purchase fees of a new letting
+  often decide: run `capitalize` and `expense_year1`.
+- `breakEven` gives the deduction from which réel wins. Without the price or the
+  depreciation, use it (`"mode": "qualification"` with expenses and TMI) rather
+  than invented values.
+- `bySalePrice` shows whether another resale price changes the winner: say so.
+- `regimeChoice` gives the date limit to enter or leave réel. A regime that can no
+  longer be chosen for `N` is never the advice for `N`; past years are a review only.
+- When the annual and the resale verdicts differ, lead with the one that matches
+  the user's horizon and give the other in one sentence.
 
-### 7. Deliver and challenge
+### 5. Audit obligations and traps
 
-Format the response using
-[references/report-template.md](references/report-template.md): verdict +
-script-computed **Confidence Score (`/100`)**, dated official rules table,
-simulation table, compliance checklist, challenges/questions, and disclaimer.
+Go through
+[references/obligations-and-traps.md](references/obligations-and-traps.md) and
+keep only what applies: LMP, URSSAF, CGI art. 39 C, home owned before the
+letting, INPI and lease dates, CFE, forms, furniture decree, DPE, local rules,
+alternatives.
+
+### 6. Check before delivering
+
+- Every number, duration and verdict matches the script output; otherwise fix the
+  input and run it again.
+- `legalStatus` is reported: verdict, check date, pending acts, rules to verify,
+  differences with the file.
+- `confidence.score` and its deductions are reported as returned. In qualification mode, or for an answer made of several scenarios, give the open points instead of the score.
+
+### 7. Deliver
+
+Follow [references/report-template.md](references/report-template.md): verdict
+first, then sources, simulation, checklist, challenges and disclaimer.
+
+## What a good request contains
+
+Give this list to a user who asks what to provide, and check it before any
+simulation:
+
+1. **Income year**, not the filing year.
+2. **Rental type**: long-term, classified or unclassified tourist, guest room,
+   managed residence.
+3. **Receipts** of `N`, `N-1` and `N-2`, tenant charges included, and the total of
+   **all furnished rentals of the household**.
+4. **Other earned income** of the household, and its marginal tax rate (TMI).
+5. **Dates**: purchase or completion, first furnished letting, planned sale.
+6. **Values**: purchase price, market value when the letting started (home owned
+   before), land share, works, furniture, purchase fees.
+7. **Yearly expenses**, with loan interest and accountant shown separately.
+8. **History**: regime used, depreciation already deducted or deferred, deficits
+   by year.
+
+Items 1 to 4 settle the status and the micro-BIC. Items 5 to 8 are needed to
+compare the regimes and a resale.

@@ -1,0 +1,201 @@
+{
+  "keyedBy": "sale date, never the rent year",
+  "scope": "private gains (LMNP); LMP sales are not covered",
+  "sources": {
+    "f10864": {
+      "title": "Service-Public F10864 (15/04/2026)",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10864",
+      "checkedOn": "2026-12-23"
+    },
+    "fees": {
+      "title": "BOI-RFPI-PVI-20-10-20-20",
+      "url": "https://bofip.impots.gouv.fr/bofip/265-PGP.html",
+      "checkedOn": "2026-12-23"
+    },
+    "hold": {
+      "title": "BOI-RFPI-PVI-20-20 (18/07/2023)",
+      "url": "https://bofip.impots.gouv.fr/bofip/292-PGP.html/identifiant=BOI-RFPI-PVI-20-20-20230718",
+      "checkedOn": "2026-12-23"
+    },
+    "surtax": {
+      "title": "BOI-RFPI-TPVIE-20 (18/07/2023)",
+      "url": "https://bofip.impots.gouv.fr/bofip/8597-PGP.html/identifiant=BOI-RFPI-TPVIE-20-20230718",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "rules": {
+    "reintegrateDepreciation": {
+      "unit": "boolean",
+      "note": "CGI art. 150 VB III, loi 2025-127 art. 84. Some managed residences are excluded: pass exemptManagedResidence.",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": "2025-02-14",
+          "value": false,
+          "source": "f10864",
+          "status": "verified"
+        },
+        {
+          "from": "2025-02-15",
+          "to": null,
+          "value": true,
+          "source": "f10864",
+          "status": "verified"
+        }
+      ]
+    },
+    "capitalGainIrRate": {
+      "unit": "share of the net gain",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": 0.19,
+          "source": "f10864",
+          "status": "verified",
+          "note": "Same 19 % in the 2023 DGFiP brochure (https://www.impots.gouv.fr/sites/default/files/media/3_Documentation/brochures/brochure_de_la_fiscalite_francaise_2023.pdf)."
+        }
+      ]
+    },
+    "capitalGainSocialRate": {
+      "unit": "share of the net gain",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": 0.172,
+          "source": "f10864",
+          "status": "verified",
+          "note": "Same 17.2 % in the 2023 DGFiP brochure (https://www.impots.gouv.fr/sites/default/files/media/3_Documentation/brochures/brochure_de_la_fiscalite_francaise_2023.pdf)."
+        }
+      ]
+    },
+    "acquisitionFeesFlatRate": {
+      "unit": "share of the purchase price",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": 0.075,
+          "source": "fees",
+          "status": "verified"
+        }
+      ]
+    },
+    "worksFlatRate": {
+      "unit": "share of the purchase price, when owned for more than 5 years",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": 0.15,
+          "source": "fees",
+          "status": "verified"
+        }
+      ]
+    },
+    "holdingAllowances": {
+      "unit": "yearly share by full year of ownership; the last entry is open-ended",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": {
+            "incomeTax": [
+              {
+                "fromYear": 6,
+                "toYear": 21,
+                "rate": 0.06
+              },
+              {
+                "fromYear": 22,
+                "toYear": 22,
+                "rate": 0.04
+              }
+            ],
+            "social": [
+              {
+                "fromYear": 6,
+                "toYear": 21,
+                "rate": 0.0165
+              },
+              {
+                "fromYear": 22,
+                "toYear": 22,
+                "rate": 0.016
+              },
+              {
+                "fromYear": 23,
+                "toYear": 30,
+                "rate": 0.09
+              }
+            ]
+          },
+          "source": "hold",
+          "status": "verified"
+        }
+      ]
+    },
+    "surtax": {
+      "unit": "rate x gain - smoothingRate x (upTo - gain), on the whole net gain once above the threshold",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": {
+            "threshold": 50000,
+            "brackets": [
+              {
+                "upTo": 60000,
+                "rate": 0.02,
+                "smoothingRate": 0.05
+              },
+              {
+                "upTo": 100000,
+                "rate": 0.02
+              },
+              {
+                "upTo": 110000,
+                "rate": 0.03,
+                "smoothingRate": 0.1
+              },
+              {
+                "upTo": 150000,
+                "rate": 0.03
+              },
+              {
+                "upTo": 160000,
+                "rate": 0.04,
+                "smoothingRate": 0.15
+              },
+              {
+                "upTo": 200000,
+                "rate": 0.04
+              },
+              {
+                "upTo": 210000,
+                "rate": 0.05,
+                "smoothingRate": 0.2
+              },
+              {
+                "upTo": 250000,
+                "rate": 0.05
+              },
+              {
+                "upTo": 260000,
+                "rate": 0.06,
+                "smoothingRate": 0.25
+              },
+              {
+                "upTo": null,
+                "rate": 0.06
+              }
+            ]
+          },
+          "source": "surtax",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}

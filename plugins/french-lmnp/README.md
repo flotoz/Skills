@@ -1,8 +1,8 @@
 # French LMNP & LMP Tax Advisor
 
-Live-verified French furnished rental (LMNP/LMP) tax declaration and regime
-optimization advisor with deterministic Micro-BIC vs Régime Réel simulations
-and official-source fact-checking for the user's chosen tax year.
+French furnished rental (LMNP/LMP) tax advisor for the income year you ask
+about: dated rules for each year from 2020, deterministic Micro-BIC vs Régime
+Réel and resale simulations, and a fresh check of the law for the open year.
 
 Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
 releases tagged `french-lmnp-v*`
@@ -15,10 +15,10 @@ releases tagged `french-lmnp-v*`
 
 ## Prerequisites
 
-- **Web search / fetch tool** (required to verify volatile French tax thresholds,
-  rates, and finance-law changes for the target tax year on official sources).
-- **Node.js 18+** (optional, recommended to run the bundled zero-dependency
-  `scripts/simulate_lmnp.mjs` calculator).
+- **Web search / fetch tool**: needed for the current year, whose law is read
+  again on official pages. Past years work offline from the bundled rules.
+- **Node.js 18+** (required for simulations and invoice sorting; the bundled
+  scripts have no dependency).
 
 ## Install
 
@@ -61,16 +61,37 @@ it in the Skills settings.
 /declare-optimize-french-lmnp Pour l'année fiscale 2026, j'ai un studio meublé longue durée (loyers 11 400 €/an, charges 3 800 €, achat 160 000 €, TMI 30 %). Micro-BIC ou régime réel ?
 ```
 
-- Asks for the target tax year `N` (if missing) and verifies all volatile
-  thresholds, rates, social contributions, and amortization rules live on
-  official French sources (`impots.gouv.fr`, `bofip.impots.gouv.fr`,
-  `legifrance.gouv.fr`, `service-public.fr`, `urssaf.fr`) with dated links.
-- Runs the bundled zero-dependency Node.js simulator to compare Micro-BIC,
-  Régime Réel (respecting CGI art. 39 C), and resale capital-gains impact.
+- Applies the rules of the income year asked, from one file per year (2020 to 2026) where each value has an official source and a check date. A year without
+  a file is refused, never guessed.
+- Reads the figures of the open year again on official French sources
+  (`impots.gouv.fr`, `bofip.impots.gouv.fr`, `legifrance.gouv.fr`,
+  `service-public.gouv.fr`, `urssaf.fr`), and shows an act not yet in force as a
+  separate scenario.
+- Compares Micro-BIC and Régime Réel year by year, with CGI art. 39 C, past
+  deficits and depreciation, deductible CSG and the resale capital gain. Says so
+  when the gap is too small to name a winner.
 - Audits legal obligations (LMNP vs LMP, SIRET via INPI Guichet Unique, CFE
   `1447-C-SD`, forms `2031`/`2033`/`2042 C PRO`, furniture decree `2015-981`).
 - Strictly read-only: never files returns, logs into tax portals, or echoes
   sensitive identifiers. Educational preparation, not regulated tax advice.
+
+For a useful answer, give the income year, the rental type, the receipts of the
+last three years, all the furnished receipts and other income of the household,
+the dates (purchase, first letting, planned sale), the values (price, land share,
+works, furniture), the yearly expenses and the tax history of the rental.
+
+### Update the rules
+
+```bash
+cd plugins/french-lmnp/skills/declare-optimize-french-lmnp
+node scripts/rules.mjs check
+node scripts/rules.mjs compare --from 2025 --to 2026
+```
+
+The steps for a new year or a changed law are in the
+[law check protocol](skills/declare-optimize-french-lmnp/references/live-legislation-protocol.md).
+Script tests, from the repository root:
+`node --test plugins/french-lmnp/evals/scripts.test.mjs`.
 
 ## License
 

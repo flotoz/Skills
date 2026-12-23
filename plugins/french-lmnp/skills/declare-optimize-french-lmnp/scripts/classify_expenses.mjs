@@ -1,231 +1,228 @@
 #!/usr/bin/env node
 /**
- * Deterministic French LMNP/LMP invoice & expense classifier (zero dependencies).
+ * Deterministic French LMNP/LMP invoice classifier (zero dependencies).
  *
- * Enforces:
- * - Duplicate invoice removal (by invoiceNumber, or date + supplier + amountTtc)
- * - Cutoff by activityStartDate / taxYear (prior-year expenses excluded from year N charges)
- * - BOI-BIC-CHG-20-30-10 small-equipment rule: unit items <= unitThresholdHt
- *   (verified live, historically 500 EUR HT) are expensed ONLY for ongoing
- *   maintenance or unit renewals; initial furnishing or full furniture renewal
- *   exceeding unitThresholdHt in aggregate MUST be capitalized and depreciated.
- * - Flags mixed-use tools or items delivered to a personal address for user confirmation.
- *
- * Usage:
- *   node classify_expenses.mjs --help
- *   node classify_expenses.mjs --file invoices.json
- *   echo '<json>' | node classify_expenses.mjs
+ * - A repeated supplier + invoice number + amount is removed; any other
+ *   likeness is flagged, never removed.
+ * - Invoices dated before the activity, or in another year, are set apart.
+ * - BOI-BIC-CHG-20-30-10: an item up to the unit threshold (rules/<year>.json)
+ *   is a charge only for upkeep or a one-off renewal. A first furnishing or a
+ *   full renewal is judged in total.
+ * - Whatever a doubt could tip to the other side is flagged, never decided.
  */
+import {
+  isMissing,
+  parseDay,
+  readInput,
+  reqNum,
+  round2,
+  runMain,
+} from "./common.mjs";
+import { loadYear } from "./rules.mjs";
 
-import fs from "node:fs";
+const BATCHES = {
+  initial_furnishing: "Initial furnishing",
+  full_renewal: "Full renewal",
+};
+const CHARGES = ["maintenance_consumable", "recurring_charge"];
+const KINDS = [
+  ...Object.keys(BATCHES),
+  "renewal_equipment",
+  "works",
+  ...CHARGES,
+];
+const HIGHEST_VAT = 0.2;
 
-const HELP_TEXT = `Usage:
-  node classify_expenses.mjs --help
-  node classify_expenses.mjs --file <path-to-invoices.json>
-  node classify_expenses.mjs --json '<json-payload>'
-  echo '<json-payload>' | node classify_expenses.mjs
+const HELP = `Usage:
+  node classify_expenses.mjs --file invoices.json | --json '<json>' | < invoices.json
+  Option: --rules-dir <folder> (default: the bundled ../rules)
 
-Required JSON input fields:
-  taxYear (number, e.g. 2026)
-  activityStartDate (string "YYYY-MM-DD", e.g. "2026-01-01")
-  verifiedUnitThresholdHt (number — verify BOI-BIC-CHG-20-30-10 live, e.g. 500)
-  items (array of objects):
-    id (string — filename or label)
-    invoiceNumber (string, optional)
-    date (string "YYYY-MM-DD")
-    supplier (string)
-    description (string)
-    amountTtc (number)
-    amountHt (number, optional — defaults to amountTtc / 1.20 if omitted)
-    kind: "initial_furnishing" | "renewal_equipment" | "maintenance_consumable" | "recurring_charge"
-    needsAffectationCheck (boolean, optional — true if personal delivery or multipurpose tool)
+Input:
+  taxYear (income year), activityStartDate ("YYYY-MM-DD")
+  items: array of
+    id, supplier, description, date ("YYYY-MM-DD"), amountTtc
+    invoiceNumber (optional)
+    amountHt, or vatRate (0.20, 0.10, 0.055 or 0 when the invoice shows no VAT);
+      with neither, an item whose class depends on the VAT is flagged
+    kind: ${KINDS.join(" | ")}
+      full_renewal = all the furniture; renewal_equipment = one item replaced
+      works = improvement or fixture built into the property (repairs are maintenance_consumable)
+    needsAffectationCheck (true for a personal delivery or a tool with other uses)
 `;
 
-function readInput() {
-  if (process.argv.includes("--help") || process.argv.includes("-h")) {
-    process.stdout.write(HELP_TEXT);
-    process.exit(0);
-  }
-  const fileIdx = process.argv.indexOf("--file");
-  if (fileIdx !== -1 && process.argv[fileIdx + 1]) {
-    return JSON.parse(fs.readFileSync(process.argv[fileIdx + 1], "utf8"));
-  }
-  const jsonIdx = process.argv.indexOf("--json");
-  if (jsonIdx !== -1 && process.argv[jsonIdx + 1]) {
-    return JSON.parse(process.argv[jsonIdx + 1]);
-  }
-  const stdin = fs.readFileSync(0, "utf8").trim();
-  if (!stdin) {
-    throw new Error("No JSON input provided. Use --help for schema.");
-  }
-  return JSON.parse(stdin);
+function checkItem(raw, index) {
+  const label = `items[${index}] (${raw?.id ?? "no id"})`;
+  if (typeof raw?.supplier !== "string" || !raw.supplier.trim())
+    throw new Error(`${label}: supplier is required.`);
+  parseDay(raw.date, `${label} date`);
+  reqNum(raw, "amountTtc", { label: `${label} amountTtc` });
+  if (
+    !isMissing(raw.amountHt) &&
+    reqNum(raw, "amountHt", { label: `${label} amountHt` }) > raw.amountTtc
+  )
+    throw new Error(`${label}: amountHt must not exceed amountTtc.`);
+  if (!isMissing(raw.vatRate))
+    reqNum(raw, "vatRate", { max: 1, label: `${label} vatRate` });
+  if (!KINDS.includes(raw.kind))
+    throw new Error(`${label}: kind must be one of ${KINDS.join(", ")}.`);
 }
 
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+/** Lowest and highest amount without VAT that the invoice allows. */
+function htRange({ amountHt, amountTtc, vatRate }) {
+  if (!isMissing(amountHt)) return [amountHt, amountHt];
+  if (!isMissing(vatRate)) return Array(2).fill(amountTtc / (1 + vatRate));
+  return [amountTtc / (1 + HIGHEST_VAT), amountTtc];
 }
+
+const doubtOf = (item) => {
+  if (item.possibleDuplicate)
+    return "Possible duplicate: same supplier with the same date and amount, or the same invoice number with another amount. Confirm that it is a separate purchase.";
+  return item.needsAffectationCheck
+    ? "Confirm that it is used only for the furnished rental (personal delivery or a tool with other uses)."
+    : null;
+};
 
 function classify(input) {
-  const taxYear = Number(input.taxYear);
-  const activityStartDate = String(input.activityStartDate || "");
-  const thresholdHt = Number(input.verifiedUnitThresholdHt);
-  if (
-    !taxYear ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(activityStartDate) ||
-    Number.isNaN(thresholdHt)
-  ) {
-    throw new Error(
-      "Missing or invalid taxYear, activityStartDate (YYYY-MM-DD), or verifiedUnitThresholdHt.",
-    );
-  }
-  if (!Array.isArray(input.items)) {
-    throw new Error('"items" must be an array.');
-  }
+  const taxYear = reqNum(input, "taxYear");
+  const threshold = loadYear(taxYear).rules.smallEquipmentThresholdHt.value;
+  parseDay(input.activityStartDate, "activityStartDate");
+  if (!Array.isArray(input.items)) throw new Error('"items" must be an array.');
+  input.items.forEach(checkItem);
 
-  const seenInvoiceNumbers = new Set();
-  const seenFingerprints = new Set();
-
-  const duplicatesRemoved = [];
-  const excludedPriorToStart = [];
-  const excludedOtherTaxYear = [];
-  const validYearItems = [];
+  const out = {
+    deductibleExpenses: [],
+    capitalizedAssets: [],
+    flaggedForUserConfirmation: [],
+    excludedPriorToStart: [],
+    excludedOtherTaxYear: [],
+    duplicatesRemoved: [],
+  };
+  const invoicesSeen = new Map();
+  const purchasesSeen = new Map();
+  const kept = [];
 
   for (const raw of input.items) {
-    const amountTtc = Number(raw.amountTtc);
-    const amountHt =
-      raw.amountHt !== undefined && raw.amountHt !== null
-        ? Number(raw.amountHt)
-        : amountTtc / 1.2;
-    const invNo = raw.invoiceNumber ? String(raw.invoiceNumber).trim() : null;
-    const fp = `${raw.date}|${String(raw.supplier || "")
-      .toLowerCase()
-      .trim()}|${round2(amountTtc)}`;
-
-    if ((invNo && seenInvoiceNumbers.has(invNo)) || seenFingerprints.has(fp)) {
-      duplicatesRemoved.push({ id: raw.id, invoiceNumber: invNo, amountTtc });
-      continue;
-    }
-    if (invNo) seenInvoiceNumbers.add(invNo);
-    seenFingerprints.add(fp);
-
-    if (raw.date < activityStartDate) {
-      excludedPriorToStart.push({
-        id: raw.id,
-        date: raw.date,
-        description: raw.description,
-        amountTtc: round2(amountTtc),
-        reason: `Invoice date (${raw.date}) is prior to activityStartDate (${activityStartDate})`,
-      });
-      continue;
-    }
-
-    if (!String(raw.date).startsWith(`${taxYear}-`)) {
-      excludedOtherTaxYear.push({
-        id: raw.id,
-        date: raw.date,
-        amountTtc: round2(amountTtc),
-      });
-      continue;
-    }
-
-    validYearItems.push({ ...raw, amountTtc, amountHt });
-  }
-
-  // BOI-BIC-CHG-20-30-10: aggregate initial_furnishing HT
-  const confirmedInitialHt = validYearItems
-    .filter((i) => i.kind === "initial_furnishing" && !i.needsAffectationCheck)
-    .reduce((acc, i) => acc + i.amountHt, 0);
-  const capitalizeInitialBatch = confirmedInitialHt > thresholdHt;
-
-  const deductibleExpenses = [];
-  const capitalizedAssets = [];
-  const flaggedForUserConfirmation = [];
-
-  for (const item of validYearItems) {
+    const amount = round2(raw.amountTtc);
+    const number = raw.invoiceNumber ? String(raw.invoiceNumber).trim() : null;
+    const supplier = raw.supplier.toLowerCase().trim();
+    const invoice = number ? `${supplier}|${number}` : null;
+    const purchase = `${raw.date}|${supplier}|${amount}`;
+    const [htLow, htHigh] = htRange(raw);
     const entry = {
-      id: item.id,
-      date: item.date,
-      supplier: item.supplier,
-      description: item.description,
-      kind: item.kind,
-      amountHt: round2(item.amountHt),
-      amountTtc: round2(item.amountTtc),
+      id: raw.id,
+      date: raw.date,
+      supplier: raw.supplier,
+      description: raw.description,
+      kind: raw.kind,
+      ...(number ? { invoiceNumber: number } : {}),
+      amountTtc: amount,
+      amountHt: htLow === htHigh ? round2(htLow) : null,
     };
-
-    if (item.needsAffectationCheck) {
-      flaggedForUserConfirmation.push({
-        ...entry,
-        reason:
-          "Confirm 100% exclusive affectation to the furnished rental property (personal delivery address or multipurpose tool/material).",
-      });
+    if (invoice && invoicesSeen.get(invoice) === amount) {
+      out.duplicatesRemoved.push(entry);
       continue;
     }
+    const twins = purchasesSeen.get(purchase) ?? [];
+    const possibleDuplicate =
+      (invoice !== null && invoicesSeen.has(invoice)) ||
+      (twins.length > 0 && (!number || twins.includes(null)));
+    if (invoice && !invoicesSeen.has(invoice))
+      invoicesSeen.set(invoice, amount);
+    purchasesSeen.set(purchase, [...twins, number]);
 
-    if (
-      item.kind === "recurring_charge" ||
-      item.kind === "maintenance_consumable"
-    ) {
-      deductibleExpenses.push({
-        ...entry,
-        rule: "Immediate deductible charge (recurring / maintenance)",
+    if (raw.date < input.activityStartDate)
+      out.excludedPriorToStart.push(entry);
+    else if (!raw.date.startsWith(`${taxYear}-`))
+      out.excludedOtherTaxYear.push(entry);
+    else
+      kept.push({
+        entry,
+        kind: raw.kind,
+        htLow,
+        htHigh,
+        doubt: doubtOf({ ...raw, possibleDuplicate }),
       });
-    } else if (item.kind === "initial_furnishing") {
-      if (capitalizeInitialBatch || item.amountHt > thresholdHt) {
-        capitalizedAssets.push({
-          ...entry,
-          rule: "BOI-BIC-CHG-20-30-10: initial furnishing batch exceeds unit threshold in aggregate -> capitalize & depreciate",
-        });
-      } else {
-        deductibleExpenses.push({
-          ...entry,
-          rule: "Initial furnishing aggregate <= threshold -> deductible charge",
-        });
-      }
-    } else {
-      // renewal_equipment
-      if (item.amountHt <= thresholdHt) {
-        deductibleExpenses.push({
-          ...entry,
-          rule: `BOI-BIC-CHG-20-30-10: ongoing unit renewal <= ${thresholdHt} EUR HT -> deductible charge`,
-        });
-      } else {
-        capitalizedAssets.push({
-          ...entry,
-          rule: `Unit value > ${thresholdHt} EUR HT -> capitalize & depreciate`,
-        });
-      }
-    }
   }
 
-  const sumTtc = (arr) => round2(arr.reduce((s, x) => s + x.amountTtc, 0));
+  // Lowest total: sure items, lowest amounts. Highest: doubtful ones included.
+  const batches = Object.fromEntries(
+    Object.keys(BATCHES).map((kind) => {
+      const items = kept.filter((i) => i.kind === kind);
+      const sum = (list, key) => list.reduce((s, i) => s + i[key], 0);
+      return [
+        kind,
+        {
+          lowestHt: round2(
+            sum(
+              items.filter((i) => !i.doubt),
+              "htLow",
+            ),
+          ),
+          highestHt: round2(sum(items, "htHigh")),
+        },
+      ];
+    }),
+  );
+  const add = (list, item, field, text) =>
+    out[list].push({ ...item.entry, [field]: text });
+  const flagged = (item, reason) =>
+    add("flaggedForUserConfirmation", item, "reason", reason);
+  const byThreshold = (item, low, high, label) => {
+    if (low > threshold)
+      add(
+        "capitalizedAssets",
+        item,
+        "rule",
+        `${label} above ${threshold} EUR excluding VAT: depreciate (BOI-BIC-CHG-20-30-10)`,
+      );
+    else if (high <= threshold)
+      add(
+        "deductibleExpenses",
+        item,
+        "rule",
+        `${label} up to ${threshold} EUR excluding VAT: charge (BOI-BIC-CHG-20-30-10)`,
+      );
+    else
+      flagged(
+        item,
+        `${label} is between ${round2(low)} and ${round2(high)} EUR excluding VAT, on both sides of the ${threshold} EUR threshold: confirm the VAT and the doubtful items first.`,
+      );
+  };
+
+  for (const item of kept) {
+    if (item.doubt) flagged(item, item.doubt);
+    else if (CHARGES.includes(item.kind))
+      add("deductibleExpenses", item, "rule", "Recurring charge or upkeep");
+    else if (item.kind === "works")
+      add(
+        "capitalizedAssets",
+        item,
+        "rule",
+        "Improvement or fixture: depreciate with the works",
+      );
+    else if (item.kind in batches)
+      byThreshold(
+        item,
+        batches[item.kind].lowestHt,
+        batches[item.kind].highestHt,
+        `${BATCHES[item.kind]}, total`,
+      );
+    else byThreshold(item, item.htLow, item.htHigh, "Unit value");
+  }
 
   return {
     taxYear,
-    activityStartDate,
-    verifiedUnitThresholdHt: thresholdHt,
-    initialFurnishingAggregateHt: round2(confirmedInitialHt),
-    initialFurnishingCapitalizedPerBofip: capitalizeInitialBatch,
-    totalsTtc: {
-      deductibleExpenses: sumTtc(deductibleExpenses),
-      capitalizedAssets: sumTtc(capitalizedAssets),
-      flaggedForConfirmation: sumTtc(flaggedForUserConfirmation),
-      excludedPriorToStart: sumTtc(excludedPriorToStart),
-      duplicatesRemoved: sumTtc(duplicatesRemoved),
-    },
-    deductibleExpenses,
-    capitalizedAssets,
-    flaggedForUserConfirmation,
-    excludedPriorToStart,
-    excludedOtherTaxYear,
-    duplicatesRemoved,
+    activityStartDate: input.activityStartDate,
+    unitThresholdHt: threshold,
+    batches,
+    totalsTtc: Object.fromEntries(
+      Object.entries(out).map(([name, list]) => [
+        name,
+        round2(list.reduce((sum, i) => sum + i.amountTtc, 0)),
+      ]),
+    ),
+    ...out,
   };
 }
 
-try {
-  const input = readInput();
-  const output = classify(input);
-  process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
-} catch (err) {
-  process.stderr.write(`ERROR: ${err.message}\n`);
-  process.exit(1);
-}
+runMain(() => classify(readInput(HELP)));

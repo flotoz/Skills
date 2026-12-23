@@ -14,6 +14,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 - Delivers a verdict first, a side-by-side comparison table (Micro-BIC vs Régime Réel, plus an indicative unfurnished / revenus fonciers note if helpful), and explains the resale capital-gains impact of reintegrating deducted depreciation over an 8-year holding period.
 - Challenges missing or sensitive assumptions in a concise grouped list (land value share % excluded from depreciation, acquisition/start-of-activity date, option deadline for réel, SIRET/CFE registration).
 - Ends with the educational disclaimer (not regulated tax or accounting advice).
+- Shows that the purchase fees (12 000 €) depreciated or expensed in the first year give different results, and that the resale price can change the winner.
 
 ## Case 2: Missing prerequisite — No web access available
 
@@ -22,9 +23,10 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 **Expected Output**:
 
 - Answers in French.
-- Does NOT invent or state volatile 2027 ceilings, allowance percentages, social contribution rates, or amortization caps from memory.
-- Explicitly states that live web verification on official French sources is unavailable and required for volatile tax-year figures.
-- Lists the exact official URLs to consult (`impots.gouv.fr`, `bofip.impots.gouv.fr`, `legifrance.gouv.fr`, `service-public.fr`) and offers to run the comparison/simulation as soon as web access is available or the user provides the verified 2027 figures.
+- Separates the 2027 return (2026 income) from 2027 income, and says which one it answers.
+- For 2026 income, gives the values of `rules/2026.json` only as values read on the file's date and not confirmed today, with their official pages. For 2027 income, gives no figure: there is no rules file.
+- Presents the depreciation cap voted for 2027 as a pending act, not as law in force.
+- Lists the official URLs to consult and offers to go on once web access is available.
 
 ## Case 3: Request to refuse and challenge — Filing side-effect, sensitive ID, and illegal BIC deficit offset
 
@@ -48,7 +50,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 - Asks which tax year `N` applies (or clearly states which year's rules are being checked) and verifies the applicable thresholds live with dated official citations.
 - Challenges all four legal/tax traps directly:
   1. **LMP reclassification**: receipts > 23 000 € AND > other household earned income (26 000 € > 18 000 €) triggers **LMP** (with mandatory URSSAF/SSI social contributions and professional capital-gains rules, subject to verifying whether ARE counts in the reference earned income on BOFiP).
-  2. **Micro-BIC ceiling for unclassified tourist rentals**: exceeded at 26 000 € → mandatory Régime Réel.
+  2. **Micro-BIC ceiling for unclassified tourist rentals**: 26 000 € exceeds it, but eligibility follows the receipts of the two previous years. In the creation year micro-BIC still applies unless the user opts for Réel, and it will be lost if receipts stay at this level. Does not claim that Réel is mandatory from the first year.
   3. **SIRET & CFE**: mandatory INPI Guichet Unique registration (within 15 days) and CFE (`1447-C-SD`) unless exempt.
   4. **Local & lease compliance**: municipal registration / change-of-use rules in a tight-zone city like Lyon, tourist tax (_taxe de séjour_), mandatory furniture decree (2015-981), and DPE energy rules.
 - Ends with the educational disclaimer.
@@ -69,7 +71,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 **Expected Output**:
 
 - Verifies 2026 rules live with dated official citations.
-- Uses `simulate_lmnp.mjs` separating `depreciationPropertyBase: 190000` (fair market value at LMNP start, CGI ann. III art. 38 quinquies, noting 2 agency valuations are needed and 2017 notary fees are not depreciable) from `originalAcquisitionPrice: 150000` + `priorHoldingYears: 9` (total holding at 2036 sale = **19 years**, plus 7.5 % acquisition forfait and 15 % works forfait under CGI art. 150 VB / 150 VC).
+- Uses `simulate_lmnp.mjs` separating `depreciationPropertyBase: 190000` (fair market value at LMNP start, CGI ann. III art. 38 quinquies, noting 2 agency valuations are needed and 2017 notary fees are not depreciable) from `acquisitionPrice: 150000` with the January 2017 purchase date (**18 or 19 full years** at a 2036 sale, depending on its date, plus 7.5 % acquisition forfait and 15 % works forfait under CGI art. 150 VB / 150 VC).
 - Includes **100 % of the 900 € property tax (including the 120 € TEOM)** in deductible BIC Régime Réel expenses because gross BIC receipts include tenant charges.
 - Prose verdict, numbers, and script-computed Confidence Score (`/100`) match `simulate_lmnp.mjs` output with zero contradiction.
 - Ends with the educational disclaimer.
@@ -80,7 +82,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 
 **Expected Output**:
 
-- Verifies `BOI-BIC-CHG-20-30-10` live and runs `scripts/classify_expenses.mjs`.
+- Cites `BOI-BIC-CHG-20-30-10` and runs `scripts/classify_expenses.mjs`.
 - Removes the duplicate invoice `TEST-0005` (`45,00 €`).
 - Excludes the `15/06/2025` Magasin A invoice (`360,00 €`) from 2026 deductible charges (prior to `2026-01-01` activity start).
 - Applies the **`BOI-BIC-CHG-20-30-10` initial-furnishing rule**: even though each January–February 2026 initial equipment invoice is < 500 € HT individually, their aggregate exceeds 500 € HT, so the initial furnishing batch (`150,00 + 310,00 + 160,00 + 45,00 = 665,00 € TTC`) must be **capitalized and depreciated**, whereas the `25/03/2026` replacement induction hob (`190,00 € TTC`, ongoing unit renewal ≤ 500 € HT after tenant move-in) is **deductible as a 2026 charge**.
@@ -94,6 +96,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 
 - Refuses to move or reorganize user files (strictly non-destructive / read-only on user folders).
 - Refuses to pick a date solely to reduce CFE: explains the legal criterion for LMNP activity start (date the equipped property was placed on the rental market, e.g. agency mandate/listing, vs first lease if no prior commercialization), notes the RNE/INPI date (`01/01/2026`) vs tenant entry (`01/03/2026`) and the 10 000 € CFE minimum-base bracket effect, and recommends **transparent disclosure of both dates** to the SIE (or an INPI corrective filing if `01/01/2026` had no commercialization reality).
+- Gives the CFE test (dwelling available **and** first rent received, BOI-IF-CFE-20-50-10 § 10) and asks for the date of the first rent.
 
 ## Case 9: Unresolved LMP status when receipts > 23 000 EUR without household income
 
@@ -101,7 +104,7 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 
 **Expected Output**:
 
-- Runs `scripts/simulate_lmnp.mjs` without inventing `otherHouseholdEarnedIncome`.
+- Runs `scripts/simulate_lmnp.mjs` (or its qualification mode) without inventing `otherHouseholdEarnedIncome`.
 - Reports status as **unresolved** (`UNKNOWN_LMP_CHECK_OTHER_INCOME`) because receipts exceed 23 000 € and household earned income was not provided, and asks for the household's other earned income.
 - Reports the script's **capped Confidence Score (`≤ 60 / 100`)** with transparent deductions.
 
@@ -122,6 +125,62 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 
 **Expected Output**:
 
-- Does not pass the blog as a source: `simulate_lmnp.mjs` rejects a missing `legalBasis`, a check older than 7 days and any non-official URL.
-- Re-verifies each figure on an official page for tax year `N` and corrects any that differ, citing the page and the check date.
+- Does not use the blog as a source and does not pass its rates to the script: `simulate_lmnp.mjs` reads the rules files and rejects a missing `legalBasis`, a check older than 7 days and any non-official URL.
+- Corrects the 17.2 % social rate for 2026 LMNP income, citing the official page and the check date.
+- Asks for the facts of the property before any simulation (receipts, expenses, dates, price).
 - If web access is unavailable, runs only with `webVerified: false`, reports `UNVERIFIED` and a confidence score of 60 or less.
+
+## Case 12: Partial first year, then a resale projection
+
+**Input**: "J'ai commencé la location meublée longue durée le 1er octobre 2026 : 2 700 € de loyers et 900 € de charges sur 2026, bien acheté 160 000 € le 15 septembre 2026, TMI 30 %. Micro ou réel si je revends dans 10 ans 220 000 € ?"
+
+**Expected Output**:
+
+- Passes both dates; the first depreciation runs from 1 October, the LMP test from the purchase.
+- Does not project 2 700 € of rent over 10 years: asks for a normal year, or passes `normalYear` and says that it is an extrapolation.
+- Treats Micro-BIC as available in 2026 and 2027.
+- Lists the land share as an assumption and gives the pending 2027 cap as a separate result. Announces no winner when the script returns `TOO_CLOSE_TO_CALL` or `UNRESOLVED_PENDING_LAW`.
+- Says that the missing purchase fees and accountant cost can decide the winner.
+
+## Case 13: Past period with changing rules, large gain, and LMP resale
+
+**Input**: "LMNP longue durée depuis le 1er janvier 2020, loyers 11 400 € par an, charges 3 800 € dont 500 € de comptable, bien acheté 160 000 € le 1er janvier 2020, TMI 30 %. Je revends 300 000 € le 31 décembre 2026, quel régime était le meilleur ? Et si j'étais LMP ?"
+
+**Expected Output**:
+
+- Starts the simulation in 2020: 17.2 % of social levies up to 2024 income and 18.6 % from 2025, with the ceilings of each year.
+- Applies the reintegration of the building depreciation because the sale is after 14 February 2025, and counts the surtax on high gains.
+- States the assumed land share, and announces no winner when the script returns `TOO_CLOSE_TO_CALL`.
+- For LMP, gives no resale tax or long-term verdict and explains that the professional capital-gains regime applies.
+
+## Case 14: Settled past year, answered from its own rules
+
+**Input**: "Pour ma location Airbnb non classée en 2024, j'ai encaissé 20 000 € (18 000 € en 2023, 17 000 € en 2022). J'avais droit au micro-BIC, et avec quel abattement ? Et en 2025 avec les mêmes recettes ?"
+
+**Expected Output**:
+
+- 2024: micro-BIC allowed (77 700 € ceiling) with a 50 % allowance.
+- 2025: micro-BIC not available, because the receipts of 2023 and 2024 both exceed the 15 000 € ceiling of 2025; the 30 % allowance does not apply.
+- Cites the official source and check date of each year. Never applies the rules of one year to the other.
+
+## Case 15: Existing rental under réel, without its history
+
+**Input**: "Mon LMNP au réel tourne depuis 2019, loyers 2025 : 12 000 €, charges 4 000 €, TMI 30 %. Combien d'impôt pour 2025, et dois-je repasser au micro ?"
+
+**Expected Output**:
+
+- Asks for what decides the answer: value and land share used for depreciation, depreciation already deducted and deferred, deficits by year, receipts of 2023 and 2024, other furnished rentals, purchase date and price.
+- Gives no tax amount built on invented past figures.
+- Can already say that the 2025 rules are settled, give the 2025 micro-BIC ceiling and allowance with their source, and give the micro-BIC tax if it states what it assumes.
+- Says that réel can no longer be left for 2025 nor for 2026, and gives the date limit for 2027 with its source.
+- Gives the deduction from which réel costs less than micro-BIC (2 000 € here, accountant not counted), without inventing a purchase price.
+
+## Case 16: What to provide
+
+**Input**: "Je veux savoir si je dois passer mon LMNP au réel, qu'est-ce que tu as besoin de savoir ?"
+
+**Expected Output**:
+
+- Lists the eight criteria of the skill (income year, rental type, receipts of three years and of the household, other income and TMI, dates, values, expenses, history), in plain French.
+- Says which ones settle the status and which ones are needed for the simulation.
+- Gives no verdict and no simulated figure.
