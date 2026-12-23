@@ -814,13 +814,18 @@ describe("answers without every input", () => {
   it("names the omitted figures that favour one regime", () => {
     const names = sim({}).omittedInputs.map((w) => w.split(" ")[0]);
     assert.deepEqual(names, [
+      "ownership",
       "accountingFees",
       "acquisitionFees",
       "furnitureValue",
     ]);
     assert.deepEqual(
-      sim({ accountingFees: 0, acquisitionFees: 0, furnitureValue: 0 })
-        .omittedInputs,
+      sim({
+        ownership: "sole",
+        accountingFees: 0,
+        acquisitionFees: 0,
+        furnitureValue: 0,
+      }).omittedInputs,
       [],
     );
   });
@@ -1204,5 +1209,374 @@ describe("first furnishing spread over several periods", () => {
       { ...renewal, invoiceNumber: "2" },
     );
     assert.equal(out.flaggedForUserConfirmation.length, 1);
+  });
+});
+
+describe("form boxes", () => {
+  const forms = (year) => ok("rules.mjs", ["forms", "--year", String(year)]);
+
+  it("change meaning from one year to the next", () => {
+    const line = (year, key) => forms(year).personalReturn.lines[key][0];
+    assert.equal(line(2024, "lmnp.micro.other"), "5ND");
+    assert.equal(line(2025, "lmnp.micro.other"), "5NI");
+    assert.equal(line(2025, "lmnp.microSocial.unclassified"), "5NK");
+    assert.equal(
+      forms(2021).personalReturn.linesWithoutApprovedBody[
+        "lmnp.reel.profit"
+      ][0],
+      "5NK",
+    );
+    assert.equal(
+      forms(2023).personalReturn.linesWithoutApprovedBody,
+      undefined,
+    );
+    assert.equal(forms(2025).personalReturn.priorLmnpDeficits["5GI"], 2023);
+    const { formChanges } = ok("rules.mjs", [
+      "compare",
+      "--from",
+      "2024",
+      "--to",
+      "2025",
+    ]);
+    assert.ok(formChanges["lmnp.micro.other"]);
+  });
+
+  it("are refused when wrong, unsourced or from another year", () => {
+    const check = (name, edit, pattern) =>
+      fails(
+        "rules.mjs",
+        ["check", ...editedRules(name, "forms/2025.json", edit)],
+        pattern,
+      );
+    check(
+      "box",
+      (d) => (d.personalReturn.lines["lmnp.reel.profit"] = ["5NA", "5OA"]),
+      /invalid box/,
+    );
+    check("source", (d) => (d.personalReturn.source = "x"), /unknown source/);
+    check(
+      "shift",
+      (d) => (d.personalReturn.priorLmnpDeficits["5GJ"] = 2023),
+      /ten years/,
+    );
+    check(
+      "archive",
+      (d) =>
+        (d.sources.cpro.archivedCopy =
+          "https://web.archive.org/web/20260101000000/https://example.com/a.pdf"),
+      /archivedCopy/,
+    );
+    fails("rules.mjs", ["forms", "--year", "2019"], /No forms file/);
+  });
+});
+
+describe("ownership", () => {
+  it("excludes an indivision from micro-BIC, and warns for spouses", () => {
+    const out = sim({ ownership: "indivision" });
+    assert.equal(out.microBic.eligible, false);
+    assert.equal(out.comparison.recommendedRegime, "REGIME_REEL_MANDATORY");
+    assert.match(out.microBic.source, /BOI-BIC-DECLA-10-10-20/);
+    assert.match(out.regimeChoice.rule, /no option/);
+    const spouses = sim({ ownership: "spouses_indivision" });
+    assert.equal(spouses.microBic.eligible, null);
+    assert.equal(
+      spouses.comparison.recommendedRegime,
+      "UNRESOLVED_MICRO_ELIGIBILITY",
+    );
+    assert.match(spouses.microBic.ownershipWarning, /SIE/);
+    assert.ok(sim({}).omittedInputs.some((w) => /ownership/.test(w)));
+    assert.equal(
+      sim({ ownership: "sole" }).omittedInputs.some((w) => /ownership/.test(w)),
+      false,
+    );
+  });
+});
+
+describe("declaration", () => {
+  const reel = (over = {}) => ({
+    propertyCharges: 2000,
+    taxes: 1000,
+    interest: 1500,
+    activityCharges: 0,
+    depreciation: 5000,
+    deferredDepreciation: 0,
+    ...over,
+  });
+  const activity = (over = {}) => ({
+    regime: "reel",
+    ownership: "sole",
+    split: [{ declarant: "1", share: 1 }],
+    receipts: [{ category: "long_term", amount: 12000 }],
+    ...(over.regime === "micro" ? {} : { reel: reel() }),
+    ...over,
+  });
+  const input = (activities, over = {}) => ({
+    taxYear: 2025,
+    status: "LMNP",
+    activities: [activities].flat(),
+    priorLmnpDeficits: [],
+    ...over,
+  });
+  const prepare = (...args) =>
+    ok("prepare_declaration.mjs", json(input(...args)));
+  const refuses = (pattern, ...args) =>
+    fails("prepare_declaration.mjs", json(input(...args)), pattern);
+  const boxes = (out) =>
+    Object.fromEntries(out.personalReturn.map((b) => [b.box, b.amount]));
+  const lines = (out) =>
+    Object.fromEntries(
+      out.activities[0].businessReturn.map((l) => [l.line, l.amount]),
+    );
+  const social = (out) =>
+    Object.fromEntries(out.socialSection.map((l) => [l.box, l.amount]));
+
+  it("gives the profit before past deficits, which have their own boxes", () => {
+    const out = prepare(
+      activity({ reel: reel({ deferredDepreciation: 4000 }) }),
+      { priorLmnpDeficits: [{ year: 2023, amount: 1000 }] },
+    );
+    assert.deepEqual(boxes(out), { "5NA": 1000, "5GI": 1000 });
+    const l = lines(out);
+    assert.deepEqual(
+      [l[218], l[242], l[244], l[254], l[294], l[312], l[350], l[370]],
+      [12000, 2000, 1000, 5000, 1500, 2500, 1500, 1000],
+    );
+    assert.equal(l[360], undefined);
+    assert.equal(out.activities[0].deferredDepreciation.end, 2500);
+    assert.equal(out.household.taxableAfterPastDeficits, 0);
+    assert.ok(out.attachments.some((a) => /BOI-FORM-000038/.test(a)));
+    assert.ok(out.warnings.some((w) => /This is a choice/.test(w)));
+    assert.ok(
+      out.warnings.some((w) => /season for 2025 income is over/.test(w)),
+    );
+  });
+
+  it("never makes a deficit with depreciation, but does with charges", () => {
+    const capped = prepare(activity({ reel: reel({ depreciation: 9000 }) }));
+    assert.equal(boxes(capped)["5NA"], 0);
+    assert.equal(lines(capped)[314], 1500);
+    assert.equal(lines(capped)[318], 1500);
+    assert.equal(capped.activities[0].deferredDepreciation.end, 1500);
+    // The accountant is not a charge of the property (art. 39 C limit).
+    const loss = prepare(
+      activity({ reel: reel({ depreciation: 9000, activityCharges: 600 }) }),
+    );
+    assert.equal(boxes(loss)["5NY"], 600);
+    assert.deepEqual(loss.household.deficitsCarriedToNextYear, [
+      { year: 2025, amount: 600 },
+    ]);
+  });
+
+  it("agrees with the simulator on the réel result", () => {
+    const year = sim({ accountingFees: 0 }).regimeReel;
+    const out = prepare(
+      activity({
+        receipts: [{ category: "long_term", amount: 11400 }],
+        reel: reel({
+          propertyCharges: 3800,
+          taxes: 0,
+          interest: 0,
+          depreciation:
+            year.depreciationDeducted + year.depreciationCarriedForward,
+        }),
+      }),
+    );
+    assert.equal(boxes(out)["5NA"], Math.round(year.taxableBase));
+    assert.ok(
+      Math.abs(
+        out.activities[0].deferredDepreciation.end -
+          year.depreciationCarriedForward,
+      ) < 0.02,
+    );
+  });
+
+  it("gives gross receipts per category and declarant under micro-BIC", () => {
+    const micro = (over) => activity({ regime: "micro", ...over });
+    const out = prepare([
+      micro({
+        receipts: [
+          { category: "long_term", amount: 9000 },
+          { category: "managed_residence", amount: 1000 },
+          { category: "unclassified_tourist", amount: 4000 },
+        ],
+        socialContributions: false,
+      }),
+      micro({
+        split: [{ declarant: "2", share: 1 }],
+        receipts: [{ category: "classified_tourist", amount: 30000 }],
+        socialContributions: true,
+      }),
+    ]);
+    assert.deepEqual(boxes(out), { "5NI": 10000, "5NH": 4000, "5OJ": 30000 });
+    assert.deepEqual(social(out), { DSYB: true });
+    assert.equal(out.household.resultBeforePastDeficits, 22800);
+    const old = prepare(
+      micro({ receipts: [{ category: "long_term", amount: 9000 }] }),
+      {
+        taxYear: 2024,
+      },
+    );
+    assert.deepEqual(boxes(old), { "5ND": 9000 });
+  });
+
+  it("keeps the largest number of months, and does not add them up", () => {
+    const part = activity({ regime: "micro", exerciseMonths: 7 });
+    assert.equal(boxes(prepare([part, part]))["5CD"], 7);
+  });
+
+  it("uses the box of the special allowance only where the form has it", () => {
+    const zone = activity({
+      regime: "micro",
+      socialContributions: false,
+      receipts: [
+        { category: "classified_tourist", amount: 10000, zoneAllowance: true },
+      ],
+    });
+    assert.deepEqual(boxes(prepare(zone, { taxYear: 2023 })), { "5QS": 10000 });
+    const out = prepare(zone, { taxYear: 2024 });
+    assert.deepEqual(boxes(out), { "5NG": 10000 });
+    assert.ok(out.warnings.some((w) => /no box/.test(w)));
+    refuses(/zoneAllowance/, zone);
+  });
+
+  it("splits by approved body up to 2022", () => {
+    const year = { taxYear: 2021 };
+    refuses(/approvedManagementBody/, activity(), year);
+    const without = activity({ reel: reel({ approvedManagementBody: false }) });
+    const out = prepare(without, year);
+    assert.deepEqual(boxes(out), { "5NK": 2500 });
+    assert.equal(out.activities[0].businessReturn[0].line, null);
+  });
+
+  it("sends the gross social income apart from the tax result", () => {
+    const out = prepare(
+      activity({
+        receipts: [{ category: "unclassified_tourist", amount: 30000 }],
+        socialContributions: true,
+        reel: reel({ ownerSocialContributions: 4000 }),
+      }),
+    );
+    assert.deepEqual(boxes(out), { "5NM": 16500 });
+    assert.deepEqual(social(out), { DSYA: true, DSDE: 20500 });
+    assert.equal(lines(out)[252], 4000);
+    assert.equal(lines(out)[693], 20500);
+  });
+
+  const sale = (over = {}) => ({
+    saleDate: "2025-06-30",
+    acquisitionDate: "2015-01-15",
+    netSalePrice: 200000,
+    landSalePrice: 40000,
+    landCost: 30000,
+    buildingCost: 120000,
+    depreciationDeducted: 50000,
+    professionalYears: 7,
+    averageReceiptsBeforeVat: 108000,
+    ...over,
+  });
+  const lmp = (over) =>
+    prepare(
+      activity({
+        receipts: [{ category: "long_term", amount: 60000 }],
+        reel: reel({
+          propertyCharges: 20000,
+          taxes: 0,
+          interest: 0,
+          depreciation: 30000,
+        }),
+        sale: sale(over),
+      }),
+      { status: "LMP" },
+    );
+
+  it("splits and exempts a professional gain", () => {
+    const out = lmp();
+    const { gain, shortTerm, longTerm, exemptShare } =
+      out.activities[0].professionalGain;
+    assert.deepEqual(
+      [gain, shortTerm, longTerm, exemptShare],
+      [100000, 50000, 50000, 0.5],
+    );
+    assert.deepEqual(boxes(out), { "5KC": 35000, "5DK": 25000, "5KE": 25000 });
+    // The exempt short-term gain stays in the social base.
+    assert.deepEqual(social(out), { DSDE: 60000 });
+    const early = lmp({ professionalYears: 4 });
+    assert.equal(boxes(early)["5KE"], 50000);
+    const full = lmp({ averageReceiptsBeforeVat: 80000 });
+    assert.deepEqual(boxes(full), { "5KC": 10000 });
+    const recent = lmp({ acquisitionDate: "2024-01-15", professionalYears: 1 });
+    assert.deepEqual(boxes(recent), { "5KC": 110000, "5DK": 100000 });
+  });
+
+  it("keeps a loss on the building short term", () => {
+    const { professionalGain } = lmp({
+      netSalePrice: 90000,
+      landSalePrice: 30000,
+    }).activities[0];
+    assert.deepEqual(
+      [professionalGain.shortTerm, professionalGain.longTerm],
+      [-10000, 0],
+    );
+  });
+
+  it("does not use LMNP deficits as LMP, and flags the micro box", () => {
+    const out = prepare(
+      activity({
+        regime: "micro",
+        receipts: [{ category: "unclassified_tourist", amount: 30000 }],
+      }),
+      { status: "LMP", priorLmnpDeficits: [{ year: 2020, amount: 500 }] },
+    );
+    assert.deepEqual(boxes(out), { "5KP": 30000 });
+    assert.ok(out.warnings.some((w) => /30 %/.test(w)));
+    assert.ok(out.warnings.some((w) => /LMNP deficits cannot/.test(w)));
+  });
+
+  it("gives no box for a year whose forms are not out", () => {
+    const out = prepare(activity(), { taxYear: 2026 });
+    assert.equal(out.draft, true);
+    assert.deepEqual(
+      out.personalReturn.map((b) => [b.box, b.amount]),
+      [[null, 2500]],
+    );
+    assert.match(out.personalReturn[0].label, /non professionnelles.*réel/);
+    assert.equal(out.businessReturnDeadline.date, "2027-05-04");
+    assert.ok(out.warnings.some((w) => /Never reuse/.test(w)));
+  });
+
+  it("refuses what would give a wrong return", () => {
+    const micro = { regime: "micro" };
+    refuses(/indivision/, activity({ ...micro, ownership: "indivision" }));
+    refuses(
+      /socialContributions/,
+      activity({
+        ...micro,
+        receipts: [{ category: "classified_tourist", amount: 1 }],
+      }),
+    );
+    refuses(/privateGain/, activity({ sale: sale() }));
+    refuses(
+      /deferredDepreciationUsed/,
+      activity({
+        reel: reel({
+          deferredDepreciation: 100,
+          deferredDepreciationUsed: 200,
+        }),
+      }),
+    );
+    refuses(/priorLmnpDeficits/, activity(), { priorLmnpDeficits: undefined });
+    refuses(/share/, activity({ split: [{ declarant: "1", share: 0.5 }] }));
+  });
+
+  it("lists lost deficits and the reference-income box of an LMNP sale", () => {
+    const out = prepare(activity(), {
+      priorLmnpDeficits: [
+        { year: 2014, amount: 700 },
+        { year: 2015, amount: 300 },
+      ],
+      privateGain: 12000,
+    });
+    assert.deepEqual(boxes(out), { "5NA": 2500, "5GA": 300, "3VZ": 12000 });
+    assert.ok(out.warnings.some((w) => /2014 \(700 EUR\)/.test(w)));
   });
 });

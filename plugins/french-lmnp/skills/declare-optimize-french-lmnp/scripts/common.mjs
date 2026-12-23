@@ -10,6 +10,7 @@ export const CATEGORIES = [
   "chambre_hotes",
   "managed_residence",
 ];
+export const OWNERSHIPS = ["sole", "spouses_indivision", "indivision"];
 const OFFICIAL_HOSTS = [
   "legifrance.gouv.fr",
   "impots.gouv.fr",

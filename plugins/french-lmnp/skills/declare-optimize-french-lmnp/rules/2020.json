@@ -57,6 +57,18 @@
       "title": "BOI-IR-BASE-10-10-20 (12/05/2021), § 50 to 70",
       "url": "https://bofip.impots.gouv.fr/bofip/1436-PGP.html/identifiant=BOI-IR-BASE-10-10-20-20210512",
       "checkedOn": "2026-12-23"
+    },
+    "nonsal": {
+      "title": "DGFiP, Brochure pratique 2021 (income 2020), \"Locations meublées non professionnelles\"",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2021/pdf_som/11-revenus_non_salaries_165a184.pdf",
+      "archivedCopy": "https://web.archive.org/web/20220302052051/https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2021/pdf_som/11-revenus_non_salaries_165a184.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "csg": {
+      "title": "DGFiP, Brochure pratique 2022, \"CSG déductible calculée sur les revenus 2020, payée en 2021\"",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2022/pdf_som/12-charges_ded_rev_205a216.pdf",
+      "archivedCopy": "https://web.archive.org/web/20220401100142/https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2022/pdf_som/12-charges_ded_rev_205a216.pdf",
+      "checkedOn": "2026-12-23"
     }
   },
   "rules": {
@@ -125,9 +137,8 @@
     "deductibleCsgRate": {
       "value": 0.068,
       "unit": "share of LMNP profit, deducted from the income of the next year",
-      "source": "ps",
-      "status": "to_verify",
-      "note": "Read on documents about later years only."
+      "source": "csg",
+      "status": "verified"
     },
     "cfeExemptionReceiptCeiling": {
       "value": 5000,
@@ -189,6 +200,21 @@
       "value": 10700,
       "unit": "EUR per year",
       "source": "foncier",
+      "status": "verified"
+    },
+    "guestRoomSocialIncomeThreshold": {
+      "value": 5348,
+      "unit": "EUR of taxable guest-room income per year (13 % of the social security ceiling)",
+      "source": "nonsal",
+      "status": "verified"
+    },
+    "primaryResidenceRentCap": {
+      "value": {
+        "ileDeFrance": 190,
+        "otherRegions": 140
+      },
+      "unit": "EUR per m² and year, charges excluded",
+      "source": "nonsal",
       "status": "verified"
     }
   }

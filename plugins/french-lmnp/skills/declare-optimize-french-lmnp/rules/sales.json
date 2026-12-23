@@ -21,6 +21,11 @@
       "title": "BOI-RFPI-TPVIE-20 (18/07/2023)",
       "url": "https://bofip.impots.gouv.fr/bofip/8597-PGP.html/identifiant=BOI-RFPI-TPVIE-20-20230718",
       "checkedOn": "2026-12-23"
+    },
+    "lmpGain": {
+      "title": "BOI-BIC-CHAMP-40-20 (19/08/2026), § 400 to 430: CGI art. 151 septies for professional landlords",
+      "url": "https://bofip.impots.gouv.fr/bofip/3610-PGP.html/identifiant=BOI-BIC-CHAMP-40-20-20260819",
+      "checkedOn": "2026-12-23"
     }
   },
   "rules": {
@@ -193,6 +198,23 @@
             ]
           },
           "source": "surtax",
+          "status": "verified"
+        }
+      ]
+    },
+    "professionalGainExemption": {
+      "unit": "average receipts before VAT of the two calendar years before the sale; professional years add up",
+      "periods": [
+        {
+          "from": "2020-01-01",
+          "to": null,
+          "value": {
+            "fullUpTo": 90000,
+            "noneFrom": 126000,
+            "minProfessionalYears": 5,
+            "shortTermUnderYears": 2
+          },
+          "source": "lmpGain",
           "status": "verified"
         }
       ]

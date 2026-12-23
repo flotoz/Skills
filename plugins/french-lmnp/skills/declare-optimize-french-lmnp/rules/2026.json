@@ -200,6 +200,20 @@
       "unit": "EUR per year",
       "source": "foncier2025",
       "status": "verified"
+    },
+    "guestRoomSocialIncomeThreshold": {
+      "value": null,
+      "unit": "EUR of taxable guest-room income per year (13 % of the social security ceiling)",
+      "source": "meuble",
+      "status": "to_verify",
+      "note": "Not read yet for 2026. Look for it before use; never reuse the 2025 figure."
+    },
+    "primaryResidenceRentCap": {
+      "value": null,
+      "unit": "EUR per m² and year, charges excluded",
+      "source": "meuble",
+      "status": "to_verify",
+      "note": "Not read yet for 2026. Look for it before use; never reuse the 2025 figure."
     }
   }
 }

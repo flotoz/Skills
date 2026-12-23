@@ -3,9 +3,9 @@ name: declare-optimize-french-lmnp
 description: >-
   Advises on French furnished rental (LMNP/LMP) tax declaration and optimization
   for any income year with dated rules: micro-BIC vs régime réel, resale,
-  invoice triage, SIRET/CFE/lease checks. Use for location meublée, LMNP, LMP,
-  micro-BIC, régime réel, amortissement, CFE 1447-C, 2033, 2042 C PRO, or
-  Airbnb France.
+  return boxes, invoice triage, SIRET/CFE/lease checks. Use for location meublée,
+  LMNP, LMP, micro-BIC, régime réel, amortissement, CFE 1447-C, 2031, 2033, cases
+  2042 C PRO, or Airbnb France.
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -27,7 +27,8 @@ weak assumption before concluding.
 ## Where the figures come from
 
 `rules/<year>.json` holds the rules of one income year, `rules/sales.json` the
-sale rules by **sale date**, and `rules/pending/` the acts not in force yet.
+sale rules by **sale date**, `rules/forms/<year>.json` the boxes of the returns, and
+`rules/pending/` the acts not in force yet.
 Each value has an official source, a check date and a status.
 
 | Income year                   | What to do                                                                  |
@@ -41,6 +42,8 @@ Each value has an official source, a check date and a status.
 
 - **No figure from memory.** A ceiling, rate, allowance or cap comes from a
   rules file or from an official page opened today, with its link and date.
+- **No box from memory.** Box numbers change meaning between years: take them from
+  the script or the form of that income year, or say that they are missing.
 - **Law in force only.** An act counts once published in the _Journal officiel_.
   Show a pending act as a separate "if promulgated" result, never mixed in.
   While one can still change the year, call the verdict **provisional**.
@@ -132,6 +135,12 @@ echo '{"taxYear":2025,"rentalCategory":"long_term","purchaseDate":"2025-01-01","
 - When the annual and the resale verdicts differ, lead with the one that matches
   the user's horizon and give the other in one sentence.
 
+**Returns.** To fill in a return or name its boxes, read
+[references/prepare-the-return.md](references/prepare-the-return.md), then run
+`node "<skill-dir>/scripts/prepare_declaration.mjs" --file return.json` (`--help`
+lists the inputs). It gives the boxes and amounts for LMNP and LMP, the attachments,
+the stock and deficits carried forward, and its `warnings`: report them all.
+
 ### 5. Audit obligations and traps
 
 Go through
@@ -168,7 +177,8 @@ simulation:
    salaries), and its marginal tax rate (TMI).
 5. **Dates**: purchase or completion, first furnished letting, planned sale.
 6. **Values**: purchase price, market value when the letting started (home owned
-   before), land share, works, furniture, purchase fees, share of each owner.
+   before), land share, works, furniture, purchase fees, share of each owner and
+   how it is owned (alone, spouses, _indivision_).
 7. **Yearly expenses**, with loan interest and accountant shown separately.
 8. **History**: regime used, depreciation already deducted or deferred, deficits
    by year, purchase fees already expensed; for 2020 to 2022, approved management

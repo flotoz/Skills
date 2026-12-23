@@ -70,6 +70,9 @@ it in the Skills settings.
 - Compares Micro-BIC and Régime Réel year by year, with CGI art. 39 C, past
   deficits and depreciation, deductible CSG and the resale capital gain. Says so
   when the gap is too small to name a winner.
+- Prepares the return: forms, box numbers of that income year (2020 to 2025) and
+  amounts for LMNP and LMP, micro-BIC or réel, with deficits, deferred depreciation,
+  the social section and an LMP sale.
 - Audits legal obligations (LMNP vs LMP, SIRET via INPI Guichet Unique, CFE
   `1447-C-SD`, forms `2031`/`2033`/`2042 C PRO`, furniture decree `2015-981`).
 - Strictly read-only: never files returns, logs into tax portals, or echoes
@@ -85,7 +88,8 @@ works, furniture), the yearly expenses and the tax history of the rental.
 ```bash
 cd plugins/french-lmnp/skills/declare-optimize-french-lmnp
 node scripts/rules.mjs check
-node scripts/rules.mjs compare --from 2025 --to 2026
+node scripts/rules.mjs compare --from 2024 --to 2025
+node scripts/rules.mjs forms --year 2025
 ```
 
 The steps for a new year or a changed law are in the

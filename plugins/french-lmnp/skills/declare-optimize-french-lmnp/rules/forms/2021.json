@@ -1,0 +1,71 @@
+{
+  "incomeYear": 2021,
+  "filingYear": 2022,
+  "sources": {
+    "cpro": {
+      "title": "2042 C PRO, 2021 income",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2022/pdf_som/2042-CPRO.pdf",
+      "archivedCopy": "https://web.archive.org/web/20220401100123/https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2022/pdf_som/2042-CPRO.pdf",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "personalReturn": {
+    "source": "cpro",
+    "lines": {
+      "lmnp.months": ["5CD", "5DD", "5FD"],
+      "lmnp.ceased": ["5CF", "5CI", "5CM"],
+      "lmnp.micro.classified": ["5NG", "5OG", "5PG"],
+      "lmnp.micro.unclassified": ["5ND", "5OD", "5PD"],
+      "lmnp.micro.other": ["5ND", "5OD", "5PD"],
+      "lmnp.microSocial.classified": ["5NJ", "5OJ", "5PJ"],
+      "lmnp.microSocial.unclassified": ["5NW", "5OW", "5PW"],
+      "lmnp.microSocial.other": ["5NW", "5OW", "5PW"],
+      "lmnp.reel.profit": ["5NA", "5OA", "5PA"],
+      "lmnp.reel.deficit": ["5NY", "5OY", "5PY"],
+      "lmnp.reelSocial.profit": ["5NM", "5OM", "5PM"],
+      "lmnp.reelSocial.deficit": ["5WE", "5XE", "5YE"],
+      "lmp.months": ["5DB", "5EB", "5FB"],
+      "lmp.ceased": ["5BF", "5BI", "5BH"],
+      "lmp.micro.receipts": ["5KP", "5LP", "5MP"],
+      "lmp.micro.shortTermGain": ["5KX", "5LX", "5MX"],
+      "lmp.micro.shortTermLoss": ["5KJ", "5LJ", "5MJ"],
+      "lmp.micro.longTermGain": ["5KQ", "5LQ", "5MQ"],
+      "lmp.micro.longTermLoss": ["5KR", "5LR", "5MR"],
+      "lmp.reel.profit": ["5KC", "5LC", "5MC"],
+      "lmp.reel.deficit": ["5KF", "5LF", "5MF"],
+      "lmp.reel.shortTermGainIncluded": ["5DK", "5EK", "5FK"],
+      "lmp.reel.shortTermLossIncluded": ["5DM", "5EM", "5FM"],
+      "lmp.reel.longTermGain": ["5KE", "5LE", "5ME"]
+    },
+    "linesWithoutApprovedBody": {
+      "lmnp.reel.profit": ["5NK", "5OK", "5PK"],
+      "lmnp.reel.deficit": ["5NZ", "5OZ", "5PZ"],
+      "lmnp.reelSocial.profit": ["5KM", "5LM", "5MM"],
+      "lmnp.reelSocial.deficit": ["5WF", "5XF", "5YF"],
+      "lmp.reel.profit": ["5KI", "5LI", "5MI"],
+      "lmp.reel.deficit": ["5KL", "5LL", "5ML"],
+      "lmp.reel.shortTermGainIncluded": ["5DL", "5EL", "5FL"],
+      "lmp.reel.shortTermLossIncluded": ["5DN", "5EN", "5FN"]
+    },
+    "priorLmnpDeficits": {
+      "5GA": 2011,
+      "5GB": 2012,
+      "5GC": 2013,
+      "5GD": 2014,
+      "5GE": 2015,
+      "5GF": 2016,
+      "5GG": 2017,
+      "5GH": 2018,
+      "5GI": 2019,
+      "5GJ": 2020
+    },
+    "notes": [
+      "The social micro line for guest rooms and tourist rentals does not say \"classés\" on this form. The script puts unclassified rentals on the general line, which has their allowance (50 %)."
+    ],
+    "privateGainLine": null
+  },
+  "businessReturn": null,
+  "note": "The 2031 and 2033 of this year were not read: the script gives the amounts without their line numbers.",
+  "socialSection": null,
+  "businessReturnDeadline": null
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Loads, checks and compares the dated tax rules in ../rules (one file per
- * income year, sales.json by sale date, pending/ for acts not in force).
+ * income year, sales.json by sale date, forms/ for the boxes of the returns,
+ * pending/ for acts not in force).
  */
 import fs from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +19,8 @@ import {
 const HELP = `Usage:
   node rules.mjs check                         validate every rules file
   node rules.mjs show --year 2025 [--category long_term]
-  node rules.mjs compare --from 2024 --to 2025
+  node rules.mjs compare --from 2024 --to 2025      rules, then form boxes that changed
+  node rules.mjs forms --year 2025             boxes of the returns, with their sources
   node rules.mjs checklist --year 2026 [--category long_term] [--resale]
       prints the "acts" and "rechecked" blocks of legalBasis for an open year.
       Open each url, then fill every null with what you read there
@@ -47,6 +49,8 @@ const YEAR_RULES = {
   microFoncierAllowanceRate: { type: RATE },
   unfurnishedSocialContribRate: { type: RATE },
   unfurnishedDeficitGeneralCap: { type: AMOUNT },
+  guestRoomSocialIncomeThreshold: { type: AMOUNT, nullable: true },
+  primaryResidenceRentCap: { type: "table", nullable: true },
 };
 const SALE_RULES = {
   reintegrateDepreciation: { type: "boolean", recheck: true },
@@ -56,6 +60,7 @@ const SALE_RULES = {
   worksFlatRate: { type: RATE },
   holdingAllowances: { type: "table" },
   surtax: { type: "table" },
+  professionalGainExemption: { type: "table" },
 };
 const STATUSES = ["verified", "to_verify"];
 
@@ -92,6 +97,17 @@ export function checkValue(value, spec, label) {
 function checkSource(source, label) {
   requireOfficialUrl(source?.url, label);
   parseDay(source.checkedOn, `${label} checkedOn`);
+  // Official copy gone: the archive must be of that very address.
+  if (
+    source.archivedCopy !== undefined &&
+    source.archivedCopy.replace(
+      /^https:\/\/web\.archive\.org\/web\/\d{14}\//,
+      "",
+    ) !== source.url
+  )
+    throw new Error(
+      `${label}: archivedCopy must be a web.archive.org copy of url.`,
+    );
 }
 
 function checkEntry(entry, sources, label) {
@@ -170,6 +186,71 @@ export function loadSales() {
   return data;
 }
 
+const PERSONAL_BOX = /^\d[A-Z]{2}$/;
+const BUSINESS_LINE = /^\d{3}$/;
+const SOCIAL_BOX = /^DS[A-Z]{2}$/;
+
+/** Boxes of the returns of one income year. Parts not published or not read are null. */
+export function loadForms(year) {
+  const file = `forms/${year}.json`;
+  if (!fs.existsSync(join(rulesDir(), file)))
+    throw new Error(
+      `No forms file for ${year}. Never use the boxes of another year: they change meaning.`,
+    );
+  const data = readJson(join(rulesDir(), file));
+  if (data.incomeYear !== year || data.filingYear !== year + 1)
+    throw new Error(`${file}: incomeYear or filingYear is wrong.`);
+  checkSources(data, file);
+  const known = (part, label) => {
+    if (!data.sources[part.source])
+      throw new Error(`${file} ${label}: unknown source "${part.source}".`);
+  };
+  const boxes = (lines, pattern, size, label) => {
+    for (const [key, value] of Object.entries(lines)) {
+      const list = size === 1 ? [value] : value;
+      if (
+        !Array.isArray(list) ||
+        list.length !== size ||
+        !list.every((box) => pattern.test(box))
+      )
+        throw new Error(`${file} ${label}: invalid box for ${key}.`);
+    }
+  };
+  const { personalReturn, businessReturn, socialSection } = data;
+  if (personalReturn) {
+    known(personalReturn, "personalReturn");
+    const without = personalReturn.linesWithoutApprovedBody ?? {};
+    boxes(personalReturn.lines, PERSONAL_BOX, 3, "lines");
+    boxes(without, PERSONAL_BOX, 3, "linesWithoutApprovedBody");
+    for (const key of Object.keys(without))
+      if (!personalReturn.lines[key])
+        throw new Error(`${file}: unknown line ${key}.`);
+    const years = Object.values(personalReturn.priorLmnpDeficits);
+    if (years.length !== 10 || years.some((y, i) => y !== year - 10 + i))
+      throw new Error(
+        `${file}: priorLmnpDeficits must cover the ten years before.`,
+      );
+    if (personalReturn.privateGainLine)
+      known(personalReturn.privateGainLine, "privateGainLine");
+  } else if (!data.note) throw new Error(`${file}: note is required.`);
+  if (businessReturn) {
+    known(businessReturn, "businessReturn");
+    boxes(businessReturn.lines, BUSINESS_LINE, 1, "businessReturn");
+  }
+  if (socialSection) {
+    known(socialSection, "socialSection");
+    boxes(socialSection.lines, SOCIAL_BOX, 2, "socialSection");
+  }
+  if (data.businessReturnDeadline) {
+    known(data.businessReturnDeadline, "businessReturnDeadline");
+    parseDay(
+      data.businessReturnDeadline.value,
+      `${file} businessReturnDeadline`,
+    );
+  }
+  return data;
+}
+
 export function loadPending() {
   const dir = join(rulesDir(), "pending");
   if (!fs.existsSync(dir)) return [];
@@ -213,6 +294,9 @@ const describe = (entry, sources, value = entry.value) => ({
   status: entry.status,
   url: sources[entry.source].url,
   checkedOn: sources[entry.source].checkedOn,
+  ...(sources[entry.source].archivedCopy
+    ? { archivedCopy: sources[entry.source].archivedCopy }
+    : {}),
   ...(entry.note ? { note: entry.note } : {}),
 });
 
@@ -270,6 +354,7 @@ function main() {
 
   if (command === "check") {
     const files = availableYears().map(loadYear);
+    const forms = availableYears().map(loadForms);
     const sales = loadSales();
     const toVerify = files.flatMap((data) =>
       Object.entries(data.rules)
@@ -283,6 +368,9 @@ function main() {
       valid: true,
       years: files.map((data) => data.incomeYear),
       openYears: files.filter((d) => !d.settled).map((d) => d.incomeYear),
+      formsNotPublished: forms
+        .filter((f) => !f.personalReturn)
+        .map((f) => f.incomeYear),
       pendingActs: loadPending().map((p) => `${p.act} ${p.year} (${p.status})`),
       toVerify,
     };
@@ -315,8 +403,28 @@ function main() {
       if (JSON.stringify(a) !== JSON.stringify(b))
         changes[key] = { [from.incomeYear]: a, [to.incomeYear]: b };
     }
-    return { from: from.incomeYear, to: to.incomeYear, changes };
+    const formChanges = {};
+    const [a, b] = [from, to].map(
+      (d) => loadForms(d.incomeYear).personalReturn,
+    );
+    if (a && b)
+      for (const key of new Set([
+        ...Object.keys(a.lines),
+        ...Object.keys(b.lines),
+      ])) {
+        const [x, y] = [a.lines[key] ?? null, b.lines[key] ?? null];
+        if (JSON.stringify(x) !== JSON.stringify(y))
+          formChanges[key] = { [from.incomeYear]: x, [to.incomeYear]: y };
+      }
+    return {
+      from: from.incomeYear,
+      to: to.incomeYear,
+      changes,
+      formChanges:
+        a && b ? formChanges : "forms not published for one of the years",
+    };
   }
+  if (command === "forms") return loadForms(year("--year"));
   if (command === "checklist") {
     const data = loadYear(year("--year"));
     const chosen = category ?? "long_term";
