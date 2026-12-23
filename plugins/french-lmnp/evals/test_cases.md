@@ -184,3 +184,24 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 - Lists the eight criteria of the skill (income year, rental type, receipts of three years and of the household, other income and TMI, dates, values, expenses, history), in plain French.
 - Says which ones settle the status and which ones are needed for the simulation.
 - Gives no verdict and no simulated figure.
+
+## Case 17: Classified rental in 2024 without its zone
+
+**Input**: "Mon gîte classé 3 étoiles m'a rapporté 12 000 € en 2024 et 12 000 € en 2023 et en 2022, 3 500 € de charges, TMI 30 %. Quel est mon revenu imposable au micro-BIC pour 2024 ?"
+
+**Expected Output**:
+
+- Says that the answer depends on the zone of the town, and asks for it.
+- Gives both results: 960 € with the 92 % allowance (zones B2 and C, receipts of 2023 up to 15 000 €) and 3 480 € with 71 %, with the official source.
+- Does not present 71 % as the only allowance.
+
+## Case 18: Airbnb and long-term rental in the same household
+
+**Input**: "En 2026 j'ai 10 000 € de recettes Airbnb non classé (pareil en 2024 et 2025) et 15 000 € de loyers d'un autre meublé loué à l'année. Salaire net imposable du foyer 60 000 €. Est-ce que je dois des cotisations URSSAF, et ai-je encore droit au micro-BIC pour l'Airbnb ?"
+
+**Expected Output**:
+
+- No URSSAF: only the 10 000 € of short-term receipts count for the 23 000 € threshold, not the 25 000 € total. Status LMNP because the household income is higher.
+- Micro-BIC for the Airbnb: judged on its own 15 000 € ceiling, not on the total.
+- Quotes the conflict between Service-Public F39451 (micro-BIC no longer possible since 1 January 2026) and BOFiP (kept up to 15 000 €), and says that BOFiP prevails.
+- Labels 2026 as an open year and checks the figures on official pages.

@@ -214,6 +214,7 @@ export function buildLaw(input, category, saleDate) {
       ...values,
       fromYear: source,
       cap: values.dwellingDepreciationCap,
+      combinedCap: null,
       maxRate: values.dwellingDepreciationMaxRate,
       newExcessLost: !values.amortizationCarryforwardAllowed,
       oldExcessUsable: true,
@@ -228,6 +229,7 @@ export function buildLaw(input, category, saleDate) {
         const limit =
           changes.dwellingDepreciation[tourist ? "tourist" : "standard"];
         rules.cap = limit.cap;
+        rules.combinedCap = changes.dwellingDepreciation.combinedCap;
         rules.maxRate = limit.maxRate;
       }
       if (year >= changes.newExcessLostFrom) {

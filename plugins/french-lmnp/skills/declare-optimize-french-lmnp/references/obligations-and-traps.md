@@ -39,9 +39,14 @@ conditions are met simultaneously (amounts in the rules file of year `N`):
    scaled to 365 days from the **purchase or completion date**, not from the
    lease: a letting that starts late can still be LMP.
 2. These receipts exceed the household's other earned income (salaries
-   and pensions, managers under CGI art. 62, other BIC, BNC, BA). Capital and
+   and pensions, managers under CGI art. 62, other BIC, BNC, BA), taken **net**:
+   after the 10 % on salaries and the other deductions or allowances
+   ([BOI-BIC-CHAMP-40-10, § 160](https://bofip.impots.gouv.fr/bofip/3615-PGP.html/identifiant=BOI-BIC-CHAMP-40-10-20200205)).
+   Never compare with a gross or declared salary. Capital and
    unfurnished rental income do not count. `BOI-BIC-CHAMP-40-10` does not name
    unemployment benefits (ARE): say so when they decide the status.
+
+The test is made again **each year**: a projection can leave LMNP later.
 
 If condition 1 is exceeded and the user has not provided other household earned
 income, treat status as **unresolved** (`UNKNOWN_LMP_CHECK_OTHER_INCOME` in
@@ -52,7 +57,10 @@ income, treat status as **unresolved** (`UNKNOWN_LMP_CHECK_OTHER_INCOME` in
 - Mandatory affiliation to **URSSAF / SSI** social contributions (with minimum
   flat contributions even in deficit), instead of LMNP social levies (_PS_).
   Short-term tourist rentals above the threshold trigger URSSAF affiliation even
-  when remaining LMNP for income tax. Guest rooms have their own rule.
+  when remaining LMNP for income tax. Only short-term receipts count for that
+  threshold, never the long-term rent of the household
+  ([F39451](https://entreprendre.service-public.gouv.fr/vosdroits/F39451)). Guest
+  rooms have their own rule.
 - Professional capital-gains regime (_plus-values professionnelles_, CGI art.
   151 septies — potential exemption after 5 years of LMP activity under receipt
   ceilings).
@@ -87,8 +95,20 @@ to an accountant or the SIE. Do not estimate penalties.
   (CGI art. 50-0): it is lost only when both exceed the ceiling. It applies by
   default in the creation year, unless the user opts for Réel. Exceeding the
   ceiling in year `N` alone does not end it, but warns that it will. Receipts of
-  a partial year are scaled to 365 days. One official page (F39451) says réel is
-  mandatory for unclassified rentals above 23 000 €: BOFiP prevails, quote both.
+  a partial year are scaled to 365 days. Each category
+  has its own ceiling.
+- **Conflict between official pages (unclassified tourist rentals)**: Service-Public
+  F39451 says that micro-BIC is no longer possible for them since 1 January 2026,
+  whatever the receipts. BOFiP (`BOI-BIC-CHAMP-40-20`, § 55) keeps it up to the
+  ceiling of the rules file. BOFiP prevails: quote both to every such owner
+  under the ceiling.
+- **Classified tourist rentals, 2023 and 2024 income**: in zones B2 and C, a higher
+  allowance applies when the receipts of the previous year are low
+  (`classifiedZoneAllowance`). Ask for the zone of the town.
+- **Réel from 2020 to 2022**: without an approved management body (OGA) or an
+  accountant holding the tax authority's authorisation, the profit is raised for
+  income tax, not for social levies (`reelNonMemberFactor`). Members could also get
+  a tax reduction for accounting costs up to 2024 income, not modeled.
 - **Deductible CSG**: part of the social levies on LMNP profit is deducted from
   the income of the following year. The simulator counts it for both regimes.
 - **Micro-BIC**: flat percentage allowance on gross receipts (tenant charges
@@ -145,6 +165,8 @@ distinct bases apply — never conflate them:
    - **minus** the building depreciation deducted under Régime Réel when
      reintegration applies on the sale date (CGI art. 150 VB III). Works are
      netted above, never twice; furniture is excluded.
+   - **Surtax on high gains**: judged on the share of each spouse, partner or
+     co-owner, not on the whole gain. Ask who owns what (`ownerShares`).
    - **Holding-period allowances** run from the **original purchase date** by whole
      12-month periods, not from the LMNP start date.
 
@@ -178,7 +200,10 @@ distinct bases apply — never conflate them:
 - **CFE (`1447-C-SD` / `1447-C-K`)**: taxed in the **municipality of the rented
   property** (CGI art. 1473). Exempt in creation year (file `1447-C-SD` before
   Dec 31); 50 % base reduction in first taxed year; check low-receipts
-  exemption ceiling (rules file). A room let inside the owner's own home can be
+  exemption ceiling (rules file) against the receipts of **`N-2`**, or `N-1` when
+  the activity began then, scaled to 12 months
+  ([F23547](https://entreprendre.service-public.gouv.fr/vosdroits/F23547)). The
+  creation-year exemption covers each new rental, even beside older ones. A room let inside the owner's own home can be
   exempt.
 - **Furniture list (Décret n° 2015-981)** & **local/DPE compliance**: 11
   mandatory furniture items; municipal registration
