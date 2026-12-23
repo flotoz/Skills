@@ -20,15 +20,16 @@ see [Install](#install).
 
 ## Catalog
 
-| Skill                                                                                  | Plugin                                                         | What it does                                                                                                   |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)            | [`finary-coach`](plugins/finary-coach/README.md)               | Checks your savings, budget, PEA/CTO, exposure and fees from live Finary data, or compares brokers without it. |
-| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                   | [`illustrate-it`](plugins/illustrate-it/README.md)             | Draws one accessible diagram, chart, 3D scene or screen recording from your real code, docs or data.           |
-| [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md) | [`agent-readiness`](plugins/agent-readiness/README.md)         | Scores how well a repository guides and checks coding agents, with `file:line` evidence and ranked fixes.      |
-| [create-pr](plugins/create-pr/skills/create-pr/SKILL.md)                               | [`create-pr`](plugins/create-pr/README.md)                     | Opens a GitHub PR with a Ship/Show/Ask badge and four risk scores read from the diff. Manual only.             |
-| [create-presentation](plugins/create-presentation/skills/create-presentation/SKILL.md) | [`create-presentation`](plugins/create-presentation/README.md) | Builds a timed, sourced HTML talk deck with speaker notes; optional PDF and PPTX export.                       |
-| [create-video](plugins/create-video/skills/create-video/SKILL.md)                      | [`create-video`](plugins/create-video/README.md)               | Makes explainers, promos and 3D clips, or edits your footage, with a preview before the full render.           |
-| [audit-security](plugins/security-audit/skills/audit-security/SKILL.md)                | [`security-audit`](plugins/security-audit/README.md)           | Audits your own repository read-only: code, CVEs, secrets, CI, cloud config, AI agents and skills.             |
+| Skill                                                                                            | Plugin                                                         | What it does                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [coach-my-finances](plugins/finary-coach/skills/coach-my-finances/SKILL.md)                      | [`finary-coach`](plugins/finary-coach/README.md)               | Checks your savings, budget, PEA/CTO, exposure and fees from live Finary data, or compares brokers without it.                                                                                                                                             |
+| [illustrate-it](plugins/illustrate-it/skills/illustrate-it/SKILL.md)                             | [`illustrate-it`](plugins/illustrate-it/README.md)             | Draws one accessible diagram, chart, 3D scene or screen recording from your real code, docs or data.                                                                                                                                                       |
+| [audit-agent-readiness](plugins/agent-readiness/skills/audit-agent-readiness/SKILL.md)           | [`agent-readiness`](plugins/agent-readiness/README.md)         | Scores how well a repository guides and checks coding agents, with `file:line` evidence and ranked fixes.                                                                                                                                                  |
+| [create-pr](plugins/create-pr/skills/create-pr/SKILL.md)                                         | [`create-pr`](plugins/create-pr/README.md)                     | Opens a GitHub PR with a Ship/Show/Ask badge and four risk scores read from the diff. Manual only.                                                                                                                                                         |
+| [create-presentation](plugins/create-presentation/skills/create-presentation/SKILL.md)           | [`create-presentation`](plugins/create-presentation/README.md) | Builds a timed, sourced HTML talk deck with speaker notes; optional PDF and PPTX export.                                                                                                                                                                   |
+| [create-video](plugins/create-video/skills/create-video/SKILL.md)                                | [`create-video`](plugins/create-video/README.md)               | Makes explainers, promos and 3D clips, or edits your footage, with a preview before the full render.                                                                                                                                                       |
+| [audit-security](plugins/security-audit/skills/audit-security/SKILL.md)                          | [`security-audit`](plugins/security-audit/README.md)           | Audits your own repository read-only: code, CVEs, secrets, CI, cloud config, AI agents and skills.                                                                                                                                                         |
+| [declare-optimize-french-lmnp](plugins/french-lmnp/skills/declare-optimize-french-lmnp/SKILL.md) | [`french-lmnp`](plugins/french-lmnp/README.md)                 | Live-verified French furnished rental (LMNP/LMP) tax advisor: checks official French legislation for a chosen tax year, runs deterministic Micro-BIC vs Régime Réel (+ resale) simulations, audits SIRET/CFE/lease compliance, and challenges assumptions. |
 
 ## Plugins
 
@@ -41,6 +42,7 @@ see [Install](#install).
 | [`create-presentation`](plugins/create-presentation/README.md) | [![create-presentation](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-presentation-v*&label=create-presentation)](https://github.com/flotoz/Skills/releases?q=create-presentation) | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-presentation/install.sh \| bash` |
 | [`create-video`](plugins/create-video/README.md)               | [![create-video](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-video-v*&label=create-video)](https://github.com/flotoz/Skills/releases?q=create-video)                             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-video/install.sh \| bash`        |
 | [`security-audit`](plugins/security-audit/README.md)           | [![security-audit](https://img.shields.io/github/v/release/flotoz/Skills?filter=security-audit-v*&label=security-audit)](https://github.com/flotoz/Skills/releases?q=security-audit)                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/security-audit/install.sh \| bash`      |
+| [`french-lmnp`](plugins/french-lmnp/README.md)                 | [![french-lmnp](https://img.shields.io/github/v/release/flotoz/Skills?filter=french-lmnp-v*&label=french-lmnp)](https://github.com/flotoz/Skills/releases?q=french-lmnp)                                 | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/french-lmnp/install.sh \| bash`         |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -202,6 +204,24 @@ More: [create-video](plugins/create-video/README.md#use).
 Only for systems you own. It never runs the audited code or prints a secret, and does not replace a penetration test.
 More: [security-audit](plugins/security-audit/README.md#use).
 
+### declare-optimize-french-lmnp
+
+```text
+/declare-optimize-french-lmnp Pour l'année fiscale 2026, studio meublé longue durée (loyers 11 400 €/an, charges 3 800 €, achat 160 000 €, TMI 30 %) : Micro-BIC ou régime réel ?
+```
+
+Locks the target French tax year `N`, fact-checks volatile thresholds, social
+contribution rates, and finance-law changes live on official French sources
+(`impots.gouv.fr`, `bofip.impots.gouv.fr`, `legifrance.gouv.fr`,
+`service-public.fr`, `urssaf.fr`), then runs a zero-dependency Node.js
+simulator comparing Micro-BIC vs Régime Réel (CGI art. 39 C amortization and
+resale capital-gains reintegration). Audits LMNP vs LMP status, SIRET (INPI
+Guichet Unique), CFE (`1447-C-SD`), `2031`/`2033` + `2042 C PRO`, furniture
+decree `2015-981`, and challenges risky assumptions.
+
+> Read-only: never files returns or logs into tax portals. Educational
+> preparation, not regulated tax or accounting advice.
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -244,7 +264,8 @@ locally with `npm run build:skills`, preview the next release with
 │   ├── create-pr/                      # manual-only; Ship/Show/Ask + zero-dep debt_score.py
 │   ├── create-presentation/            # HTML talk decks + optional export_deck.py (PDF/PPTX)
 │   ├── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
-│   └── security-audit/                 # read-only security audit; evals generate synthetic vulnerable repos
+│   ├── security-audit/                 # read-only security audit; evals generate synthetic vulnerable repos
+│   └── french-lmnp/                    # live-verified French LMNP/LMP tax advisor + simulate_lmnp.mjs
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)

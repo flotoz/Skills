@@ -1,0 +1,23 @@
+{
+  "name": "french-lmnp",
+  "displayName": "French LMNP & LMP Tax Advisor",
+  "version": "0.1.0",
+  "description": "Live-verified French furnished rental (LMNP/LMP) tax declaration and regime optimization advisor: Micro-BIC vs Régime Réel simulations, CGI art. 39 C amortization, capital-gains reintegration, SIRET, CFE and legal compliance.",
+  "author": {
+    "name": "Florian METOZ",
+    "url": "https://github.com/flotoz"
+  },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "lmnp",
+    "lmp",
+    "france",
+    "tax",
+    "real-estate",
+    "bic",
+    "amortization",
+    "cfe"
+  ]
+}
