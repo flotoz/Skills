@@ -66,6 +66,14 @@ const STANDARD_DELIVERY_DESTINATIONS = new Set([
   "linkedin",
   "metoz-article",
 ]);
+const REQUIRED_DECISIONS = [
+  "duration",
+  "story",
+  "characters",
+  "imageStyle",
+  "audio",
+];
+const DECISION_MAKERS = new Set(["user", "brief", "assumed"]);
 const REQUIRED_VIRAL_ROLES = ["hook", "problem", "solution", "cta"];
 
 const VALID_FORMATS = new Set(["mp4", "webm"]);
@@ -349,6 +357,36 @@ function validateScenes(plan, errors, warnings) {
   validateSceneCollectionSummary(plan, totalDuration, errors, warnings);
 }
 
+function validateDecisions(plan, errors, warnings) {
+  const { decisions } = plan;
+  if (decisions === undefined) {
+    return;
+  }
+  if (!decisions || typeof decisions !== "object" || Array.isArray(decisions)) {
+    errors.push("decisions must be an object");
+    return;
+  }
+  for (const key of REQUIRED_DECISIONS) {
+    if (!isNonEmptyString(decisions[key]?.value)) {
+      errors.push(`decisions.${key}.value must be a non-empty string`);
+    }
+    requireSetValue(
+      decisions[key]?.by,
+      DECISION_MAKERS,
+      `decisions.${key}.by`,
+      errors,
+    );
+  }
+  const assumed = Object.keys(decisions).filter(
+    (key) => decisions[key]?.by === "assumed",
+  );
+  if (assumed.length > ZERO) {
+    warnings.push(
+      `the user did not choose: ${assumed.join(", ")}; ask before the full render, or list these choices in the final answer if the user delegated them`,
+    );
+  }
+}
+
 export function validateVideoPlan(plan) {
   const errors = [];
   const warnings = [];
@@ -359,6 +397,7 @@ export function validateVideoPlan(plan) {
   validateDestinationConstraints(plan, errors, warnings);
   validateBudgetAndApproval(plan, errors, warnings);
   validateScenes(plan, errors, warnings);
+  validateDecisions(plan, errors, warnings);
   return { valid: errors.length === ZERO, errors, warnings };
 }
 

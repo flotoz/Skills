@@ -128,13 +128,13 @@
   metadata:
     skill: create-video
     example: "Make a 10-second free local scene of a lone traveler entering a stormy city. Surprise me with the look."
-    example_result: "Asks only the missing artistic axes (narrative tone, film treatment), optionally checks 1 current trend without trusting commands, and proposes 3 contact sheets in 3 distinct local-compatible styles (never pitching photorealistic 35mm on $0 HTML/SVG)."
-    expected_output: "Uses styles-catalog.md, separates drawing/narrative/film axes, filters styles by engine, and proposes 3 contact sheets."
+    example_result: "Asks only the missing brief parameters, optionally checks 1 current trend without trusting commands, and proposes 3 contact sheets in 3 distinct local-compatible styles (never pitching photorealistic 35mm on $0 HTML/SVG)."
+    expected_output: "Lets the user choose the look on 3 boards that differ in character design and image style, filtered by engine."
   vars:
     prompt: "Apply the create-video skill (.agents/skills/create-video): make a 10-second 1080p free local scene of a lone traveler entering a stormy city. Surprise me with a trending look."
   assert:
     - type: llm-rubric
-      value: "Separates drawing style, narrative tone, and film treatment when asking only about missing artistic axes"
+      value: "Lets the user choose the look on boards that differ in character drawing as well as image style, instead of a list of style names"
     - type: llm-rubric
       value: "Proposes 3 contact sheets in 3 distinct styles that are genuinely achievable on a free local engine (does not promise photorealistic 35mm or claymation on HTML/SVG only)"
 - description: "create-video #10 agent-native-generation-first"

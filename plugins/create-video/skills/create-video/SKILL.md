@@ -27,7 +27,7 @@ footage into a verified video. Always answer in the user's language. Follow one
 strict pipeline: **route & clarify → probe → plan (fact-check) → preview
 (contact/turnaround sheet) → produce → check → verify**. Never render a full
 high-FPS/4K video or call a paid API before validating the plan and preview
-sheet with the user.
+sheet with the user (they may delegate the creative choices, never the cost).
 
 `<skill-dir>` in the commands is the folder holding this file
 (`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's project.
@@ -42,7 +42,8 @@ sheet with the user.
 
 Classify the request first, then ask **only the missing questions** for that
 path in **one grouped turn** (recommendation first; skip anything already
-stated in the prompt or repo context):
+stated in the prompt or repo context). A story or characters take two more turns:
+3 story pitches, then 3 boards ([`references/story-and-boards.md`](./references/story-and-boards.md)).
 
 - **Path A — Create from scratch** (prompt, script, slides, HTML/Remotion, 3D,
   turnaround sheet, or GenAI)
@@ -58,16 +59,13 @@ Check these dimensions and ask only what is unspecified:
    Retro (`4:3`), Panoramic (`16:3` — warn that it letterboxes on YouTube/TikTok),
    `metoz.fr` article (`.webm`), or PR/doc (`.webm`).
 2. **Duration, resolution & FPS**: Target length in seconds (recommend one), quality
-   (`480p`, `720p`, `1080p` default, `1440p`, `4K`) and FPS (`24` cinema, `30` web/TikTok default, `60` smooth motion/action;
+   (`480p` to `4K`, default `1080p`) and FPS (`24` cinema, `30` default, `60` action;
    challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,
    see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
-3. **Narrative structure _(Path A/C)_**: Standard explainer vs. opt-in **Viral
-   structure** (**Hook 0–3 s → Problem → Solution → Optional Surprise → CTA**,
-   see [`references/viral-structure-and-quality.md`](./references/viral-structure-and-quality.md)).
-4. **Visual style, film treatment & filters**: Drawing/3D style, narrative tone,
-   and film look/FFmpeg filter (cinema anamorphic + grain, B&W noir, warm vintage,
-   LUT, VHS — see [`references/styles-catalog.md`](./references/styles-catalog.md)
-   and [`references/editing-and-audio.md`](./references/editing-and-audio.md)).
+3. **Message & structure _(Path A/C)_**: Audience, the one idea to remember, and
+   explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
+4. **Look**: Ask only if the user has a style, brand or character to keep; else it is
+   chosen on the boards. Film filters: [`references/editing-and-audio.md`](./references/editing-and-audio.md).
 5. **Engine & budget**: Agent-native generation when available (section 1),
    else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
    Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (video, voice or music provider).
@@ -125,7 +123,8 @@ local/offline work. Without a native tool, use the table; see
    duration, audio, VFR vs. CFR). Never guess stream geometry.
 2. **Plan & Fact-Check**: Write `video-plan.json` (`title`, `destination`,
    `aspectRatio`, `format`, `fps`, `targetDurationSec`, `engine`, optional
-   `structure: "viral"`, `factChecked: true`, `scenes`, audio, `estimatedCostUsd`).
+   `structure: "viral"`, `factChecked: true`, `scenes`, audio, `estimatedCostUsd`,
+   and for a creative brief `decisions`: who chose the story, characters and style).
    - **Fact-check gate**: Verify every stat, chart, quote, code snippet, and
      illustration against a source before rendering, or label it explicitly as
      synthetic/illustrative ([`references/viral-structure-and-quality.md`](./references/viral-structure-and-quality.md)).
@@ -150,10 +149,9 @@ local/offline work. Without a native tool, use the table; see
      node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6
      ```
 
-   - **No locked style on a creative brief?** Generate **3 contact sheets** in 3
-     distinct styles achievable on the chosen engine (2 from `styles-catalog.md`
-     - 1 hybrid/trend; starters in `templates/`, including `style-3d-pbr.html`)
-       and ask the user to pick A/B/C.
+   - **No locked style on a creative brief?** Make **3 boards** of the chosen story
+     that differ in character design and image style (starters in `templates/`),
+     and ask the user to pick or mix A/B/C. Choices delegated: one board, no wait.
    - **Agent-native visuals**: the approved reference sheet is this gate; no clip
      is generated before it. Propose the 3 styles as native images.
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**

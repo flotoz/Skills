@@ -414,3 +414,45 @@ describe("CLI parsing and BOM handling", () => {
     }
   });
 });
+
+describe("creative decisions", () => {
+  const all = (by) =>
+    Object.fromEntries(
+      ["duration", "story", "characters", "imageStyle", "audio"].map((key) => [
+        key,
+        { value: `chosen ${key}`, by },
+      ]),
+    );
+  const check = (decisions) => validateVideoPlan(buildValidPlan({ decisions }));
+
+  it("accepts choices made by the user or the brief", () => {
+    assert.deepEqual(check(all("user")).warnings, []);
+    assert.equal(check(all("brief")).valid, true);
+  });
+
+  it("names the choices the agent made alone", () => {
+    const result = check({
+      ...all("user"),
+      story: { value: "Duel", by: "assumed" },
+    });
+    assert.equal(result.valid, true);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0], /story/);
+    assert.doesNotMatch(result.warnings[0], /imageStyle/);
+  });
+
+  it("rejects a missing, empty or unattributed choice", () => {
+    const { story, ...rest } = all("user");
+    assert.match(check(rest).errors.join(), /decisions\.story/);
+    assert.match(
+      check({ ...rest, story: { ...story, by: "me" } }).errors.join(),
+      /decisions\.story\.by/,
+    );
+    assert.match(
+      check({ ...rest, story: { value: " ", by: "user" } }).errors.join(),
+      /decisions\.story\.value/,
+    );
+    assert.equal(check([]).valid, false);
+    assert.equal(check(null).valid, false);
+  });
+});

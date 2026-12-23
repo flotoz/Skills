@@ -64,6 +64,7 @@ npx skills add flotoz/Skills --skill create-video -g
 
 ```text
 /create-video Create a 15-second 1080p 60 FPS teaser for our new release
+/create-video Turn this article into a 30-second film with characters
 ```
 
 ## License

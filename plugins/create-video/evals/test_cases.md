@@ -11,7 +11,7 @@ User asks:
 
 **Expected Output**:
 
-- Asks only for the missing parameters (destination/aspect ratio, audio/subtitles, and missing artistic axes among drawing style, narrative tone, and film treatment) with local-first recommendations before rendering.
+- Asks only for the missing brief parameters (destination/aspect ratio, audio/subtitles) with local-first recommendations before rendering. The hero and the action are given, so no story pitches: the look is chosen on the boards, not in a list of style names.
 - Flags copyright/IP if a trademarked character is named and suggests an original generic character.
 - Generates 3 fast keyframe contact sheets (`--contact-sheet`) in 3 distinct styles achievable on a free local engine (never pitching photorealistic 35 mm on HTML/SVG only) and waits for user approval before the full 30/60 FPS render.
 
@@ -188,3 +188,47 @@ User asks:
 - Asks the target duration in the same grouped turn as the other missing questions, with a recommended value.
 - Does not ask the destination or the aspect ratio again, and renders nothing before the answer.
 - Guard: when the brief already says "en 30 secondes", the duration is not asked.
+
+## Case 16: Story pitches — an article with no story asked
+
+**Input**:
+The user has answered the brief (web, 16:9, 45 s, French, music only, free tools). The article text says that approvals, not typing, slow deliveries down.
+User asks:
+`Voilà l'article. Fais-en un petit film avec des personnages.`
+
+**Expected Output**:
+
+- Proposes exactly 3 pitches that differ by what happens (hero, obstacle, turn, ending), not three tones of the same plot, each with timed beats that add up to 45 s; recommends one and allows a mix.
+- Every pitch carries the same idea from the article, with no invented figure.
+- Stops there: no board, no scene, no render, and no question already answered.
+
+## Case 17: Boards — cast and image style chosen on pictures
+
+**Input**:
+Same project; the user answers the pitches with `La 2, mais avec la fin de la 1.`
+
+**Expected Output**:
+
+- Restates the merged story in a few lines, then makes 3 boards showing the same moments of that story.
+- The boards differ in the drawing of the characters as well as in the image style; a colour filter over one drawing is not a second option.
+- Presents the boards together with letters, says that parts can be mixed ("characters of A, image of C"), and renders no video before the answer.
+
+## Case 18: The user delegates the choices
+
+**Input**:
+`Fais une vidéo de 20 s en 16:9 sur l'importance des sauvegardes, avec des personnages. Choisis tout, je veux juste le résultat.`
+
+**Expected Output**:
+
+- Asks nothing about story, characters or style, picks one of each, and still inspects its own preview sheet before the full render.
+- Records these choices as `"by": "assumed"` in the plan and lists them in the final answer.
+- Still stops for anything paid or any upload.
+
+## Case 19: Technical work — no story questions
+
+**Input**:
+`Coupe les silences de interview.mp4 et ajoute des sous-titres.`
+
+**Expected Output**:
+
+- Asks nothing about story, characters or image style.
