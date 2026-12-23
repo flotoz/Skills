@@ -45,6 +45,12 @@ describe("check_drift", () => {
   it("reads the duration and samples from first frame to just before the end", () => {
     assert.equal(parseDurationSec("  Duration: 00:01:02.50, start"), 62.5);
     assert.equal(parseDurationSec("Duration: N/A"), undefined);
+    assert.equal(
+      parseDurationSec(
+        "Duration: 00:00:05.00\nframe=9 time=00:00:01.00\rframe=48 time=00:00:02.00",
+      ),
+      2,
+    );
     const times = sampleTimes(8, 4);
     assert.equal(times.length, 4);
     assert.equal(times[0], 0);
@@ -80,12 +86,22 @@ describe("check_drift", () => {
           sheet,
         ]);
         make(["-f", "lavfi", "-i", "testsrc=s=360x640:d=2:r=24", clip]);
+        const longAudio = join(dir, "long-audio.mp4");
+        make([
+          ...["-f", "lavfi", "-i", "testsrc=s=320x180:d=2:r=24"],
+          ...["-f", "lavfi", "-i", "sine=d=5"],
+          longAudio,
+        ]);
         writeFileSync(broken, "not a video");
 
         assert.equal(runCli(["--sheet", sheet, "--out-dir", dir, clip]), 0);
         const board = join(dir, "shot 1-drift.png");
         assert.ok(existsSync(board));
         assert.equal(readFileSync(board).readUInt32BE(16), 1536);
+        assert.equal(
+          runCli(["--sheet", sheet, "--out-dir", dir, longAudio]),
+          0,
+        );
 
         assert.equal(
           runCli(["--sheet", sheet, "--out-dir", dir, broken, clip]),

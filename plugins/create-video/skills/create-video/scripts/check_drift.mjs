@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolveFfmpegBinary } from "./render_html_video.mjs";
@@ -73,8 +73,12 @@ export function parseCliArgs(argv) {
   return options;
 }
 
+// Prefers the last "time=" of a video-only pass: the container duration also
+// counts audio that can outlast the picture.
 export function parseDurationSec(ffmpegOutput) {
-  const match = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(ffmpegOutput);
+  const match =
+    [...ffmpegOutput.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].at(-1) ??
+    /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(ffmpegOutput);
   if (!match) {
     return undefined;
   }
@@ -122,13 +126,22 @@ export function buildBoardArgs(sheet, clip, output, times) {
 }
 
 function writeBoard(binary, sheet, clip, output, frames) {
-  // `ffmpeg -i` without an output exits non-zero but still prints the header.
-  const header = spawnSync(binary, ["-hide_banner", "-i", clip], {
-    encoding: "utf8",
-  });
-  const duration = parseDurationSec(header.stderr ?? "");
-  if (!duration) {
-    return { error: "cannot read its duration" };
+  const pass = spawnSync(
+    binary,
+    ["-hide_banner", "-i", clip].concat([
+      "-map",
+      "0:v:0",
+      "-c",
+      "copy",
+      "-f",
+      "null",
+      "-",
+    ]),
+    { encoding: "utf8" },
+  );
+  const duration = parseDurationSec(pass.stderr ?? "");
+  if (pass.status !== 0 || !duration) {
+    return { error: "cannot read its video duration" };
   }
   const times = sampleTimes(duration, frames);
   rmSync(output, { force: true });
@@ -199,7 +212,7 @@ export function runCli(argv) {
 
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   process.exit(runCli(process.argv.slice(2)));
 }

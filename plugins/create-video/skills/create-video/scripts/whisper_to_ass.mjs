@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const PRESETS = new Map([
@@ -263,7 +263,8 @@ export function runCli(argv) {
 
 if (
   process.argv[ARGV_SCRIPT_INDEX] &&
-  import.meta.url === pathToFileURL(process.argv[ARGV_SCRIPT_INDEX]).href
+  import.meta.url ===
+    pathToFileURL(realpathSync(process.argv[ARGV_SCRIPT_INDEX])).href
 ) {
   process.exit(runCli(process.argv.slice(CLI_ARGS_START)));
 }

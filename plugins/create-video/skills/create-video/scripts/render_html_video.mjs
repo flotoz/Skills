@@ -1,5 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
@@ -929,7 +935,8 @@ async function main(argv) {
 
 if (
   process.argv[ARGV_SCRIPT_INDEX] &&
-  import.meta.url === pathToFileURL(process.argv[ARGV_SCRIPT_INDEX]).href
+  import.meta.url ===
+    pathToFileURL(realpathSync(process.argv[ARGV_SCRIPT_INDEX])).href
 ) {
   main(process.argv.slice(CLI_ARGS_START))
     .then((code) => process.exit(code))
