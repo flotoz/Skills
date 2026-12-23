@@ -1,95 +1,103 @@
-# Live Legislation Verification Protocol (France — LMNP / LMP)
+# Law Check and Rules Files (France, LMNP / LMP)
 
-French furnished-rental taxation changes almost every year through the Finance
-Act (_Loi de Finances_), Social Security Finance Act (_LFSS_), triennial
-micro-BIC threshold updates, and targeted laws (e.g. _loi Le Meur_). A model's
-training memory is routinely one or two laws behind.
+## Contents
 
-**Rule: never state a volatile French tax figure from memory.** Always verify
-for the user's target tax year `N` on official sources, or give no number.
+- What each rules file holds
+- Check an open year
+- Read a figure on a source
+- Update the files when the law changes
+- No web access
 
-## Volatile parameters to verify for tax year `N`
+## What each rules file holds
 
-| Parameter                                                                                                                                                                                                                                                                            | Official sources to check                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Micro-BIC ceilings & flat allowances by rental type (long-term, classified tourist, unclassified tourist, _chambre d'hôtes_)                                                                                                                                                         | `impots.gouv.fr`, `service-public.fr`, `bofip.impots.gouv.fr`                                                                     |
-| LMNP vs LMP thresholds (receipts ceiling, comparison to earned income, treatment of pensions/ARE)                                                                                                                                                                                    | `bofip.impots.gouv.fr` (BOI-BIC-CHAMP-40-10), `legifrance.gouv.fr` (CGI art. 155 IV)                                              |
-| Social contributions (_prélèvements sociaux_ rate for LMNP) and URSSAF/SSI trigger rules for LMP / high short-term receipts                                                                                                                                                          | `impots.gouv.fr`, `service-public.fr`, `urssaf.fr`                                                                                |
-| Régime Réel amortization rules: component depreciation, `BOI-BIC-CHG-20-30-10` small-equipment unit HT threshold (and exclusion of initial furnishing), any statutory annual cap or max rate for year `N`, and CGI art. 39 C carryforward                                            | `legifrance.gouv.fr` (CGI art. 39 C, ann. III art. 38 quinquies), `bofip.impots.gouv.fr` (BOI-BIC-CHG-20-30-10), `impots.gouv.fr` |
-| Resale capital-gains rules: private real-estate CG rates (IR + PS), holding-period allowances, 7.5 % / 15 % acquisition & works markups, surtax threshold (> 50 000 €), and reintegration of deducted immovable depreciation (incl. exemptions like student/senior/EHPAD residences) | `legifrance.gouv.fr` (CGI art. 150 VB / 150 VC / 1609 nonies G), `bofip.impots.gouv.fr`, `impots.gouv.fr`                         |
-| Option deadline for Régime Réel (initial and renewal) and tax-return deadlines (`2031`/`2033`, `2042 C PRO`)                                                                                                                                                                         | `impots.gouv.fr`, `service-public.fr`                                                                                             |
-| CFE exemption threshold (e.g. low-receipts exemption) and `1447-C-SD` deadline                                                                                                                                                                                                       | `impots.gouv.fr`, `service-public.fr`                                                                                             |
-| Income tax brackets (_barème IR_) if needed to confirm TMI                                                                                                                                                                                                                           | `impots.gouv.fr`, `service-public.fr`                                                                                             |
-| Optional comparison: Micro-foncier ceiling & allowance, general-income _déficit foncier_ cap                                                                                                                                                                                         | `impots.gouv.fr`, `service-public.fr`                                                                                             |
+| File                   | Keyed by    | Content                                                                    |
+| ---------------------- | ----------- | -------------------------------------------------------------------------- |
+| `rules/<year>.json`    | Income year | Ceilings, allowances, social rates, thresholds, depreciation, unfurnished  |
+| `rules/sales.json`     | Sale date   | Gain rates, flat amounts, ownership allowances, surtax, reintegration      |
+| `rules/pending/*.json` | Act         | Changes voted but not in force, with the earliest year they could apply to |
 
-## Which law applies to tax year `N`
+`status` is `verified` (read on the source on its `checkedOn` date) or
+`to_verify` (no document dated for that year was read). `settled: true` means the
+official brochure for that income year came out after the acts of the next year:
+the rules no longer move, short of a correction.
 
-Do this before looking up any figure. Four texts decide the rules for income of
-year `N`:
+## Check an open year
+
+Four texts decide the rules for income of year `N`:
 
 | Text              | Usually published | Why it matters for income `N`                        |
 | ----------------- | ----------------- | ---------------------------------------------------- |
 | LF and LFSS `N`   | End of year `N-1` | Set most rules in force during `N`                   |
 | LF and LFSS `N+1` | End of year `N`   | Can change income tax or social levies on income `N` |
 
-1. Find each text on `legifrance.gouv.fr` and note its _Journal officiel_ date.
-   Also look for a supplementary act (_loi de finances rectificative_) and a
-   targeted housing or tax law published since.
-2. Give each text one status: `in_force` (published), `adopted_not_promulgated`
-   (voted, awaiting the _Conseil constitutionnel_ or promulgation), `bill`, or
-   `not_tabled`. For a text that is not in force, check
-   `assemblee-nationale.fr`, `senat.fr` or `conseil-constitutionnel.fr`.
-3. For every article that touches furnished rental, read its **entry into
-   force** clause: "à compter de l'imposition des revenus de l'année X" decides
-   the year, not the act's title. If the _Conseil constitutionnel_ ruled on the
-   act, check that the article was not struck down.
-4. Open the CGI article on `legifrance.gouv.fr` in the version in force for
-   year `N`. A BOFiP page older than the last change to that article is
-   outdated on that point: the law prevails.
-5. While one of the four texts is not in force, label the verdict provisional,
-   name the text and tell the user to re-check once it is published. Present
-   its content only as a possible change, never in the simulation figures.
+1. Give each text one status: `in_force` (published), `adopted_not_promulgated`,
+   `bill` or `not_tabled`. Look also for a supplementary act and for a housing or
+   tax law published since.
+2. Prove an act in force with its _Journal officiel_ date and a page of
+   `legifrance.gouv.fr`. When Légifrance refuses the connection, the file of the
+   act on `senat.fr` or `assemblee-nationale.fr` is accepted if it shows the law
+   number: pass it as `lawNumber`.
+3. Read the **entry into force** of each article on furnished rental. The
+   article decides the year, not the title of the act. No date given: say that
+   the start is uncertain. Check that the _Conseil constitutionnel_ did not strike
+   the article down.
+4. An act that has a `rules/pending` file is now published: compare the two.
+   Same content → `matchesPendingFile: true` with `appliesFromIncomeYear` read in
+   the act. Different → `false`, then update the files as below. The script gives
+   no projection until then.
+5. Run `rules.mjs checklist`: it prints the `acts` and `rechecked` blocks to fill.
+   Read each figure again at its `url`. Write the value found and `readFrom`: `page`, `pdf`, or `search_extract` when only a
+   search result could be read (the script lowers the confidence for it).
 
-A check proves the state of the law on its date, nothing more. Repeat it when it
-is more than 7 days old, and always before the user files a return.
+The proof is valid for 7 days. Repeat it before the user files a return.
 
-## Verification procedure
+## Read a figure on a source
 
-1. **Lock tax year `N`** (the income year being declared or simulated, e.g.
-   2025 income declared in spring 2026, or 2026 income declared in spring 2027).
-   Always distinguish **income year** (_revenus de l'année N_) from **filing
-   year** (_déclaration en N+1_).
-2. **Search official domains first**: query with `site:impots.gouv.fr`,
-   `site:service-public.fr`, `site:bofip.impots.gouv.fr`,
-   `site:legifrance.gouv.fr`, or `site:urssaf.fr` plus the exact year `N`.
-   Treat blogs, accounting SaaS articles, and forums as secondary leads only —
-   never cite a blog as the primary authority when an official page exists.
-3. **Open / read the primary page** before citing a figure; search snippets
-   often mix two tax years or quote a draft amendment (_amendement PLF_) that
-   was not enacted.
-4. **Distinguish enacted law vs draft bill**:
-   - Enacted: cite the exact law/article (e.g. _Loi de finances pour N_, CGI
-     article) and date checked.
-   - Pending/draft (_PLF N_ not yet promulgated): label it explicitly as
-     `projet / non promulgué` and do not treat it as binding law.
-5. **Cite every verified figure inline** with source URL and check date:
-   `abattement micro-BIC 50 % ([service-public.fr](https://www.service-public.fr/...), vérifié le YYYY-MM-DD)`.
+- Order of authority: law, then BOFiP, then the DGFiP brochure of the year,
+  `impots.gouv.fr`, `service-public.gouv.fr`, `urssaf.fr`. A BOFiP page older than
+  the last change of its article is outdated on that point.
+- Two official pages disagree → follow this order, quote both and tell the user.
+- Open the page. A search extract often mixes two years or quotes an amendment
+  that was never adopted. A blog is a lead, never a source.
+- Check the year on the page: income year, filing year and sale date differ.
+- Sites that often block agents: Légifrance, `economie.gouv.fr`, `urssaf.fr`. Try
+  once, then use another official page; do not repeat the request.
 
-## Fallback when web access is unavailable
+Status of an act: `senat.fr/dossier-legislatif/pjlf<year>.html` and
+`plfss<year>.html` show the vote, the referral and, once published, the law number
+and date. `conseil-constitutionnel.fr/decisions/affaires-en-instances` lists the
+acts still under review. The adopted texts of the Assemblée are PDF files without
+the extension: use a PDF reader.
 
-If web search or fetch tools are unavailable or blocked:
+Entry points: `BOI-BAREME-000044` (micro-BIC ceilings), `BOI-BIC-CHAMP-40`
+(furnished rental, LMP), `BOI-BIC-CHG-20-30-10` (small equipment),
+`BOI-BIC-AMT-20-40-10` (CGI art. 39 C), `BOI-RFPI-PVI` and `BOI-RFPI-TPVIE`
+(private gains, surtax), Service-Public `F32744` (furnished rental), `F2329`
+(social levies), `F10864` (property gains).
 
-1. **Stop** before outputting any volatile threshold, allowance, social rate,
-   or amortization cap.
-2. **Explain clearly** that live verification on official French sources is
-   required for tax year `N` and is currently unavailable.
-3. **Provide the exact official entry points** for the user to verify:
-   - `https://www.impots.gouv.fr` (rubrique _Particulier > Louer un bien immobilier_ et _Professionnel > BIC / CFE_)
-   - `https://www.service-public.fr` (_Impôt sur le revenu - Revenus d'une location meublée_)
-   - `https://bofip.impots.gouv.fr` (_BOI-BIC-CHAMP-40_ — Location en meublé)
-   - `https://www.legifrance.gouv.fr` (_Code général des impôts_ : art. 39 C, 50-0, 150 VB, 155 IV)
-   - `https://www.urssaf.fr` (_Économie collaborative / Loueurs de meublés_)
-4. **Offer the next step**: ask the user to enable web access or paste the
-   verified figures for year `N`. With pasted figures you did not check, run the
-   script with `confidenceInputs.webVerified: false` and report the result as
-   `UNVERIFIED`.
+## Update the files when the law changes
+
+The installed files can be out of date. For one conversation, the values passed
+in `rechecked` are enough: they replace the file. To keep a change, and only when
+the user agrees, copy the `rules` folder next to their documents, edit the copy
+and pass `--rules-dir <copy>`: an update of the skill overwrites the bundled one.
+
+1. New year: copy the last file, then read **every** value again for the new year.
+   A value not read on a source stays `to_verify`.
+2. Changed value: update `value`, `source` and `checkedOn` together.
+3. Sale rule: close the current period (`to`) and add one from the effective date.
+4. Act published as adopted: move its changes into the year files and delete the
+   `pending` file.
+5. Set `settled: true` once the acts of the next year are in force and the
+   brochure of the year is out.
+6. Run `rules.mjs check`, then `rules.mjs compare --from <N-1> --to <N>`, and
+   review each difference. Suggest reporting the change to the skill's author.
+
+## No web access
+
+- Settled year: work from the file and give its check dates.
+- Open year: run with `confidenceInputs.webVerified: false`. Give the figures as
+  values read on the file's date and not confirmed today, and list the pages to
+  open.
+- Year without a file: give no figure. List the official pages and offer to go on
+  once the user has pasted the text of the rules.

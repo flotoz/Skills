@@ -1,0 +1,36 @@
+{
+  "act": "LF",
+  "year": 2027,
+  "status": "adopted_not_promulgated",
+  "statusNote": "Adopted on 18/12/2026, before the Conseil constitutionnel (2026-919 DC). Not law on the check date.",
+  "source": {
+    "title": "Text adopted no. 413 (provisional), CGI art. 39 C and 150 VB III",
+    "url": "https://www.assemblee-nationale.fr/dyn/17/textes/l17t0413_texte-adopte-provisoire",
+    "checkedOn": "2026-12-23"
+  },
+  "earliestIncomeYear": 2026,
+  "startDateNote": "The adopted text gives no start date for the depreciation cap. The scenario uses the earliest possible year; only the end of the carryforward is dated (years closed from 01/01/2027). The text says nothing about a first partial year: the cap is not prorated here.",
+  "changes": {
+    "dwellingDepreciation": {
+      "standard": {
+        "maxRate": 0.025,
+        "cap": 10000
+      },
+      "tourist": {
+        "maxRate": 0.015,
+        "cap": 5000
+      },
+      "combinedCap": 10000,
+      "unit": "share of the dwelling value and EUR, per year and household, LMNP only"
+    },
+    "newExcessLostFrom": 2027,
+    "oldExcessUsableUntil": 2036,
+    "touristOldExcessShareOfProfit": 0.5,
+    "exempt": "student, young-worker and senior residences, medico-social establishments and long-term care (pass exemptManagedResidence)"
+  },
+  "notModeled": [
+    "Clause on the cost of the measure (paragraph VII): it still mentions lettings started by 01/10/2026 as not covered, but the article itself holds no such exemption. Do not rely on it; read the published text.",
+    "Art. 150 VB III: the exclusions from reintegration are narrowed for sales from the day after publication.",
+    "Rollover relief for 2027 professional sales (CGI art. 150 U V)."
+  ]
+}

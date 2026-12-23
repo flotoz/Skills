@@ -2,7 +2,9 @@
 
 Structure every full response in the user's language using this layout. For
 narrow questions (e.g. a single compliance trap), keep the verdict, sourced
-rule, challenge questions, and disclaimer — omit unused simulation blocks.
+rule, challenge questions, and disclaimer — omit unused simulation blocks, and the
+score when no simulation ran. For an answer made of several scenarios, give the
+open points instead of the score.
 
 ## 1. Verdict & Confidence Score
 
@@ -14,13 +16,14 @@ Include a **Confidence Score (`XX / 100`)** with a 1–2 line justification of
 every deduction (e.g. missing documents, assumed land share, pending finance
 bill, or offline mode).
 
-Next to the verdict, state the legal basis: checked on which date, and whether
-it is **final under enacted law** or **provisional** because a named act is not
-in force yet.
+Next to the verdict, state the legal basis: `SETTLED_YEAR` (rules file, with its
+check date), `ENACTED_LAW_CHECKED`, `PROVISIONAL` (name the act not in force) or
+`UNVERIFIED`. When the script returns `ifPendingLawPasses`, give that result in
+one separate line introduced by "if the act is promulgated as adopted".
 
 ## 2. Verified Tax Rules for Year `N`
 
-First list the status of the four acts:
+For an open year, first list the status of the four acts:
 
 | Act              | Status                                 | _Journal officiel_ date | Official Source & Check Date          |
 | ---------------- | -------------------------------------- | ----------------------- | ------------------------------------- |
@@ -49,12 +52,15 @@ Show the side-by-side table from `scripts/simulate_lmnp.mjs`:
 | Taxable BIC base                    | … €       | … €         | CGI art. 39 C applied |
 | Income tax (IR at TMI)              | … €       | … €         | …                     |
 | Social levies (PS / SSI)            | … €       | … €         | …                     |
-| **Total annual tax**                | **… €**   | **… €**     | Savings: … €/yr       |
+| **Total annual tax**                | **… €**   | **… €**     | …                     |
+| CSG saving on next year's tax       | … €       | … €         | Deductible CSG        |
+| Accountant                          | —         | … €         | …                     |
+| **Gain of réel over micro**         | —         | **… €**     | `annualGain…`         |
 | Deferred amortization / BIC deficit | —         | … €         | Carryforward rule     |
 
 When a resale horizon is given, add a short **Resale / Capital Gains** block
-showing cumulative annual tax savings vs extra capital-gains tax from
-amortization reintegration, and the net multi-year balance.
+showing the tax saved over the years, the extra accounting cost, the extra tax on
+the sale and the net balance, with the years whose rules are only projected.
 
 ## 4. Legal & Declarative Obligations Checklist
 
@@ -62,7 +68,7 @@ Bullet only the items relevant to the user's situation:
 
 - INPI Guichet Unique / SIRET
 - CFE (`1447-C-SD` and exemptions)
-- Option deadline for Régime Réel & forms (`2031`/`2033`, `2042 C PRO`)
+- Date limit to enter or leave réel (`regimeChoice`) & forms (`2031`/`2033`, `2042 C PRO`)
 - Lease & property rules (Décret `2015-981`, DPE, municipal registration /
   _taxe de séjour_ if tourist rental)
 
