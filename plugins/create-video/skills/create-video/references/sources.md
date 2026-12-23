@@ -21,3 +21,10 @@ verified 2026-12-22):
 - `https://github.com/LuoJiangYong/muse-video-skill` (MIT) — multi-role review gates
 - `https://github.com/OpenMontageInc/OpenMontage` (AGPL-3.0) — high-level pipeline concept only; zero code reused
 - `https://github.com/langfuse/skills` (MIT) — progressive disclosure reference layout and optional tracing note
+
+Official documentation behind [`native-generation.md`](./native-generation.md)
+(read 2026-12-23):
+
+- `https://learn.chatgpt.com/docs/image-generation` and `https://github.com/openai/skills` (`imagegen` system skill) — Codex image tool, local references, output folder, no automatic paid fallback
+- `https://antigravity.google/docs/sdk/tools/` — Antigravity built-in tools: image generation, no video tool listed
+- `https://platform.claude.com/docs/en/build-with-claude/vision` — Claude reads images and does not generate them

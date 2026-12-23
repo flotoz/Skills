@@ -172,7 +172,7 @@ ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,Font
 3. **Generate locked-font, safe-zone `.ass` captions** (2–4 word phrases, active-word accent highlight, zero font/color chaos):
 
    ```bash
-   node scripts/whisper_to_ass.mjs clip-transcript.json captions.ass --preset shorts --font Inter --max-words 3
+   node "<skill-dir>/scripts/whisper_to_ass.mjs" clip-transcript.json captions.ass --preset shorts --font Inter --max-words 3
    ```
 
 4. **Reframe to `9:16`, burn `.ass`, and master to `-14 LUFS`**:

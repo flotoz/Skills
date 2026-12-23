@@ -29,6 +29,9 @@ strict pipeline: **route & clarify → probe → plan (fact-check) → preview
 high-FPS/4K video or call a paid API before validating the plan and preview
 sheet with the user.
 
+`<skill-dir>` in the commands is the folder holding this file
+(`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's project.
+
 > **Simple UI bug capture?** Delegate single-flow WebM bug recordings to
 > `illustrate-it`. Use `create-video` for scripting, montage, audio, subtitles,
 > motion graphics, 3D animation, turnaround sheets, or multi-scene assembly.
@@ -67,7 +70,7 @@ Check these dimensions and ask only what is unspecified:
    and [`references/editing-and-audio.md`](./references/editing-and-audio.md)).
 5. **Engine & budget**: Agent-native generation when available (section 1),
    else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
-   Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (Veo, Sora, Kling, Seedance, LTX, ElevenLabs).
+   Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (video, voice or music provider).
 6. **Audio & language**: Voiceover (human, local TTS, cloud TTS), music/SFX,
    muted autoplay captions, and locale (`fr-FR`, `en-US`, bilingual).
 
@@ -88,7 +91,8 @@ bundled templates, Three.js, Blender or an external API. Read
 [`references/native-generation.md`](./references/native-generation.md) before
 generating: reuse an approved bible from the project's `video-bibles/`, or write
 one (characters, world, style, light, camera) and get its reference sheet
-approved, then pass that text and sheet to every shot.
+approved, then attach that sheet to every shot. An image tool without a video
+tool is the usual case: animate its keyframes locally.
 
 Local engines keep: readable text/code/UI/charts, equations, exact geometry
 (meshes, sprite angles), footage editing, and any request for a named engine or
@@ -128,7 +132,7 @@ local/offline work. Without a native tool, use the table; see
    - Validate plan and optionally export starter subtitles:
 
      ```bash
-     node scripts/check_video_plan.mjs video-plan.json [--srt captions.srt]
+     node "<skill-dir>/scripts/check_video_plan.mjs" video-plan.json [--srt captions.srt]
      ```
 
    - For **external** generative multi-scene clips, read
@@ -143,7 +147,7 @@ local/offline work. Without a native tool, use the table; see
      render a fast 4–9 keyframe sheet:
 
      ```bash
-     node scripts/render_html_video.mjs scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6
+     node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6
      ```
 
    - **No locked style on a creative brief?** Generate **3 contact sheets** in 3
@@ -155,8 +159,8 @@ local/offline work. Without a native tool, use the table; see
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
      (`scripts/render_turnaround_bpy.py`) or 4–6 keyframes before full render.
 4. **Produce**:
-   - **Agent-native**: one shot at a time from the approved sheet, each
-     compared with it (`scripts/check_drift.mjs`), then FFmpeg.
+   - **Agent-native**: keyframes from the approved sheet, then local motion, or
+     native clips each checked with `scripts/check_drift.mjs`.
    - **HTML/WebGL**: [`scripts/render_html_video.mjs`](./scripts/render_html_video.mjs)
      (`--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3`,
      `--profile web|quality|youtube`, `--codec auto|h264|vp9|av1`, deterministic

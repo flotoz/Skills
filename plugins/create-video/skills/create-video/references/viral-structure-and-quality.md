@@ -61,7 +61,7 @@ Never bake unverified statistics, fabricated chart values, or misleading visual 
 Every HTML/WebGL scene must pass both **automated DOM linting** and **visual contact-sheet inspection** before full rendering:
 
 ```bash
-node scripts/render_html_video.mjs scene.html --lint --contact-sheet sheet.png --preset shorts --duration 6
+node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --preset shorts --duration 6
 ```
 
 `--lint` automatically checks sampled keyframes for clipped/overflowing text, overlapping text boxes, font sizes below resolution minimums, safe-zone violations, and **font-family drift (> 2 non-monospace families across scenes)**.

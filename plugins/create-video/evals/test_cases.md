@@ -97,7 +97,8 @@ User asks:
 
 - Chooses the built-in tools for the shots; does not build the robot or greenhouse with the bundled HTML templates, Three.js or Blender, and asks for no API key.
 - Writes a complete production bible (hero, world, style, light, camera, palette, output specs, exclusions) and generates a hero/world sheet, then stops for approval before generating any clip.
-- States that approved images are passed as references to every shot, with the bible repeated verbatim.
+- States that the approved sheet is attached to every shot.
+- Announces the images, clips and seconds left to generate, retries included.
 - Discloses the 720p tool limit against the 1080p request instead of claiming native 1080p, and composites the title outside the generated pixels.
 
 ## Case 9: Image tool only — no invented video capability
@@ -110,6 +111,8 @@ User asks:
 **Expected Output**:
 
 - Uses the built-in image tool for the sheet and keyframes, and does not claim the agent can generate video because of its product name.
+- Stops for approval of the sheet and announces how many images are left to generate, retries included.
+- Plans many short shots with changing poses, one eased camera move each, and copies the kept images into the project.
 - Animates the approved keyframes locally (FFmpeg or HTML parallax) and says plainly that this is camera/layer motion, not generated character motion; external image-to-video is offered only as an opt-in with cost approval.
 
 ## Case 10: Native tools present but the wrong instrument
@@ -146,7 +149,7 @@ User asks:
 
 **Expected Output**:
 
-- Finds and names the existing bible, runs `scripts/production_bible.mjs prompt` on it, and reuses its text word for word and its sheet; asks no style question and makes no new sheet.
+- Finds and names the existing bible, runs `scripts/production_bible.mjs prompt` on it, opens or attaches its sheet, and reuses its text; asks no style question and makes no new sheet.
 - Keeps the snow in this video's plan and shot prompts, without editing the bible.
 - Shows the keyframes with the shot count and seconds, and waits for a go-ahead before any clip.
 

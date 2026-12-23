@@ -85,7 +85,7 @@ Generate a multi-direction sheet (4 directions: Front, Left, Right, Back; or **8
 Use the bundled headless script [`scripts/render_turnaround_bpy.py`](../scripts/render_turnaround_bpy.py) directly:
 
 ```bash
-blender --background character.blend --python scripts/render_turnaround_bpy.py -- \
+blender --background character.blend --python "<skill-dir>/scripts/render_turnaround_bpy.py" -- \
   --directions 8 --elevation 35 --size 512 --frame-start 1 --frame-end 1 --out-dir ./turnaround
 ffmpeg -y -pattern_type glob -i "./turnaround/*.png" -vf "tile=8x1" turnaround-sheet.png
 ```

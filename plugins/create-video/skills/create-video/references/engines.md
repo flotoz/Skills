@@ -7,17 +7,17 @@ below for illustrated and photorealistic visuals.
 
 ## Comparison Matrix
 
-| Engine                         | Best For                                                                                        |  Output Quality (Text/Code)   |         Runtime Cost         |          Determinism           | Local Setup                               |
-| :----------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------: | :--------------------------: | :----------------------------: | :---------------------------------------- |
-| **HTML + Playwright + FFmpeg** | Slides, UI demos, kinetic typography, KPI cards, `metoz.fr` animations                          |           Excellent           |             Free             | High (`window.__setVideoTime`) | Node + Playwright + FFmpeg                |
-| **HyperFrames**                | Editable HTML/CSS/GSAP videos, clip remakes, multi-track web comps                              |           Excellent           |      Free (Apache-2.0)       |         Frame-accurate         | `hyperframes` CLI + FFmpeg                |
-| **Remotion**                   | Complex React motion graphics, `@remotion/three`, OpenTimelineIO export                         |           Excellent           | Free (check company license) |         Frame-accurate         | Node + React + Chromium + FFmpeg          |
-| **Blender CLI (`bpy`)**        | Studio-grade 3D animation, Cycles/EEVEE PBR, 8-dir game sprite sheets                           | Good (composite text in post) |          Free (GPL)          |         Frame-accurate         | Blender headless + FFmpeg                 |
-| **Three.js / WebGL**           | Interactive/deterministic 3D scenes rendered via Playwright or Remotion                         |   Excellent (HTML overlay)    |          Free (MIT)          |       High (`elapsedMs`)       | Browser + WebGL + FFmpeg                  |
-| **Hunyuan3D-2 / MapAnything**  | Turnaround → 3D `.glb` mesh (Hunyuan3D); photo → metric 3D scene (MapAnything)                  |      N/A (3D asset prep)      |       Free (local GPU)       |   Stochastic / Feed-forward    | Python + CUDA GPU + Blender               |
-| **Manim CE**                   | Math proofs, algorithms, 3Blue1Brown-style vector transitions                                   |           Excellent           |          Free (MIT)          |         Frame-accurate         | Python + Cairo + FFmpeg (+ LaTeX)         |
-| **FFmpeg + CLI Editors**       | Cutting, silence removal (`auto-editor`), scene splits (`scenedetect`), `melt`, `otio`, Whisper |         N/A (editing)         |             Free             |       100% deterministic       | FFmpeg + Python/CLI tools                 |
-| **GenAI T2V / I2V**            | Photorealistic B-roll, abstract atmospheres, animating still artwork                            |       Poor (avoid text)       |     Paid (or local GPU)      |           Stochastic           | API key (Veo, Sora, Kling, Seedance, LTX) |
+| Engine                         | Best For                                                                                        |  Output Quality (Text/Code)   |         Runtime Cost         |          Determinism           | Local Setup                          |
+| :----------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------: | :--------------------------: | :----------------------------: | :----------------------------------- |
+| **HTML + Playwright + FFmpeg** | Slides, UI demos, kinetic typography, KPI cards, `metoz.fr` animations                          |           Excellent           |             Free             | High (`window.__setVideoTime`) | Node + Playwright + FFmpeg           |
+| **HyperFrames**                | Editable HTML/CSS/GSAP videos, clip remakes, multi-track web comps                              |           Excellent           |      Free (Apache-2.0)       |         Frame-accurate         | `hyperframes` CLI + FFmpeg           |
+| **Remotion**                   | Complex React motion graphics, `@remotion/three`, OpenTimelineIO export                         |           Excellent           | Free (check company license) |         Frame-accurate         | Node + React + Chromium + FFmpeg     |
+| **Blender CLI (`bpy`)**        | Studio-grade 3D animation, Cycles/EEVEE PBR, 8-dir game sprite sheets                           | Good (composite text in post) |          Free (GPL)          |         Frame-accurate         | Blender headless + FFmpeg            |
+| **Three.js / WebGL**           | Interactive/deterministic 3D scenes rendered via Playwright or Remotion                         |   Excellent (HTML overlay)    |          Free (MIT)          |       High (`elapsedMs`)       | Browser + WebGL + FFmpeg             |
+| **Hunyuan3D-2 / MapAnything**  | Turnaround → 3D `.glb` mesh (Hunyuan3D); photo → metric 3D scene (MapAnything)                  |      N/A (3D asset prep)      |       Free (local GPU)       |   Stochastic / Feed-forward    | Python + CUDA GPU + Blender          |
+| **Manim CE**                   | Math proofs, algorithms, 3Blue1Brown-style vector transitions                                   |           Excellent           |          Free (MIT)          |         Frame-accurate         | Python + Cairo + FFmpeg (+ LaTeX)    |
+| **FFmpeg + CLI Editors**       | Cutting, silence removal (`auto-editor`), scene splits (`scenedetect`), `melt`, `otio`, Whisper |         N/A (editing)         |             Free             |       100% deterministic       | FFmpeg + Python/CLI tools            |
+| **GenAI T2V / I2V**            | Photorealistic B-roll, abstract atmospheres, animating still artwork                            |       Poor (avoid text)       |     Paid (or local GPU)      |           Stochastic           | API key (check the model is current) |
 
 ## 1. HTML + Playwright + FFmpeg (Default Free & Local Engine)
 
@@ -57,8 +57,10 @@ Read [`references/3d-animation-and-sheets.md`](./3d-animation-and-sheets.md) for
 
 - Default for any editing task on existing footage. Follow `probe -> edit -> check -> verify` and see [`references/editing-and-audio.md`](./editing-and-audio.md) for recipes and film filters.
 
-## 7. External Generative Video (Veo, Sora, Kling, Seedance, LTX, Wan)
+## 7. External Generative Video
 
+- Models are renamed and retired often: check the provider's official page for a
+  current model before proposing one, even when the user names it.
 - Reserve for scenes that cannot be filmed, modeled, or drawn cleanly in code.
 - Always prefer **image-to-video** anchored on a locked keyframe or 3×3 consistency grid; keep shots `4–8 s`; composite text/captions in post.
 - **Cost & approval gate**: show exact shot count, duration, provider, and estimated USD cost before executing any API call.
