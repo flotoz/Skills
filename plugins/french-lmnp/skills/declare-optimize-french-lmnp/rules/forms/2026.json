@@ -1,0 +1,20 @@
+{
+  "incomeYear": 2026,
+  "filingYear": 2027,
+  "sources": {
+    "deadline": {
+      "title": "Mon entreprise est imposée au régime réel de l'impôt sur le revenu. Quand dois-je déposer ma déclaration de résultat ? (14/10/2026)",
+      "url": "https://www.impots.gouv.fr/professionnel/questions/dans-le-cas-dune-entreprise-concernee-par-un-regime-reel-dimposition-limpot",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "personalReturn": null,
+  "businessReturn": null,
+  "socialSection": null,
+  "businessReturnDeadline": {
+    "value": "2027-05-04",
+    "electronicExtraDays": 15,
+    "source": "deadline"
+  },
+  "note": "The forms for 2026 income come out in spring 2027: no line number before that. Never reuse those of 2025."
+}

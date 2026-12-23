@@ -8,6 +8,7 @@
  */
 import {
   CATEGORIES,
+  OWNERSHIPS,
   dec31,
   fullYears,
   isMissing,
@@ -31,6 +32,14 @@ const MATERIAL_GAP_PER_YEAR = 100;
 const LAND_SHARE_SENSITIVITY = 0.05;
 /** Resale prices tested around the estimate, which is a guess years ahead. */
 const SALE_PRICE_CHANGES = [-0.1, 0.1, 0.2, 0.3];
+const INDIVISION_SOURCE =
+  "https://bofip.impots.gouv.fr/bofip/1799-PGP.html/identifiant=BOI-BIC-DECLA-10-10-20-20260819";
+const OWNERSHIP_NOTES = {
+  indivision:
+    "Home owned in indivision: excluded from micro-BIC, réel is mandatory (BOI-BIC-DECLA-10-10-20, § 80).",
+  spouses_indivision:
+    "Home owned by both spouses: in principle excluded from micro-BIC. A tolerance exists for a business run in the name of the only registered spouse (BOI-BIC-DECLA-10-10-20, § 80); it does not name furnished letting. Get the SIE to confirm before choosing micro-BIC.",
+};
 const REAL_ESTATE_KEYS = ["building", "works"];
 
 const HELP = `Usage:
@@ -87,6 +96,8 @@ deduction from which réel beats micro-BIC (use it when the price or depreciatio
 
 Optional:
   completionDate (bought before completion), accountingFees (part of deductibleExpenses)
+  ownership: sole | spouses_indivision | indivision (co-owned home: no micro-BIC, except for spouses
+      in some cases)
   acquisitionFees, acquisitionFeesMode: capitalize (default) | expense_year1
       (for an existing rental: what was done; a home owned before the letting: resale only)
   approvedManagementBody (réel, 2020 to 2022: true when a member of an approved body, or with an
@@ -137,6 +148,9 @@ function readFacts(input) {
     otherReceipts: household - receipts,
     startsThisYear: yearOf(start) === taxYear,
     otherIncome: optNum(input, "otherHouseholdEarnedIncome", null),
+    ownership: isMissing(input.ownership)
+      ? null
+      : reqEnum(input, "ownership", OWNERSHIPS),
     zoneB2OrC: optBool(input, "classifiedInZoneB2OrC"),
     managementBody: optBool(input, "approvedManagementBody"),
     sale: null,
@@ -487,9 +501,13 @@ function previousReceipts(input, facts) {
 const boundsOf = (v) =>
   v === null ? [0, Infinity] : Array.isArray(v) ? v : [v, v];
 
-function microEligible(previous, year, ceiling) {
+function microEligible(facts, previous, year, ceiling) {
+  // CGI art. 50-0, 2: an indivision is taxed under réel, whatever its receipts.
+  if (facts.ownership === "indivision") return false;
   const known = [previous[year - 1], previous[year - 2]].map(boundsOf);
-  if (known.some(([, high]) => high <= ceiling)) return true;
+  if (known.some(([, high]) => high <= ceiling))
+    // Spouses: a tolerance only the SIE can confirm.
+    return facts.ownership === "spouses_indivision" ? null : true;
   return known.every(([low]) => low > ceiling) ? false : null;
 }
 
@@ -705,7 +723,12 @@ function runMicro(facts, status, previous, lawOf) {
       Math.max(amounts.receipts * rate, rules.microBicMinAllowance),
     );
     const taxable = amounts.receipts - allowance;
-    const eligible = microEligible(receipts, year, rules.microBicCeiling);
+    const eligible = microEligible(
+      facts,
+      receipts,
+      year,
+      rules.microBicCeiling,
+    );
     // Each category has its ceiling: only receipts of the same one add up.
     receipts[year] = [
       facts.otherSame ?? 0,
@@ -874,6 +897,10 @@ function omittedInputs(input, facts, law) {
   const omitted = (key, effect) => {
     if (isMissing(input[key])) warnings.push(`${key} not given: ${effect}`);
   };
+  omitted(
+    "ownership",
+    "counted as a sole owner. A home owned in indivision is excluded from micro-BIC, with a tolerance for spouses.",
+  );
   if (facts.expenses !== undefined)
     omitted("accountingFees", "the gain of réel is before the accountant.");
   if (facts.qualification) return warnings;
@@ -909,6 +936,11 @@ function regimeChoice(input, facts) {
   const year = facts.taxYear;
   const source =
     "https://bofip.impots.gouv.fr/bofip/1886-PGP.html/identifiant=BOI-BIC-DECLA-10-30-20220511";
+  if (facts.ownership === "indivision")
+    return {
+      rule: "Home owned in indivision: réel applies by law, no option and no date limit to choose it.",
+      sources: [INDIVISION_SOURCE],
+    };
   if (facts.startsThisYear && facts.otherReceipts === 0)
     return {
       rule: `First year of activity: réel is chosen with the return for ${year} income, filed in ${year + 1}. It then runs until 31/12/${year + 1}.`,
@@ -950,7 +982,12 @@ function scoreConfidence(input, status, law, eligible) {
     missing.add("otherHouseholdEarnedIncome");
   }
   if (status.shortTermUnknown) missing.add("householdShortTermReceipts");
-  if (eligible === null) missing.add("receiptsNMinus1/receiptsNMinus2");
+  if (eligible === null)
+    missing.add(
+      input.ownership === "spouses_indivision"
+        ? "micro-BIC for spouses confirmed by the SIE"
+        : "receiptsNMinus1/receiptsNMinus2",
+    );
   for (const name of missing) lose(10, `Missing material input: ${name}`);
   for (const name of ci.unverifiedAssumptions ?? [])
     lose(5, `Unverified assumption: ${name}`);
@@ -1149,6 +1186,7 @@ function simulate(input) {
   if (status.status === "LMP") law.scope.capApplies = false;
   const previous = previousReceipts(input, facts);
   const eligible = microEligible(
+    facts,
     previous,
     facts.taxYear,
     rules.microBicCeiling,
@@ -1181,6 +1219,12 @@ function simulate(input) {
     ceiling: rules.microBicCeiling,
     receiptsCompared: previous,
     reelMandatory: eligible === null ? null : !eligible,
+    ...(OWNERSHIP_NOTES[facts.ownership]
+      ? {
+          ownershipWarning: OWNERSHIP_NOTES[facts.ownership],
+          source: INDIVISION_SOURCE,
+        }
+      : {}),
     ...(eligible === false
       ? {}
       : facts.receipts + (facts.otherSame ?? 0) > rules.microBicCeiling

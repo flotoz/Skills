@@ -10,11 +10,12 @@
 
 ## What each rules file holds
 
-| File                   | Keyed by    | Content                                                                    |
-| ---------------------- | ----------- | -------------------------------------------------------------------------- |
-| `rules/<year>.json`    | Income year | Ceilings, allowances, social rates, thresholds, depreciation, unfurnished  |
-| `rules/sales.json`     | Sale date   | Gain rates, flat amounts, ownership allowances, surtax, reintegration      |
-| `rules/pending/*.json` | Act         | Changes voted but not in force, with the earliest year they could apply to |
+| File                      | Keyed by    | Content                                                                                              |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `rules/<year>.json`       | Income year | Ceilings, allowances, social rates, thresholds, depreciation, unfurnished                            |
+| `rules/sales.json`        | Sale date   | Gain rates, flat amounts, ownership allowances, surtax, reintegration                                |
+| `rules/forms/<year>.json` | Income year | Boxes of the returns, read on the official forms of that year; `null` when not published or not read |
+| `rules/pending/*.json`    | Act         | Changes voted but not in force, with the earliest year they could apply to                           |
 
 `status` is `verified` (read on the source on its `checkedOn` date) or
 `to_verify` (no document dated for that year was read). `settled: true` means the
@@ -90,7 +91,11 @@ and pass `--rules-dir <copy>`: an update of the skill overwrites the bundled one
    `pending` file.
 5. Set `settled: true` once the acts of the next year are in force and the
    brochure of the year is out.
-6. Run `rules.mjs check`, then `rules.mjs compare --from <N-1> --to <N>`, and
+6. New forms (spring of `N+1`): read each box on the official PDF of that income
+   year and fill `rules/forms/<year>.json`. Never copy last year's boxes. When an
+   official file was taken down, keep its `url` and add `archivedCopy`, the
+   web.archive.org copy of that same address.
+7. Run `rules.mjs check`, then `rules.mjs compare --from <N-1> --to <N>`, and
    review each difference. Suggest reporting the change to the skill's author.
 
 ## No web access

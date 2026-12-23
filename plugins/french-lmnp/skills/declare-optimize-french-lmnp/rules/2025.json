@@ -57,6 +57,11 @@
       "title": "BOI-IR-BASE-10-10-20 (12/05/2021), § 50 to 70",
       "url": "https://bofip.impots.gouv.fr/bofip/1436-PGP.html/identifiant=BOI-IR-BASE-10-10-20-20210512",
       "checkedOn": "2026-12-23"
+    },
+    "nonsal": {
+      "title": "DGFiP, Brochure pratique 2026 (income 2025), \"Locations meublées non professionnelles\"",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/11-revenus_non_salaries_161a182.pdf",
+      "checkedOn": "2026-12-23"
     }
   },
   "rules": {
@@ -191,6 +196,21 @@
       "source": "foncier2025",
       "status": "verified",
       "note": "Up to 21,400 EUR for energy renovation meeting the conditions of CGI art. 156 I 3°. Not modeled."
+    },
+    "guestRoomSocialIncomeThreshold": {
+      "value": 6123,
+      "unit": "EUR of taxable guest-room income per year (13 % of the social security ceiling)",
+      "source": "nonsal",
+      "status": "verified"
+    },
+    "primaryResidenceRentCap": {
+      "value": {
+        "ileDeFrance": 213,
+        "otherRegions": 157
+      },
+      "unit": "EUR per m² and year, charges excluded",
+      "source": "nonsal",
+      "status": "verified"
     }
   }
 }

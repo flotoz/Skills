@@ -67,8 +67,8 @@ income, treat status as **unresolved** (`UNKNOWN_LMP_CHECK_OTHER_INCOME` in
   151 septies thresholds for LMP: receipts under 90 000 EUR (full) or 126 000 EUR
   (partial), at least five years of activity
   ([BOI-BIC-CHAMP-40-20, § 410-420](https://bofip.impots.gouv.fr/bofip/3610-PGP.html/identifiant=BOI-BIC-CHAMP-40-20-20260819),
-  read 2026-12-23). The status on the sale date decides. The script does not
-  compute an LMP sale: explain, give no amount.
+  read 2026-12-23). The status on the sale date decides. The simulator does
+  not cover it; `prepare_declaration.mjs` gives the gain and its boxes, not the tax.
 - LMP BIC deficits (excluding depreciation) offset general household income.
 - **Depreciation never reduces the tax on a salary**, in LMNP or in LMP.
 
@@ -97,6 +97,10 @@ to an accountant or the SIE. Do not estimate penalties.
   ceiling in year `N` alone does not end it, but warns that it will. Receipts of
   a partial year are scaled to 365 days. Each category
   has its own ceiling.
+- **Home owned by several people**: an _indivision_ is excluded from micro-BIC, with
+  a tolerance for spouses to have confirmed by the SIE
+  ([details](prepare-the-return.md#before-running-the-script)). Ask who owns the
+  home before validating micro-BIC (`ownership`).
 - **Conflict between official pages (unclassified tourist rentals)**: Service-Public
   F39451 says that micro-BIC is no longer possible for them since 1 January 2026,
   whatever the receipts. BOFiP (`BOI-BIC-CHAMP-40-20`, § 55) keeps it up to the

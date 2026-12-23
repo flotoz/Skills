@@ -1,0 +1,117 @@
+{
+  "incomeYear": 2025,
+  "filingYear": 2026,
+  "sources": {
+    "cpro": {
+      "title": "2042 C PRO, 2025 income",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2042/2026/2042_5474.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "brochure": {
+      "title": "DGFiP, Brochure pratique 2026 (income 2025), \"Plus-values\" (line 3VZ)",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "f2031": {
+      "title": "2031-SD and 2031 bis-SD (2026)",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2031-sd/2026/2031-sd_5396.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "f2033": {
+      "title": "2033-A-SD to 2033-G-SD (2026)",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2033-sd/2026/2033-sd_5394.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "n2033": {
+      "title": "2033-NOT-SD (2026), lines 318, 350, 360 and \"Déficits reportables\"",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2033-sd/2026/2033-sd_5395.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "social": {
+      "title": "2041-DRI, notice of the social section (2025 income), § 4, 5.1 and 6.1",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2042/2026/2042_5532.pdf",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "personalReturn": {
+    "source": "cpro",
+    "lines": {
+      "lmnp.months": ["5CD", "5DD", "5FD"],
+      "lmnp.ceased": ["5CF", "5CI", "5CM"],
+      "lmnp.micro.classified": ["5NG", "5OG", "5PG"],
+      "lmnp.micro.unclassified": ["5NH", "5OH", "5PH"],
+      "lmnp.micro.other": ["5NI", "5OI", "5PI"],
+      "lmnp.microSocial.classified": ["5NJ", "5OJ", "5PJ"],
+      "lmnp.microSocial.unclassified": ["5NK", "5OK", "5PK"],
+      "lmnp.microSocial.other": ["5NL", "5OL", "5PL"],
+      "lmnp.reel.profit": ["5NA", "5OA", "5PA"],
+      "lmnp.reel.deficit": ["5NY", "5OY", "5PY"],
+      "lmnp.reelSocial.profit": ["5NM", "5OM", "5PM"],
+      "lmnp.reelSocial.deficit": ["5WE", "5XE", "5YE"],
+      "lmp.months": ["5DB", "5EB", "5FB"],
+      "lmp.ceased": ["5BF", "5BI", "5BH"],
+      "lmp.micro.receipts": ["5KP", "5LP", "5MP"],
+      "lmp.micro.shortTermGain": ["5KX", "5LX", "5MX"],
+      "lmp.micro.shortTermLoss": ["5KJ", "5LJ", "5MJ"],
+      "lmp.micro.longTermGain": ["5KQ", "5LQ", "5MQ"],
+      "lmp.micro.longTermLoss": ["5KR", "5LR", "5MR"],
+      "lmp.reel.profit": ["5KC", "5LC", "5MC"],
+      "lmp.reel.deficit": ["5KF", "5LF", "5MF"],
+      "lmp.reel.shortTermGainIncluded": ["5DK", "5EK", "5FK"],
+      "lmp.reel.shortTermLossIncluded": ["5DM", "5EM", "5FM"],
+      "lmp.reel.longTermGain": ["5KE", "5LE", "5ME"]
+    },
+    "priorLmnpDeficits": {
+      "5GA": 2015,
+      "5GB": 2016,
+      "5GC": 2017,
+      "5GD": 2018,
+      "5GE": 2019,
+      "5GF": 2020,
+      "5GG": 2021,
+      "5GH": 2022,
+      "5GI": 2023,
+      "5GJ": 2024
+    },
+    "privateGainLine": {
+      "value": "3VZ",
+      "form": "2042 C",
+      "source": "brochure"
+    }
+  },
+  "businessReturn": {
+    "source": "f2033",
+    "lines": {
+      "receipts": "218",
+      "totalReceipts": "232",
+      "externalCharges": "242",
+      "taxes": "244",
+      "ownerContributions": "252",
+      "ownerContributionsDetail": "380",
+      "depreciation": "254",
+      "otherCharges": "262",
+      "totalCharges": "264",
+      "operatingResult": "270",
+      "financialCharges": "294",
+      "accountingProfit": "312",
+      "accountingLoss": "314",
+      "depreciationAddedBack": "318",
+      "otherDeductions": "350",
+      "profitBeforeDeficits": "352",
+      "lossBeforeDeficits": "354",
+      "profit": "370",
+      "loss": "372",
+      "grossSocialProfit": "693",
+      "grossSocialLoss": "692"
+    }
+  },
+  "socialSection": {
+    "source": "social",
+    "lines": {
+      "transmitLmnp": ["DSYA", "DSYB"],
+      "grossSocialProfit": ["DSDE", "DSDF"],
+      "grossSocialLoss": ["DSDG", "DSDH"]
+    }
+  },
+  "businessReturnDeadline": null
+}

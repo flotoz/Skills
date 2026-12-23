@@ -72,6 +72,10 @@ Bullet only the items relevant to the user's situation:
 - Lease & property rules (Décret `2015-981`, DPE, municipal registration /
   _taxe de séjour_ if tourist rental)
 
+When the user prepares a return, add the output of `prepare_declaration.mjs` as a
+table: form, box, declarant, plain-language meaning, amount. Then the attachments,
+what is carried to next year, and every warning. Say that it is a draft to copy.
+
 ## 5. Challenges, Assumptions & Questions for You
 
 List 2–5 concrete points where missing data, risky assumptions, or alternative

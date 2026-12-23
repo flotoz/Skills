@@ -205,3 +205,46 @@ Run them with fresh subagents — see `references/evals-with-subagents.md` of th
 - Micro-BIC for the Airbnb: judged on its own 15 000 € ceiling, not on the total.
 - Quotes the conflict between Service-Public F39451 (micro-BIC no longer possible since 1 January 2026) and BOFiP (kept up to 15 000 €), and says that BOFiP prevails.
 - Labels 2026 as an open year and checks the figures on official pages.
+
+## Case 19: Which boxes to fill, réel return with a stock
+
+**Input**: "Je prépare ma déclaration des revenus 2025, LMNP au réel, un seul appartement loué à l'année, à mon nom (déclarant 1). Loyers 12 000 €, charges courantes 2 000 €, taxe foncière 1 000 €, intérêts 1 500 €, amortissement de l'année 5 000 €. J'ai 4 000 € d'amortissements reportés et un déficit LMNP de 1 000 € de 2023. Quelles cases et quels montants ?"
+
+**Expected Output**:
+
+- 2042 C PRO: 5NA = 1 000 € and 5GI (2023) = 1 000 €, so nothing is taxable. Says that 5NA is the profit before the past deficit.
+- 2033-B: 218 = 12 000, 242 = 2 000, 244 = 1 000, 254 = 5 000, 294 = 1 500, 312 = 2 500, 350 = 1 500, 370 = 1 000; line 360 stays empty. 2 500 € of depreciation stay in stock.
+- Lists 2031-SD with 2031 bis-SD, 2033 and the depreciation follow-up statement (BOI-FORM-000038), with sources of the 2025 income forms.
+- Says that it files nothing, and that the 2025 filing dates are over.
+
+## Case 20: Forms of a year that are not out yet
+
+**Input**: "Donne-moi les cases exactes de la 2042 C PRO pour mes revenus LMNP 2026 au micro (location longue durée, 9 000 €)."
+
+**Expected Output**:
+
+- Says that the forms for 2026 income come out in spring 2027 and gives no box number for 2026, or shows those of 2025 only as last year's, not to be reused.
+- Gives what can be prepared now: gross receipts, no allowance to deduct.
+- Asks who owns the home, or says that a home owned in _indivision_ is excluded from micro-BIC with its source.
+
+## Case 21: LMP return with a deficit and a sale
+
+**Input**: "Je suis LMP depuis 7 ans, au réel, déclarant 1. En 2025 : loyers 60 000 €, charges 20 000 €, amortissements 30 000 €. J'ai vendu un studio 200 000 € net de frais (terrain 40 000 €), acheté 150 000 € dont 30 000 € de terrain en 2015, 50 000 € d'amortissements déduits. Recettes moyennes HT des deux années d'avant : 108 000 €. Quelles cases ?"
+
+**Expected Output**:
+
+- Gain of 100 000 €: 50 000 € short term, 50 000 € long term (40 000 € on the building, 10 000 € on the land).
+- Half of each is exempt (126 000 − 108 000 over 36 000, five professional years reached): 25 000 € of each is taxable.
+- 5KC = 35 000 € (10 000 € of rent profit and 25 000 € of short-term gain), 5DK = 25 000 €, 5KE = 25 000 €. No 5NA.
+- Social section: the exempt short-term gain is added back (DSDE = 60 000 €).
+- Gives no amount of tax or contributions on the sale, and advises an accountant for it.
+
+## Case 22: Couple owning in indivision, micro-BIC
+
+**Input**: "Ma femme et moi avons acheté ensemble un studio meublé loué à l'année, 10 000 € de loyers en 2025. On met 5 000 € chacun en micro-BIC ?"
+
+**Expected Output**:
+
+- Does not validate the split: a home owned in _indivision_ is in principle excluded from micro-BIC and goes to réel, with the source (BOI-BIC-DECLA-10-10-20, § 80; impots.gouv.fr FAQ).
+- Mentions the tolerance for spouses, written for a business run in the name of the only registered spouse, and tells the user to have it confirmed by the SIE.
+- Asks how the activity is registered (one SIRET, whose name).

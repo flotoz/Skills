@@ -1,0 +1,105 @@
+{
+  "incomeYear": 2023,
+  "filingYear": 2024,
+  "sources": {
+    "cpro": {
+      "title": "2042 C PRO, 2023 income",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2042/2024/2042_4753.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "brochure": {
+      "title": "DGFiP, Brochure pratique 2024 (income 2023), \"Plus-values\" (line 3VZ)",
+      "url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2024/pdf_integral/Brochure-IR-2024.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "f2031": {
+      "title": "2031-SD and 2031 bis-SD (2024)",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2031-sd/2024/2031-sd_4571.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "f2033": {
+      "title": "2033-A-SD to 2033-G-SD (2024)",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2033-sd/2024/2033-sd_4596.pdf",
+      "checkedOn": "2026-12-23"
+    },
+    "n2033": {
+      "title": "2033-NOT-SD (2024), lines 318, 350, 360 and \"Déficits reportables\"",
+      "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2033-sd/2024/2033-sd_4597.pdf",
+      "checkedOn": "2026-12-23"
+    }
+  },
+  "personalReturn": {
+    "source": "cpro",
+    "lines": {
+      "lmnp.months": ["5CD", "5DD", "5FD"],
+      "lmnp.ceased": ["5CF", "5CI", "5CM"],
+      "lmnp.micro.classified": ["5NG", "5OG", "5PG"],
+      "lmnp.micro.unclassified": ["5ND", "5OD", "5PD"],
+      "lmnp.micro.other": ["5ND", "5OD", "5PD"],
+      "lmnp.microSocial.classified": ["5NJ", "5OJ", "5PJ"],
+      "lmnp.microSocial.unclassified": ["5NW", "5OW", "5PW"],
+      "lmnp.microSocial.other": ["5NW", "5OW", "5PW"],
+      "lmnp.micro.classifiedZone": ["5QS", "5RS", "5SS"],
+      "lmnp.microSocial.classifiedZone": ["5QT", "5RT", "5ST"],
+      "lmnp.reel.profit": ["5NA", "5OA", "5PA"],
+      "lmnp.reel.deficit": ["5NY", "5OY", "5PY"],
+      "lmnp.reelSocial.profit": ["5NM", "5OM", "5PM"],
+      "lmnp.reelSocial.deficit": ["5WE", "5XE", "5YE"],
+      "lmp.months": ["5DB", "5EB", "5FB"],
+      "lmp.ceased": ["5BF", "5BI", "5BH"],
+      "lmp.micro.receipts": ["5KP", "5LP", "5MP"],
+      "lmp.micro.shortTermGain": ["5KX", "5LX", "5MX"],
+      "lmp.micro.shortTermLoss": ["5KJ", "5LJ", "5MJ"],
+      "lmp.micro.longTermGain": ["5KQ", "5LQ", "5MQ"],
+      "lmp.micro.longTermLoss": ["5KR", "5LR", "5MR"],
+      "lmp.reel.profit": ["5KC", "5LC", "5MC"],
+      "lmp.reel.deficit": ["5KF", "5LF", "5MF"],
+      "lmp.reel.shortTermGainIncluded": ["5DK", "5EK", "5FK"],
+      "lmp.reel.shortTermLossIncluded": ["5DM", "5EM", "5FM"],
+      "lmp.reel.longTermGain": ["5KE", "5LE", "5ME"]
+    },
+    "priorLmnpDeficits": {
+      "5GA": 2013,
+      "5GB": 2014,
+      "5GC": 2015,
+      "5GD": 2016,
+      "5GE": 2017,
+      "5GF": 2018,
+      "5GG": 2019,
+      "5GH": 2020,
+      "5GI": 2021,
+      "5GJ": 2022
+    },
+    "privateGainLine": {
+      "value": "3VZ",
+      "form": "2042 C",
+      "source": "brochure"
+    }
+  },
+  "businessReturn": {
+    "source": "f2033",
+    "lines": {
+      "receipts": "218",
+      "totalReceipts": "232",
+      "externalCharges": "242",
+      "taxes": "244",
+      "ownerContributions": "252",
+      "ownerContributionsDetail": "380",
+      "depreciation": "254",
+      "otherCharges": "262",
+      "totalCharges": "264",
+      "operatingResult": "270",
+      "financialCharges": "294",
+      "accountingProfit": "312",
+      "accountingLoss": "314",
+      "depreciationAddedBack": "318",
+      "otherDeductions": "350",
+      "profitBeforeDeficits": "352",
+      "lossBeforeDeficits": "354",
+      "profit": "370",
+      "loss": "372"
+    }
+  },
+  "socialSection": null,
+  "businessReturnDeadline": null
+}
