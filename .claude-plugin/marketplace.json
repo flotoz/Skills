@@ -120,6 +120,22 @@
         "agents",
         "owasp"
       ]
+    },
+    {
+      "name": "french-lmnp",
+      "source": "./plugins/french-lmnp",
+      "description": "Live-verified French furnished rental (LMNP/LMP) tax declaration and regime optimization advisor: Micro-BIC vs Régime Réel simulations, CGI art. 39 C amortization, capital-gains reintegration, SIRET, CFE and legal compliance.",
+      "category": "finance",
+      "tags": [
+        "lmnp",
+        "lmp",
+        "france",
+        "tax",
+        "real-estate",
+        "bic",
+        "amortization",
+        "cfe"
+      ]
     }
   ]
 }
