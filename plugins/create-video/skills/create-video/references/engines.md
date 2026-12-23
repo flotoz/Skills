@@ -22,6 +22,16 @@ below for illustrated and photorealistic visuals.
 ## 1. HTML + Playwright + FFmpeg (Default Free & Local Engine)
 
 - **Free-first priority**: prefer free, open-source, local libraries (`HTML/CSS/SVG`, `Canvas 2D`, `GSAP`, `Three.js`, `Lottie`, `Playwright`, `FFmpeg`, `faster-whisper`, `Piper TTS` / `Kokoro`, `Freesound` CC0) before paid cloud APIs.
+- **First run**: install the pinned Playwright and FFmpeg once, next to the scripts (network needed, Chromium is a large download: tell the user first):
+
+  ```bash
+  npm ci --prefix "<skill-dir>/scripts"
+  npx --prefix "<skill-dir>/scripts" playwright install chromium
+  ```
+
+  This gives no `ffprobe`. Without a system one, check the output with
+  `scripts/node_modules/ffmpeg-static/ffmpeg -i <video>` (`ffmpeg.exe` on Windows).
+
 - **MotionMaxxing discipline**: separate creative direction from deterministic motion mechanics — drive every property from `window.__setVideoTime(elapsedMs)` using eased curves (never linear robot motion, never `Math.random()` without a seed), and lint DOM geometry/overflow before full render.
 - **Presets & encoding (`scripts/render_html_video.mjs`)**:
   - `--preset`: `480p`, `720p`, `1080p` (default), `1440p`/`2k`, `4k`/`2160p`, `shorts`, `square`, `portrait`, `cinema` (`2.39:1`), `ultrawide` (`21:9`), `4:3`, `16:3`/`panoramic`. Explicit `--width`/`--height` override.

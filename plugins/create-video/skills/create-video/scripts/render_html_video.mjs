@@ -27,7 +27,7 @@ async function loadPlaywright() {
       return require(helperPath).loadPlaywright();
     }
     throw new Error(
-      "playwright not found: install playwright or run inside a workspace providing .agents/scripts/load_playwright.js",
+      "playwright not found: run `npm ci` then `npx playwright install chromium` in the folder of this script (see references/engines.md, section 1)",
     );
   }
 }
@@ -768,7 +768,8 @@ export function lintFrameSnapshots(
       }
       if (
         el.scrollWidth > el.clientWidth + OVERFLOW_TOLERANCE_PX ||
-        el.scrollHeight > el.clientHeight + OVERFLOW_TOLERANCE_PX ||
+        el.scrollHeight >
+          el.clientHeight + (el.leadingSpill ?? ZERO) + OVERFLOW_TOLERANCE_PX ||
         rect.left < -OVERFLOW_TOLERANCE_PX ||
         rect.top < -OVERFLOW_TOLERANCE_PX ||
         rect.right > width + OVERFLOW_TOLERANCE_PX ||
@@ -791,11 +792,15 @@ export function lintFrameSnapshots(
           `[${stamp}] font too small (${Math.round(el.fontSize)}px < ${minFont}px) for "${label}"`,
         );
       }
-      boxes.push({ label, rect });
+      boxes.push({ label, rects: el.textRects ?? [rect] });
     }
     for (let i = ZERO; i < boxes.length; i += STEP_ONE) {
       for (let j = i + STEP_ONE; j < boxes.length; j += STEP_ONE) {
-        if (rectsOverlap(boxes[i].rect, boxes[j].rect)) {
+        if (
+          boxes[i].rects.some((a) =>
+            boxes[j].rects.some((b) => rectsOverlap(a, b)),
+          )
+        ) {
           issues.push(
             `[${stamp}] overlapping text "${boxes[i].label}" and "${boxes[j].label}"`,
           );
@@ -833,6 +838,43 @@ async function runDomLint(options) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const elements = await page.evaluate(() => {
         const results = [];
+        const isInline = (node) =>
+          window.getComputedStyle(node).display === "inline";
+        // Lines of an element's own text, cut to the line height: glyph boxes
+        // are taller than tight lines, and would touch the next line.
+        const textLines = (node) => {
+          let block = node;
+          while (block.parentElement && isInline(block)) {
+            block = block.parentElement;
+          }
+          const scale = block.offsetHeight
+            ? block.getBoundingClientRect().height / block.offsetHeight
+            : 1;
+          const lineHeight = Number.parseFloat(
+            window.getComputedStyle(node).lineHeight,
+          );
+          const lines = [];
+          let spill = 0;
+          for (const child of node.childNodes) {
+            if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim())
+              continue;
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            for (const box of range.getClientRects()) {
+              const extra = Number.isNaN(lineHeight)
+                ? 0
+                : Math.max(0, (box.height - lineHeight * scale) / 2);
+              spill = Math.max(spill, extra / scale);
+              lines.push({
+                left: box.left,
+                right: box.right,
+                top: box.top + extra,
+                bottom: box.bottom - extra,
+              });
+            }
+          }
+          return { lines, spill };
+        };
         for (const node of document.querySelectorAll("body *")) {
           const style = window.getComputedStyle(node);
           if (
@@ -851,7 +893,20 @@ async function runDomLint(options) {
             continue;
           }
           const rect = node.getBoundingClientRect();
+          const { lines, spill } = textLines(node);
+          const inlineSpills = [...node.querySelectorAll("*")]
+            .filter(isInline)
+            .map((child) => textLines(child).spill);
           results.push({
+            // One box is wrong for text that wraps around other elements.
+            ...(lines.length > 0 && (isInline(node) || node.children.length > 0)
+              ? { textRects: lines }
+              : {}),
+            // Visible glyphs past a tight line box are not cut.
+            leadingSpill:
+              style.overflowY === "visible"
+                ? Math.ceil(Math.max(spill, ...inlineSpills))
+                : 0,
             text: directText,
             rect: {
               left: rect.left,
@@ -889,17 +944,22 @@ async function main(argv) {
     console.error(validationError);
     return EXIT_FAILURE;
   }
+  let lintFailed = false;
   if (options.lint) {
     const lintResult = await runDomLint(options);
     if (!lintResult.passed) {
       for (const issue of lintResult.issues) {
         console.error(`LINT  ${issue}`);
       }
-      return EXIT_FAILURE;
+      if (!options.contactSheet) {
+        return EXIT_FAILURE;
+      }
+      lintFailed = true;
+    } else {
+      console.log(
+        `LINT  OK (${options.contactFrames} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
+      );
     }
-    console.log(
-      `LINT  OK (${options.contactFrames} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
-    );
     if (!options.contactSheet && !options.outputPath) {
       return EXIT_SUCCESS;
     }
@@ -907,6 +967,10 @@ async function main(argv) {
   if (options.contactSheet) {
     const count = await renderContactSheet(options);
     console.log(`SHEET rendered ${count} keyframes -> ${options.contactSheet}`);
+    if (lintFailed) {
+      console.error("LINT  failed: fix the issues above, no video rendered");
+      return EXIT_FAILURE;
+    }
     if (!options.outputPath) {
       return EXIT_SUCCESS;
     }

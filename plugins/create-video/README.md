@@ -19,11 +19,12 @@ releases tagged `create-video-v*`
   tool. The skill detects it, uses it first, and falls back to local engines.
 - **Node.js** (for `check_video_plan.mjs`, zero external dependencies).
 - **Optional (HTML/WebGL rendering & `--contact-sheet`):**
-  - Playwright (with Chromium installed).
-  - System `ffmpeg` on `PATH`, **or** install the pinned `ffmpeg-static` binary:
+  - Pinned Playwright and `ffmpeg-static` (used when no system `ffmpeg` is on
+    `PATH`), then its Chromium:
 
     ```bash
     npm ci --prefix ~/.agents/skills/create-video/scripts
+    npx --prefix ~/.agents/skills/create-video/scripts playwright install chromium
     ```
 
   - Without FFmpeg, `.webm` falls back automatically to VSync-paced Playwright

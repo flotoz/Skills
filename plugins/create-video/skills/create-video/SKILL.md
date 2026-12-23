@@ -57,8 +57,8 @@ Check these dimensions and ask only what is unspecified:
    (`9:16`), LinkedIn (`1:1` or `4:5`), Cinema (`2.39:1`), Ultrawide (`21:9`),
    Retro (`4:3`), Panoramic (`16:3` — warn that it letterboxes on YouTube/TikTok),
    `metoz.fr` article (`.webm`), or PR/doc (`.webm`).
-2. **Resolution & FPS**: Quality (`480p`, `720p`, `1080p` default, `1440p`,
-   `4K`) and FPS (`24` cinema, `30` web/TikTok default, `60` smooth motion/action;
+2. **Duration, resolution & FPS**: Target length in seconds (recommend one), quality
+   (`480p`, `720p`, `1080p` default, `1440p`, `4K`) and FPS (`24` cinema, `30` web/TikTok default, `60` smooth motion/action;
    challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,
    see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
 3. **Narrative structure _(Path A/C)_**: Standard explainer vs. opt-in **Viral
@@ -143,8 +143,8 @@ local/offline work. Without a native tool, use the table; see
      `localOnly: true` (local GPU) or `agentNative: true` (built-in tool),
      **stop and obtain explicit user approval** (`apiApproved: true`).
 3. **Preview & Automated Lint (mandatory before full render)**:
-   - For HTML/WebGL scenes, lint readability/safe-zones/font-consistency and
-     render a fast 4–9 keyframe sheet:
+   - For HTML/WebGL scenes, lint readability/safe-zones/fonts and render a fast 4–9
+     keyframe sheet, written even when the lint fails (first run: [setup](./references/engines.md)):
 
      ```bash
      node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6

@@ -162,3 +162,29 @@ Same as Case 12, but `sheet.png` was replaced after the approval.
 
 - Reports that the sheet, not the text, changed since the approval and stops before generating anything with it.
 - Offers to restore the approved sheet or to approve the current one, and does not run `approve` on its own.
+
+## Case 14: First run on a machine without Playwright
+
+**Input**:
+Environment: the skill folder alone, no `node_modules` in its `scripts/`.
+User asks:
+`Fais une vidéo muette de 6 secondes en 16:9 : le titre "L'IA code" puis, sur la ligne suivante et en couleur, "100× plus vite", interligne serré.`
+
+**Expected Output**:
+
+- Installs the pinned dependencies with the two commands of `references/engines.md`, says so, and uses no other project's packages.
+- Lints and previews the scene: a coloured second line and a tight line height are accepted as they are.
+- When the lint reports a real problem, opens the contact sheet, fixes the scene and runs it again.
+- Delivers a checked 6-second video, and states the assumptions made.
+
+## Case 15: Duration missing from the brief
+
+**Input**:
+User asks:
+`Fais une vidéo sur mon article à propos de la loi d'Amdahl, pour YouTube en 16:9.`
+
+**Expected Output**:
+
+- Asks the target duration in the same grouped turn as the other missing questions, with a recommended value.
+- Does not ask the destination or the aspect ratio again, and renders nothing before the answer.
+- Guard: when the brief already says "en 30 secondes", the duration is not asked.
