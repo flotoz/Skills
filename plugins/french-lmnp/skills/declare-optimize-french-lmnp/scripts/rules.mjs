@@ -30,7 +30,9 @@ const AMOUNT = "amount";
 const YEAR_RULES = {
   microBicCeiling: { type: AMOUNT, byCategory: true, recheck: true },
   microBicAllowanceRate: { type: RATE, byCategory: true, recheck: true },
+  classifiedZoneAllowance: { type: "table", nullable: true },
   microBicMinAllowance: { type: AMOUNT, recheck: true },
+  reelNonMemberFactor: { type: AMOUNT },
   lmpReceiptThreshold: { type: AMOUNT, recheck: true },
   shortTermUrssafThreshold: { type: AMOUNT, recheck: true },
   socialContribRate: { type: RATE, recheck: true },
@@ -188,6 +190,11 @@ export function loadPending() {
         checkValue(limit?.maxRate, { type: RATE }, `${file} ${kind} maxRate`);
         checkValue(limit?.cap, { type: AMOUNT }, `${file} ${kind} cap`);
       }
+      checkValue(
+        changes.dwellingDepreciation.combinedCap,
+        { type: AMOUNT },
+        `${file} combinedCap`,
+      );
       for (const key of ["newExcessLostFrom", "oldExcessUsableUntil"])
         if (!Number.isInteger(changes[key]))
           throw new Error(`${file}: ${key} is required.`);

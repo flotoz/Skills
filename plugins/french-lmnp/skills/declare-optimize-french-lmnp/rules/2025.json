@@ -52,6 +52,11 @@
       "title": "Service-Public F1991 (15/04/2026)",
       "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1991",
       "checkedOn": "2026-12-23"
+    },
+    "surcharge": {
+      "title": "BOI-IR-BASE-10-10-20 (12/05/2021), § 50 to 70",
+      "url": "https://bofip.impots.gouv.fr/bofip/1436-PGP.html/identifiant=BOI-IR-BASE-10-10-20-20210512",
+      "checkedOn": "2026-12-23"
     }
   },
   "rules": {
@@ -79,11 +84,25 @@
       "source": "br2026",
       "status": "verified"
     },
+    "classifiedZoneAllowance": {
+      "value": null,
+      "unit": "share of receipts, and EUR",
+      "source": "br2026",
+      "status": "verified",
+      "note": "Only for 2023 and 2024 income."
+    },
     "microBicMinAllowance": {
       "value": 305,
       "unit": "EUR",
       "source": "br2026",
       "status": "verified"
+    },
+    "reelNonMemberFactor": {
+      "value": 1,
+      "unit": "factor on réel profit, for income tax only",
+      "source": "surcharge",
+      "status": "verified",
+      "note": "Surcharge abolished from 2023 income."
     },
     "lmpReceiptThreshold": {
       "value": 23000,
@@ -93,7 +112,7 @@
     },
     "shortTermUrssafThreshold": {
       "value": 23000,
-      "unit": "EUR per household",
+      "unit": "EUR of short-term receipts per year",
       "source": "lmp2020",
       "status": "verified"
     },

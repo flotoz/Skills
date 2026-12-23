@@ -52,7 +52,16 @@ Required unless mode is "qualification" (status, micro-BIC and CFE only):
   acquisitionPrice (deed price), landShare (0..1; list it in unverifiedAssumptions when estimated)
 
 Required in some cases:
-  otherHouseholdEarnedIncome       household furnished receipts above the LMP threshold
+  otherHouseholdEarnedIncome       household furnished receipts above the LMP threshold, in any year:
+                                   net taxable income, after the 10 % on salaries and other
+                                   deductions; counted as the same every year
+  householdShortTermReceipts       tourist rental, household furnished receipts above the URSSAF
+                                   threshold: short-term lettings only, this one included
+  otherSameCategoryReceipts        other furnished rentals: the owner's yearly receipts from those of
+                                   the same category (0 if none); decides micro-BIC in later years
+  cfeReferenceReceipts             other furnished rentals: all the owner's furnished receipts of N-2,
+                                   or N-1 when the activity began then, scaled to 12 months
+  classifiedInZoneB2OrC            classified_tourist in 2023 or 2024 (true / false)
   receiptsNMinus1, receiptsNMinus2 not the first year (owner's furnished receipts, same
                                    category, scaled to a full year, 0 if none)
   history                          rental started before taxYear:
@@ -62,7 +71,7 @@ Required in some cases:
       "deferredDepreciation": { "building", "works", "furniture" },
       "deficits": [ { "year", "amount" } ] }
   depreciationPropertyBase         home owned before the year the letting starts: market value then
-  ssiEstimatedRate                 LMP, or tourist receipts above the URSSAF threshold
+  ssiEstimatedRate                 LMP, or tourist receipts above the URSSAF threshold, in any year
   normalYear { receipts, deductibleExpenses }  resale after a first year that is not full
   legalBasis                       open year, or sale in or after an open year:
     checkedOn ("YYYY-MM-DD", at most 7 days old)
@@ -79,13 +88,18 @@ deduction from which réel beats micro-BIC (use it when the price or depreciatio
 Optional:
   completionDate (bought before completion), accountingFees (part of deductibleExpenses)
   acquisitionFees, acquisitionFeesMode: capitalize (default) | expense_year1
+      (for an existing rental: what was done; a home owned before the letting: resale only)
+  approvedManagementBody (réel, 2020 to 2022: true when a member of an approved body, or with an
+      accountant holding the tax authority's authorisation; counted as false when missing)
   buildingAmortizationYears (30), furnitureValue, furnitureAmortizationYears (7), furnitureStartDate
   worksValue, worksAmortizationYears (10), worksStartDate
   exemptManagedResidence (true when the residence escapes reintegration and the pending cap)
-  dwellingCapUsedElsewhere (EUR of a yearly household cap used by other properties)
+  dwellingCapUsedElsewhere { standard, tourist } (EUR of the yearly household cap that other
+      properties of each kind use)
   isPartOfPrimaryResidence, compareUnfurnished, loanInterest (needed for an unfurnished deficit)
   yearAmounts { "2023": { receipts, deductibleExpenses } } (real amounts of a given year)
-  resale { saleDate, estimatedSalePrice, actualAcquisitionFees }
+  resale { saleDate, estimatedSalePrice, actualAcquisitionFees,
+      ownerShares ([0.5, 0.5] for a couple: the surtax is judged per owner) }
   confidenceInputs { webVerified (false = offline), missingMaterialInputs [], unverifiedAssumptions [] }
 `;
 
@@ -123,7 +137,33 @@ function readFacts(input) {
     otherReceipts: household - receipts,
     startsThisYear: yearOf(start) === taxYear,
     otherIncome: optNum(input, "otherHouseholdEarnedIncome", null),
+    zoneB2OrC: optBool(input, "classifiedInZoneB2OrC"),
+    managementBody: optBool(input, "approvedManagementBody"),
+    sale: null,
   };
+  const { tourist, otherReceipts } = facts;
+  facts.shortTerm = optNum(
+    input,
+    "householdShortTermReceipts",
+    tourist && otherReceipts === 0 ? receipts : null,
+  );
+  if (
+    facts.shortTerm !== null &&
+    (facts.shortTerm < (tourist ? receipts : 0) ||
+      facts.shortTerm > (tourist ? household : otherReceipts))
+  )
+    throw new Error(
+      "householdShortTermReceipts must include this property when it is a tourist rental, and stay within householdFurnishedReceipts.",
+    );
+  facts.otherSame = optNum(
+    input,
+    "otherSameCategoryReceipts",
+    otherReceipts === 0 ? 0 : null,
+  );
+  if (facts.otherSame > otherReceipts)
+    throw new Error(
+      "otherSameCategoryReceipts must be part of householdFurnishedReceipts, this property excluded.",
+    );
   const withAmounts = !isMissing(input.deductibleExpenses);
   if (qualification && (!withAmounts || isMissing(input.tmi))) return facts;
 
@@ -145,6 +185,7 @@ function readFacts(input) {
   facts.propertyBase = optNum(input, "depreciationPropertyBase", facts.price, {
     min: 1,
   });
+  facts.ownedBefore = !isMissing(input.depreciationPropertyBase);
   facts.fees = optNum(input, "acquisitionFees");
   facts.feesMode = reqEnum(
     input,
@@ -169,8 +210,20 @@ function readFacts(input) {
     },
   };
   facts.history = readHistory(input, facts);
-  facts.capUsedElsewhere = optNum(input, "dwellingCapUsedElsewhere");
-  facts.sale = null;
+  // Expensed under réel before taxYear: out of the simulated years.
+  facts.feesAlreadyDeducted =
+    facts.feesMode === "expense_year1" &&
+    !facts.startsThisYear &&
+    input.history.regimeUsed === "reel";
+  const elsewhere = input.dwellingCapUsedElsewhere ?? {};
+  if (typeof elsewhere !== "object")
+    throw new Error(
+      '"dwellingCapUsedElsewhere" must be { "standard": EUR, "tourist": EUR }.',
+    );
+  facts.capUsedElsewhere = {
+    standard: optNum(elsewhere, "standard"),
+    tourist: optNum(elsewhere, "tourist"),
+  };
   if (!isMissing(input.resale)) {
     const date = parseDay(input.resale.saleDate, "resale.saleDate");
     if (date <= start || yearOf(date) < taxYear)
@@ -179,10 +232,27 @@ function readFacts(input) {
       date,
       price: reqNum(input.resale, "estimatedSalePrice"),
       fees: optNum(input.resale, "actualAcquisitionFees", facts.fees),
+      ownerShares: input.resale.ownerShares ?? [1],
     };
+    const { ownerShares } = facts.sale;
+    if (
+      !Array.isArray(ownerShares) ||
+      !ownerShares.every((s) => Number.isFinite(s) && s > 0) ||
+      Math.abs(ownerShares.reduce((sum, s) => sum + s, 0) - 1) > 0.001
+    )
+      throw new Error(
+        '"resale.ownerShares" must list the share of each owner, 1 in total.',
+      );
   }
   facts.amounts = readYearAmounts(input, facts);
   return facts;
+}
+
+function optBool(input, key) {
+  if (isMissing(input[key])) return null;
+  if (typeof input[key] !== "boolean")
+    throw new Error(`"${key}" must be true or false.`);
+  return input[key];
 }
 
 function readHistory(input, facts) {
@@ -269,39 +339,93 @@ function readYearAmounts(input, facts) {
   return amounts;
 }
 
-function qualifyStatus(input, facts, rules) {
+/** LMP and URSSAF tests of one year: both are made again each year. */
+function qualifyYear(facts, rules, year) {
   // The letting is deemed to start on acquisition or completion, in days
   // over 365, even when the home was used otherwise first (BOI-BIC-CHAMP-40-10 § 170).
+  // A sale that ends all lettings is scaled the same way (§ 200).
+  const end =
+    facts.sale && facts.otherReceipts === 0 ? facts.sale.date : Infinity;
   const share = yearShare(
-    Math.max(jan1(facts.taxYear), facts.acquired),
-    dec31(facts.taxYear),
+    Math.max(jan1(year), facts.acquired),
+    Math.min(dec31(year), end),
   );
-  const total = facts.receipts / share + facts.otherReceipts;
-  const overThreshold = total > rules.lmpReceiptThreshold;
-  const known = facts.otherIncome !== null;
+  const receipts =
+    year === facts.taxYear ? facts.receipts : facts.amounts[year].receipts;
+  const total = receipts / share + facts.otherReceipts;
   let status = "LMNP";
-  if (overThreshold)
-    status = !known
-      ? "UNKNOWN_LMP_CHECK_OTHER_INCOME"
-      : total > facts.otherIncome
-        ? "LMP"
-        : "LMNP";
-  const urssaf =
-    status === "LMP" ||
-    (facts.tourist && facts.household > rules.shortTermUrssafThreshold);
+  if (round2(total) > rules.lmpReceiptThreshold)
+    status =
+      facts.otherIncome === null
+        ? "UNKNOWN_LMP_CHECK_OTHER_INCOME"
+        : total > facts.otherIncome
+          ? "LMP"
+          : "LMNP";
+  // Only short-term lettings count here (Service-Public F39451).
+  const threshold = rules.shortTermUrssafThreshold;
+  let shortTermOver = false;
+  if (facts.tourist) {
+    const known = facts.shortTerm !== null;
+    const others = known ? facts.shortTerm - facts.receipts : 0;
+    shortTermOver = receipts + others > threshold;
+    if (!known && !shortTermOver && receipts + facts.otherReceipts > threshold)
+      shortTermOver = null;
+  }
+  return {
+    total,
+    status,
+    urssaf: status === "LMP" || shortTermOver === true,
+    shortTermUnknown: status !== "LMP" && shortTermOver === null,
+  };
+}
+
+function qualifyStatus(input, facts, law) {
+  const rules = law.rulesFor(facts.taxYear);
+  const byYear = Object.fromEntries(
+    Object.keys(facts.amounts ?? { [facts.taxYear]: null }).map((key) => [
+      key,
+      qualifyYear(facts, law.rulesFor(Number(key)), Number(key)),
+    ]),
+  );
+  const { total, status, urssaf, shortTermUnknown } = byYear[facts.taxYear];
   const ssiRate = optNum(input, "ssiEstimatedRate", null, { max: 1 });
-  if (urssaf && ssiRate === null && !facts.qualification)
-    throw new Error(
-      'URSSAF/SSI contributions apply here: verify and pass "ssiEstimatedRate" (urssaf.fr). The LMNP social rate would understate the tax.',
-    );
+  const years = Object.values(byYear);
+  // Later years matter only when a resale result is given (LMNP throughout).
+  const used = years.every((y) => y.status === "LMNP")
+    ? years
+    : [byYear[facts.taxYear]];
+  if (!facts.qualification) {
+    if (used.some((y) => y.shortTermUnknown))
+      throw new Error(
+        'Missing "householdShortTermReceipts": the household furnished receipts exceed the URSSAF threshold, but only short-term lettings count.',
+      );
+    if (used.some((y) => y.urssaf) && ssiRate === null)
+      throw new Error(
+        'URSSAF/SSI contributions apply here: verify and pass "ssiEstimatedRate" (urssaf.fr). The LMNP social rate would understate the tax.',
+      );
+  }
   const warnings = [];
   if (urssaf)
     warnings.push(
       "URSSAF/SSI contributions apply: ssiEstimatedRate is an estimate, check the minimum contributions too.",
     );
+  if (shortTermUnknown)
+    warnings.push(
+      "Ask for householdShortTermReceipts: only short-term lettings count for the URSSAF threshold.",
+    );
+  if (!facts.tourist && facts.otherReceipts > rules.shortTermUrssafThreshold) {
+    if (facts.shortTerm === null)
+      warnings.push(
+        "Ask whether the other furnished receipts are short-term lettings: above the URSSAF threshold they owe URSSAF/SSI contributions.",
+      );
+    else if (facts.shortTerm > rules.shortTermUrssafThreshold)
+      warnings.push(
+        "The other short-term lettings of the household exceed the URSSAF threshold: they owe URSSAF/SSI contributions, not modeled here.",
+      );
+  }
   if (status.startsWith("UNKNOWN"))
     warnings.push(
-      "Household furnished receipts exceed the LMP threshold: ask for otherHouseholdEarnedIncome before concluding.",
+      "Household furnished receipts exceed the LMP threshold: ask for otherHouseholdEarnedIncome (net taxable income, after the 10 % on salaries) before concluding.",
     );
   if (facts.category === "chambre_hotes")
     warnings.push(
@@ -311,12 +435,24 @@ function qualifyStatus(input, facts, rules) {
     status,
     urssaf,
     ssiRate,
+    shortTermUnknown,
+    byYear,
+    socialRate: (year, yearRules) =>
+      byYear[year].urssaf ? ssiRate : yearRules.socialContribRate,
     checks: {
       householdReceiptsForLmp: round2(total),
       lmpReceiptThreshold: rules.lmpReceiptThreshold,
       otherHouseholdEarnedIncome: facts.otherIncome,
-      socialRegime: urssaf ? "URSSAF_SSI" : "PRELEVEMENTS_SOCIAUX",
-      effectiveSocialRateUsed: urssaf ? ssiRate : rules.socialContribRate,
+      socialRegime: urssaf
+        ? "URSSAF_SSI"
+        : shortTermUnknown
+          ? "UNKNOWN_ASK_SHORT_TERM_RECEIPTS"
+          : "PRELEVEMENTS_SOCIAUX",
+      effectiveSocialRateUsed: urssaf
+        ? ssiRate
+        : shortTermUnknown
+          ? null
+          : rules.socialContribRate,
       deficitOffsetRule:
         status === "LMP"
           ? "LMP_GENERAL_INCOME"
@@ -347,22 +483,56 @@ function previousReceipts(input, facts) {
   };
 }
 
+/** Lowest and highest receipts possible: a known amount, a range or unknown. */
+const boundsOf = (v) =>
+  v === null ? [0, Infinity] : Array.isArray(v) ? v : [v, v];
+
 function microEligible(previous, year, ceiling) {
-  const known = [previous[year - 1], previous[year - 2]].filter(
-    (v) => v !== null,
-  );
-  if (known.some((v) => v <= ceiling)) return true;
-  return known.length === 2 ? false : null;
+  const known = [previous[year - 1], previous[year - 2]].map(boundsOf);
+  if (known.some(([, high]) => high <= ceiling)) return true;
+  return known.every(([low]) => low > ceiling) ? false : null;
+}
+
+/** Micro-BIC allowance of a year, or the input that decides it. */
+function allowanceOf(facts, rules, previous, year) {
+  const zone = rules.classifiedZoneAllowance;
+  const standard = { rate: rules.microBicAllowanceRate };
+  if (
+    !zone ||
+    facts.category !== "classified_tourist" ||
+    facts.zoneB2OrC === false
+  )
+    return standard;
+  const [low, high] = boundsOf(previous[year - 1]);
+  if (low > zone.previousYearReceiptCeiling) return standard;
+  if (facts.zoneB2OrC === null)
+    return { rate: null, missing: "classifiedInZoneB2OrC" };
+  return high <= zone.previousYearReceiptCeiling
+    ? { rate: zone.rate }
+    : { rate: null, missing: "receiptsNMinus1" };
 }
 
 function cfeStatus(input, facts, rules) {
-  if (facts.startsThisYear && facts.otherReceipts === 0)
-    return "EXEMPT_CREATION_YEAR_FILE_1447_C_SD";
-  if (facts.household <= rules.cfeExemptionReceiptCeiling)
+  // Not due for the year an establishment is created (BOI-IF-CFE-20-50-10 § 1).
+  if (facts.startsThisYear) return "EXEMPT_CREATION_YEAR_FILE_1447_C_SD";
+  // Receipts of N-2, or of N-1 when created then (F23547, BOI-IF-CFE-20-20-40-10).
+  const lastYearStart = yearOf(facts.start) === facts.taxYear - 1;
+  const reference = optNum(
+    input,
+    "cfeReferenceReceipts",
+    facts.otherReceipts === 0
+      ? optNum(
+          input,
+          lastYearStart ? "receiptsNMinus1" : "receiptsNMinus2",
+          null,
+        )
+      : null,
+  );
+  if (reference !== null && reference <= rules.cfeExemptionReceiptCeiling)
     return "EXEMPT_LOW_RECEIPTS";
-  return input.isPartOfPrimaryResidence
-    ? "POSSIBLE_EXEMPTION_PRIMARY_RESIDENCE"
-    : "LIABLE";
+  if (input.isPartOfPrimaryResidence)
+    return "POSSIBLE_EXEMPTION_PRIMARY_RESIDENCE";
+  return reference === null ? "UNKNOWN_ASK_REFERENCE_RECEIPTS" : "LIABLE";
 }
 
 /** Straight-line depreciation of one asset for one year, prorated in days. */
@@ -379,6 +549,18 @@ function depreciationOf(asset, year, facts) {
   return Math.max(0, Math.min(yearly * share(year), asset.base - already));
 }
 
+/** Yearly cap left for this dwelling: its category's, then the one for both. */
+function capLeft({ capUsedElsewhere: used, tourist }, { cap, combinedCap }) {
+  if (cap === null) return Infinity;
+  const own = cap - (tourist ? used.tourist : used.standard);
+  const both = (combinedCap ?? Infinity) - used.tourist - used.standard;
+  return Math.max(0, Math.min(own, both));
+}
+
+/** Surcharge on réel profit without an approved body, for income tax only. */
+const surchargeOf = (facts, rules) =>
+  facts.managementBody ? 1 : rules.reelNonMemberFactor;
+
 /**
  * Régime réel year by year. CGI art. 39 C: depreciation is limited to rent less
  * other charges; the excess is deferred, or lost when the year's rules say so.
@@ -388,10 +570,13 @@ function runReel(facts, status, landShare, lawOf) {
     ...facts.assets,
     building: {
       ...facts.assets.building,
-      // Fees follow the price: their land part is not depreciable either.
+      // Fees follow the price: their land part is not depreciable either. A home
+      // owned before enters at its market value, without its old fees.
       base:
         (facts.propertyBase +
-          (facts.feesMode === "capitalize" ? facts.fees : 0)) *
+          (facts.feesMode === "capitalize" && !facts.ownedBefore
+            ? facts.fees
+            : 0)) *
         (1 - landShare),
     },
   };
@@ -404,9 +589,12 @@ function runReel(facts, status, landShare, lawOf) {
   for (const [key, amounts] of Object.entries(facts.amounts)) {
     const year = Number(key);
     const rules = lawOf(year);
-    const socialRate = status.urssaf ? status.ssiRate : rules.socialContribRate;
+    const { urssaf } = status.byYear[year];
+    const socialRate = status.socialRate(year, rules);
     const feesExpensed =
-      facts.feesMode === "expense_year1" && year === yearOf(facts.start)
+      facts.feesMode === "expense_year1" &&
+      !facts.ownedBefore &&
+      year === yearOf(facts.start)
         ? facts.fees
         : 0;
     const depreciation = Object.fromEntries(
@@ -421,9 +609,7 @@ function runReel(facts, status, landShare, lawOf) {
       rules.maxRate === null
         ? Infinity
         : rules.maxRate * (assets.building.base + assets.works.base),
-      rules.cap === null
-        ? Infinity
-        : Math.max(0, rules.cap - facts.capUsedElsewhere),
+      capLeft(facts, rules),
     );
     const capExcess = Math.max(0, dwelling - limit);
     if (capExcess > 0)
@@ -489,9 +675,9 @@ function runReel(facts, status, landShare, lawOf) {
       excessLost: (rules.newExcessLost ? excess : 0) + capExcess,
       deficit,
       taxable: base,
-      incomeTax: base * facts.tmi,
+      incomeTax: base * surchargeOf(facts, rules) * facts.tmi,
       social: base * socialRate,
-      csgSaving: status.urssaf ? 0 : base * rules.deductibleCsgRate * facts.tmi,
+      csgSaving: urssaf ? 0 : base * rules.deductibleCsgRate * facts.tmi,
     });
   }
   return {
@@ -507,29 +693,34 @@ function runMicro(facts, status, previous, lawOf) {
   return Object.entries(facts.amounts).map(([key, amounts]) => {
     const year = Number(key);
     const rules = lawOf(year);
-    const socialRate = status.urssaf ? status.ssiRate : rules.socialContribRate;
+    const { urssaf } = status.byYear[year];
+    const socialRate = status.socialRate(year, rules);
+    const { rate, missing } = allowanceOf(facts, rules, receipts, year);
+    if (missing)
+      throw new Error(
+        `Missing "${missing}": in ${year}, a classified rental in zone B2 or C with low receipts the year before has a higher allowance.`,
+      );
     const allowance = Math.min(
       amounts.receipts,
-      Math.max(
-        amounts.receipts * rules.microBicAllowanceRate,
-        rules.microBicMinAllowance,
-      ),
+      Math.max(amounts.receipts * rate, rules.microBicMinAllowance),
     );
     const taxable = amounts.receipts - allowance;
     const eligible = microEligible(receipts, year, rules.microBicCeiling);
-    receipts[year] = amounts.fullYearReceipts + facts.otherReceipts;
+    // Each category has its ceiling: only receipts of the same one add up.
+    receipts[year] = [
+      facts.otherSame ?? 0,
+      facts.otherSame ?? facts.otherReceipts,
+    ].map((others) => amounts.fullYearReceipts + others);
     return {
       year,
       eligible,
       ceiling: rules.microBicCeiling,
-      allowanceRate: rules.microBicAllowanceRate,
+      allowanceRate: rate,
       allowance,
       taxable,
       incomeTax: taxable * facts.tmi,
       social: taxable * socialRate,
-      csgSaving: status.urssaf
-        ? 0
-        : taxable * rules.deductibleCsgRate * facts.tmi,
+      csgSaving: urssaf ? 0 : taxable * rules.deductibleCsgRate * facts.tmi,
     };
   });
 }
@@ -570,7 +761,7 @@ function capitalGain(facts, sale, deducted, feesExpensed) {
       : 0;
   // Fees already deducted from rent are not counted twice: flat amount only.
   const fees = Math.max(
-    feesExpensed ? 0 : facts.sale.fees,
+    feesExpensed || facts.feesAlreadyDeducted ? 0 : facts.sale.fees,
     facts.price * sale.acquisitionFeesFlatRate,
   );
   // Works count for their cost less their own depreciation, or for the flat amount.
@@ -585,7 +776,11 @@ function capitalGain(facts, sale, deducted, feesExpensed) {
   const irAllowance = allowanceAt(sale.holdingAllowances.incomeTax, years);
   const socialAllowance = allowanceAt(sale.holdingAllowances.social, years);
   const net = gain * (1 - irAllowance);
-  const surtax = surtaxOn(net, sale.surtax);
+  // Judged on the share of each owner (BOI-RFPI-TPVIE-20 § 30 to 50).
+  const surtax = facts.sale.ownerShares.reduce(
+    (sum, share) => sum + surtaxOn(net * share, sale.surtax),
+    0,
+  );
   return {
     years,
     irAllowance,
@@ -635,30 +830,36 @@ function compute(facts, status, previous, law, landShare, scenario) {
 }
 
 /** Deduction (depreciation, old deficits) from which réel costs less than micro. */
-function breakEven(facts, status, rules) {
-  const rate = status.urssaf ? status.ssiRate : rules.socialContribRate;
-  if (facts.tmi === undefined || rate === null) return null;
-  const net =
-    facts.tmi +
-    rate -
-    (status.urssaf ? 0 : rules.deductibleCsgRate * facts.tmi);
+function breakEven(facts, status, rules, allowanceRate) {
+  const rate = status.socialRate(facts.taxYear, rules);
+  if (
+    facts.tmi === undefined ||
+    rate === null ||
+    status.shortTermUnknown ||
+    allowanceRate === null
+  )
+    return null;
+  const csg = status.urssaf ? 0 : rules.deductibleCsgRate * facts.tmi;
+  const reelTmi = surchargeOf(facts, rules) * facts.tmi;
+  const net = reelTmi + rate - csg;
   const microBase = Math.max(
     0,
     facts.receipts -
-      Math.max(
-        facts.receipts * rules.microBicAllowanceRate,
-        rules.microBicMinAllowance,
-      ),
+      Math.max(facts.receipts * allowanceRate, rules.microBicMinAllowance),
   );
   const before = facts.receipts - facts.expenses;
-  const target = microBase - (net > 0 ? facts.accounting / net : 0);
+  // Réel taxable base that costs as much as micro, accountant included.
+  const target =
+    net > 0
+      ? (microBase * (facts.tmi + rate - csg) - facts.accounting) / net
+      : microBase;
   const needed = Math.max(0, before - target);
   return {
     resultBeforeDepreciation: round2(before),
     microTaxableBase: round2(microBase),
     microTotalTax: round2(microBase * (facts.tmi + rate)),
     reelTotalTaxWithoutDepreciation: round2(
-      Math.max(0, before) * (facts.tmi + rate),
+      Math.max(0, before) * (reelTmi + rate),
     ),
     // Depreciation cannot take the result below zero.
     deductionNeededForReel:
@@ -668,7 +869,7 @@ function breakEven(facts, status, rules) {
 }
 
 /** Figures left out that the script counts as zero and that favour one regime. */
-function omittedInputs(input, facts) {
+function omittedInputs(input, facts, law) {
   const warnings = [];
   const omitted = (key, effect) => {
     if (isMissing(input[key])) warnings.push(`${key} not given: ${effect}`);
@@ -676,7 +877,25 @@ function omittedInputs(input, facts) {
   if (facts.expenses !== undefined)
     omitted("accountingFees", "the gain of réel is before the accountant.");
   if (facts.qualification) return warnings;
-  if (facts.startsThisYear)
+  if (
+    Object.keys(facts.amounts).some(
+      (year) => law.rulesFor(Number(year)).reelNonMemberFactor > 1,
+    )
+  )
+    omitted(
+      "approvedManagementBody",
+      "counted as no: the income tax of réel is raised up to 2022. Ask.",
+    );
+  if (
+    facts.sale?.fees > 0 &&
+    !facts.startsThisYear &&
+    input.history.regimeUsed === "reel"
+  )
+    omitted(
+      "acquisitionFeesMode",
+      "the sale counts the actual fees. Fees already expensed leave only the flat amount: ask.",
+    );
+  if (facts.startsThisYear && !facts.ownedBefore)
     omitted(
       "acquisitionFees",
       "réel is understated. Ask, and run capitalize and expense_year1.",
@@ -730,6 +949,7 @@ function scoreConfidence(input, status, law, eligible) {
     cap = 60;
     missing.add("otherHouseholdEarnedIncome");
   }
+  if (status.shortTermUnknown) missing.add("householdShortTermReceipts");
   if (eligible === null) missing.add("receiptsNMinus1/receiptsNMinus2");
   for (const name of missing) lose(10, `Missing material input: ${name}`);
   for (const name of ci.unverifiedAssumptions ?? [])
@@ -819,14 +1039,16 @@ function resaleReport(
   sensitivity,
   scenarioRun,
   byPrice,
+  ownersUnknown,
 ) {
-  if (status.status !== "LMNP")
+  const statuses = Object.entries(status.byYear).map(([y, s]) => [y, s.status]);
+  if (statuses.some(([, s]) => s !== "LMNP"))
     return {
       withheld: true,
-      reason:
-        status.status === "LMP"
-          ? "LMP sales follow the professional capital-gains regime (CGI art. 151 septies), which is not modeled: give no sale tax and no long-term verdict."
-          : "LMNP or LMP is not settled: ask for otherHouseholdEarnedIncome first.",
+      reason: statuses.some(([, s]) => s === "LMP")
+        ? "The household is LMP in at least one year. LMP deficits and sales (professional capital-gains regime, CGI art. 151 septies) are not modeled: give no sale tax and no long-term verdict. The status is tested each year; the one on the sale date decides the regime of the gain."
+        : "LMNP or LMP is not settled in every year: ask for otherHouseholdEarnedIncome first.",
+      statusByYear: Object.fromEntries(statuses),
     };
   if (yearOf(facts.sale.date) >= law.outdatedFrom)
     return {
@@ -895,6 +1117,12 @@ function resaleReport(
     worksCounted: both("works"),
     grossGain: both("gain"),
     surtax: both("surtax"),
+    ...(ownersUnknown && Math.max(saleMicro.surtax, saleReel.surtax) > 0
+      ? {
+          surtaxWarning:
+            "ownerShares not given: the surtax is counted for a single owner. It is judged on the share of each spouse, partner or co-owner: ask, then run again.",
+        }
+      : {}),
     capitalGainTax: both("tax"),
     expiredDeficits: round2(base.reel.expiredDeficits),
     ...(last > law.lastYear
@@ -917,7 +1145,7 @@ function simulate(input) {
     facts.sale ? input.resale.saleDate : null,
   );
   const rules = law.rulesFor(facts.taxYear);
-  const status = qualifyStatus(input, facts, rules);
+  const status = qualifyStatus(input, facts, law);
   if (status.status === "LMP") law.scope.capApplies = false;
   const previous = previousReceipts(input, facts);
   const eligible = microEligible(
@@ -925,6 +1153,7 @@ function simulate(input) {
     facts.taxYear,
     rules.microBicCeiling,
   );
+  const allowance = allowanceOf(facts, rules, previous, facts.taxYear);
   const head = {
     taxYear: facts.taxYear,
     legalStatus: law.legal,
@@ -936,9 +1165,15 @@ function simulate(input) {
       status: cfeStatus(input, facts, rules),
       form1447CSdRequired: facts.startsThisYear,
       exemptionReceiptCeiling: rules.cfeExemptionReceiptCeiling,
+      ...(facts.startsThisYear && facts.otherReceipts > 0
+        ? {
+            otherRentals:
+              "The other furnished rentals keep their own CFE: this status is for the new one only.",
+          }
+        : {}),
     },
     regimeChoice: regimeChoice(input, facts),
-    omittedInputs: omittedInputs(input, facts),
+    omittedInputs: omittedInputs(input, facts, law),
     rulesUsed: law.figures,
   };
   const eligibility = {
@@ -946,14 +1181,25 @@ function simulate(input) {
     ceiling: rules.microBicCeiling,
     receiptsCompared: previous,
     reelMandatory: eligible === null ? null : !eligible,
-    ...(eligible !== false && facts.household > rules.microBicCeiling
+    ...(eligible === false
+      ? {}
+      : facts.receipts + (facts.otherSame ?? 0) > rules.microBicCeiling
+        ? {
+            warning: `Receipts above the ${rules.microBicCeiling} EUR ceiling: a second year in a row above it makes réel mandatory the year after.`,
+          }
+        : facts.otherSame === null && facts.household > rules.microBicCeiling
+          ? {
+              warning: `Ask for otherSameCategoryReceipts: only receipts of the same category count for the ${rules.microBicCeiling} EUR ceiling.`,
+            }
+          : {}),
+    allowanceRate: allowance.rate,
+    ...(allowance.missing
       ? {
-          warning: `Receipts above the ${rules.microBicCeiling} EUR ceiling: a second year in a row above it makes réel mandatory the year after.`,
+          allowanceQuestion: `Ask for ${allowance.missing}: a classified rental in zone B2 or C with low receipts the year before has a higher allowance.`,
         }
       : {}),
-    allowanceRate: rules.microBicAllowanceRate,
   };
-  const even = breakEven(facts, status, rules);
+  const even = breakEven(facts, status, rules, allowance.rate);
   if (facts.qualification)
     return {
       ...head,
@@ -1073,6 +1319,7 @@ function simulate(input) {
                 ).netGain,
               };
             }),
+            isMissing(input.resale.ownerShares),
           ),
         }
       : {}),

@@ -885,3 +885,324 @@ describe("answers without every input: purchase fees", () => {
     assert.equal(regimeReel.depreciableBuildingBase, 137600);
   });
 });
+
+describe("status and thresholds by year and by receipts", () => {
+  const qualify = (over) =>
+    sim({
+      mode: "qualification",
+      purchaseDate: "2020-01-01",
+      rentalStartDate: "2020-01-01",
+      ...over,
+    });
+
+  it("tests LMP every year of a projection", () => {
+    const growing = {
+      taxYear: 2022,
+      purchaseDate: "2010-01-01",
+      rentalStartDate: "2022-10-01",
+      depreciationPropertyBase: 200000,
+      annualReceipts: 7000,
+      householdFurnishedReceipts: 7000,
+      deductibleExpenses: 1000,
+      normalYear: { receipts: 28000, deductibleExpenses: 4000 },
+      resale: { saleDate: "2025-06-30", estimatedSalePrice: 300000 },
+    };
+    const resale = (otherHouseholdEarnedIncome) =>
+      sim({ ...growing, otherHouseholdEarnedIncome }).resaleImpact;
+    const lmp = resale(0);
+    assert.equal(lmp.withheld, true);
+    assert.equal(lmp.statusByYear[2022], "LMNP");
+    assert.equal(lmp.statusByYear[2023], "LMP");
+    // Everything stops with the sale: its receipts are scaled to a full year.
+    assert.equal(lmp.statusByYear[2025], "LMP");
+    assert.match(resale(undefined).reason, /otherHouseholdEarnedIncome/);
+    assert.equal(resale(60000).withheld, undefined);
+  });
+
+  it("counts short-term receipts only for URSSAF", () => {
+    const mixed = {
+      rentalCategory: "classified_tourist",
+      annualReceipts: 5000,
+      householdFurnishedReceipts: 25000,
+      otherHouseholdEarnedIncome: 60000,
+    };
+    const regime = (over) =>
+      qualify({ ...mixed, ...over }).statusChecks.socialRegime;
+    assert.equal(
+      regime({ householdShortTermReceipts: 5000 }),
+      "PRELEVEMENTS_SOCIAUX",
+    );
+    assert.equal(regime({ householdShortTermReceipts: 24000 }), "URSSAF_SSI");
+    assert.equal(regime({}), "UNKNOWN_ASK_SHORT_TERM_RECEIPTS");
+    simFails(mixed, /householdShortTermReceipts/);
+    const longTerm = qualify({
+      ...mixed,
+      rentalCategory: "long_term",
+      householdFurnishedReceipts: 30000,
+      householdShortTermReceipts: 24000,
+    }).statusChecks;
+    assert.equal(longTerm.socialRegime, "PRELEVEMENTS_SOCIAUX");
+    assert.match(longTerm.warnings.join(" "), /other short-term/);
+  });
+
+  it("reads the CFE exemption on the reference year", () => {
+    const cfe = (over) => qualify(over).cfe.status;
+    const low = { annualReceipts: 3000, householdFurnishedReceipts: 3000 };
+    assert.equal(cfe({ ...low, receiptsNMinus2: 12000 }), "LIABLE");
+    assert.equal(cfe({ receiptsNMinus2: 4000 }), "EXEMPT_LOW_RECEIPTS");
+    assert.equal(cfe(low), "UNKNOWN_ASK_REFERENCE_RECEIPTS");
+    // Created the year before: that first year is the reference.
+    const created = {
+      purchaseDate: "2024-01-01",
+      rentalStartDate: "2024-01-01",
+    };
+    assert.equal(cfe({ ...created, receiptsNMinus1: 12000 }), "LIABLE");
+    assert.equal(
+      cfe({ householdFurnishedReceipts: 20000, receiptsNMinus2: 4000 }),
+      "UNKNOWN_ASK_REFERENCE_RECEIPTS",
+    );
+    assert.equal(
+      cfe({
+        householdFurnishedReceipts: 20000,
+        cfeReferenceReceipts: 20000,
+      }),
+      "LIABLE",
+    );
+  });
+
+  it("exempts a new rental in its first year, other rentals or not", () => {
+    const { cfe } = qualify({
+      purchaseDate: "2025-03-01",
+      rentalStartDate: "2025-04-01",
+      householdFurnishedReceipts: 21400,
+    });
+    assert.equal(cfe.status, "EXEMPT_CREATION_YEAR_FILE_1447_C_SD");
+    assert.match(cfe.otherRentals, /own CFE/);
+  });
+
+  it("projects the micro ceiling with receipts of the same category", () => {
+    const project = (over) =>
+      sim({
+        rentalCategory: "unclassified_tourist",
+        purchaseDate: "2020-01-01",
+        rentalStartDate: "2020-01-01",
+        history: { regimeUsed: "micro" },
+        annualReceipts: 8000,
+        householdFurnishedReceipts: 20000,
+        receiptsNMinus1: 8000,
+        receiptsNMinus2: 8000,
+        confidenceInputs: { webVerified: false },
+        resale: { saleDate: "2028-12-31", estimatedSalePrice: 200000 },
+        ...over,
+      });
+    const last = (out) => out.resaleImpact.years.at(-1).microEligible;
+    const separate = project({ otherSameCategoryReceipts: 0 });
+    assert.equal(last(separate), true);
+    assert.equal(separate.microBic.warning, undefined);
+    assert.equal(last(project({ otherSameCategoryReceipts: 12000 })), false);
+    const unknown = project({});
+    assert.equal(
+      unknown.resaleImpact.recommendedRegime,
+      "UNRESOLVED_MICRO_ELIGIBILITY",
+    );
+    assert.match(unknown.microBic.warning, /otherSameCategoryReceipts/);
+  });
+});
+
+describe("rules of past years", () => {
+  const year = (taxYear, over = {}) => ({
+    taxYear,
+    purchaseDate: `${taxYear}-01-01`,
+    rentalStartDate: `${taxYear}-01-01`,
+    ...over,
+  });
+
+  it("raises the income tax of réel without a management body until 2022", () => {
+    const tax = (taxYear, approvedManagementBody) =>
+      sim(year(taxYear, { approvedManagementBody })).regimeReel;
+    assert.equal(tax(2020, true).incomeTax, 920);
+    assert.equal(tax(2020, false).incomeTax, 1104);
+    assert.equal(tax(2021, false).incomeTax, 1058);
+    assert.equal(tax(2022, false).incomeTax, 1012);
+    assert.equal(tax(2023, false).incomeTax, 920);
+    assert.equal(
+      tax(2020, false).socialContributions,
+      tax(2020, true).socialContributions,
+    );
+    const asked = (taxYear) =>
+      sim(year(taxYear)).omittedInputs.some((w) =>
+        w.startsWith("approvedManagementBody"),
+      );
+    assert.equal(asked(2021), true);
+    assert.equal(asked(2023), false);
+  });
+
+  it("keeps the break-even in line with the comparison before 2023", () => {
+    const out = sim(year(2020, { accountingFees: 500 }));
+    const rate = 0.3 * 1.2 + 0.172 - 0.068 * 0.3;
+    assert.ok(
+      Math.abs(
+        (out.regimeReel.depreciationDeducted -
+          out.breakEven.deductionNeededForReel) *
+          rate -
+          out.comparison.annualGainReelVsMicro,
+      ) < 0.05,
+    );
+  });
+
+  it("asks for the zone of a classified rental in 2023 and 2024", () => {
+    const classified = (over) =>
+      year(2024, {
+        rentalCategory: "classified_tourist",
+        purchaseDate: "2020-01-01",
+        rentalStartDate: "2020-01-01",
+        history: { regimeUsed: "micro" },
+        annualReceipts: 12000,
+        householdFurnishedReceipts: 12000,
+        receiptsNMinus1: 12000,
+        receiptsNMinus2: 12000,
+        ...over,
+      });
+    const base = (over) => sim(classified(over)).microBic.taxableBase;
+    assert.equal(base({ classifiedInZoneB2OrC: true }), 960);
+    assert.equal(base({ classifiedInZoneB2OrC: false }), 3480);
+    assert.equal(base({ receiptsNMinus1: 16000 }), 3480);
+    simFails(classified(), /classifiedInZoneB2OrC/);
+    const { microBic } = sim(classified({ mode: "qualification" }));
+    assert.equal(microBic.allowanceRate, null);
+    assert.match(microBic.allowanceQuestion, /classifiedInZoneB2OrC/);
+  });
+});
+
+describe("purchase fees and owners at the sale", () => {
+  it("never depreciates the old fees of a home owned before", () => {
+    const owned = {
+      purchaseDate: "2017-01-01",
+      acquisitionPrice: 150000,
+      depreciationPropertyBase: 190000,
+      acquisitionFees: 12000,
+      landShare: 0.2,
+    };
+    for (const acquisitionFeesMode of ["capitalize", "expense_year1"]) {
+      const out = sim({ ...owned, acquisitionFeesMode });
+      assert.equal(out.regimeReel.depreciableBuildingBase, 152000);
+      assert.equal(out.regimeReel.acquisitionFeesExpensed, 0);
+    }
+    const names = (over) =>
+      sim({ ...owned, ...over }).omittedInputs.map((w) => w.split(" ")[0]);
+    assert.ok(
+      !names({ acquisitionFees: undefined }).includes("acquisitionFees"),
+    );
+  });
+
+  it("counts fees expensed before taxYear only as the flat amount", () => {
+    const existing = {
+      purchaseDate: "2022-01-01",
+      rentalStartDate: "2022-01-01",
+      receiptsNMinus1: 11400,
+      receiptsNMinus2: 11400,
+      acquisitionFees: 20000,
+      history: {
+        regimeUsed: "reel",
+        immovableDepreciationDeducted: { building: 0, works: 0 },
+        deferredDepreciation: { building: 0, works: 0, furniture: 0 },
+        deficits: [],
+      },
+      resale: { saleDate: "2025-12-31", estimatedSalePrice: 200000 },
+    };
+    const fees = (acquisitionFeesMode) =>
+      sim({ ...existing, acquisitionFeesMode }).resaleImpact.feesCounted;
+    assert.deepEqual(fees("expense_year1"), { micro: 12000, reel: 12000 });
+    assert.deepEqual(fees("capitalize"), { micro: 20000, reel: 20000 });
+    assert.ok(
+      sim(existing).omittedInputs.some((w) =>
+        w.startsWith("acquisitionFeesMode"),
+      ),
+    );
+  });
+
+  it("applies the surtax to the share of each owner", () => {
+    const sale = (ownerShares) =>
+      sim({
+        taxYear: 2020,
+        purchaseDate: "2020-01-01",
+        rentalStartDate: "2020-01-01",
+        resale: {
+          saleDate: "2025-02-14",
+          estimatedSalePrice: 286000,
+          ownerShares,
+        },
+      }).resaleImpact;
+    // 286,000 - (160,000 + 12,000 + 24,000) = 90,000, the BOFiP example.
+    assert.equal(sale([0.5, 0.5]).surtax.micro, 0);
+    assert.equal(sale([1]).surtax.micro, 1800);
+    assert.match(sale(undefined).surtaxWarning, /ownerShares/);
+    assert.equal(sale([1]).surtaxWarning, undefined);
+    simFails(
+      {
+        resale: {
+          saleDate: "2025-12-31",
+          estimatedSalePrice: 200000,
+          ownerShares: [0.5, 0.4],
+        },
+      },
+      /ownerShares/,
+    );
+  });
+});
+
+describe("pending cap shared by several rentals", () => {
+  it("limits each category, then the total of both", () => {
+    const cap = (rentalCategory, dwellingCapUsedElsewhere) =>
+      sim(
+        facts2026({
+          rentalCategory,
+          legalBasis: undefined,
+          confidenceInputs: { webVerified: false },
+          acquisitionPrice: 900000,
+          dwellingCapUsedElsewhere,
+          resale: FUTURE_SALE,
+        }),
+      ).resaleImpact.ifPendingLawPasses.years[1].depreciation.building;
+    assert.equal(cap("classified_tourist"), 5000);
+    assert.equal(cap("classified_tourist", { standard: 6000 }), 4000);
+    assert.equal(cap("classified_tourist", { tourist: 2000 }), 3000);
+    assert.equal(cap("long_term", { tourist: 3000 }), 7000);
+    simFails({ dwellingCapUsedElsewhere: 6000 }, /dwellingCapUsedElsewhere/);
+  });
+});
+
+describe("first furnishing spread over several periods", () => {
+  it("counts the items set apart in the total", () => {
+    const item300 = {
+      kind: "initial_furnishing",
+      amountTtc: 360,
+      amountHt: 300,
+    };
+    for (const date of ["2024-12-20", "2026-01-05"]) {
+      const out = classify(
+        { ...item300, invoiceNumber: "1", date },
+        {
+          ...item300,
+          invoiceNumber: "2",
+        },
+      );
+      assert.equal(out.totalsTtc.capitalizedAssets, 360);
+      assert.equal(out.totalsTtc.deductibleExpenses, 0);
+    }
+    const [before] = classify({
+      ...item300,
+      date: "2024-12-20",
+    }).excludedPriorToStart;
+    assert.match(before.note, /depreciable/);
+  });
+
+  it("flags a renewal that another year could tip over", () => {
+    const renewal = { kind: "full_renewal", amountTtc: 360, amountHt: 300 };
+    const out = classify(
+      { ...renewal, invoiceNumber: "1", date: "2026-01-05" },
+      { ...renewal, invoiceNumber: "2" },
+    );
+    assert.equal(out.flaggedForUserConfirmation.length, 1);
+  });
+});

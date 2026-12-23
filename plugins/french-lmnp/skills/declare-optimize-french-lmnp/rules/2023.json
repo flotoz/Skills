@@ -47,6 +47,11 @@
       "title": "BOFiP news ACTU-2024-00003 (14/02/2024)",
       "url": "https://bofip.impots.gouv.fr/bofip/14109-PGP.html/ACTU-2024-00003",
       "checkedOn": "2026-12-23"
+    },
+    "surcharge": {
+      "title": "BOI-IR-BASE-10-10-20 (12/05/2021), § 50 to 70",
+      "url": "https://bofip.impots.gouv.fr/bofip/1436-PGP.html/identifiant=BOI-IR-BASE-10-10-20-20210512",
+      "checkedOn": "2026-12-23"
     }
   },
   "rules": {
@@ -73,14 +78,30 @@
       },
       "unit": "share of receipts",
       "source": "meuble2023",
+      "status": "verified"
+    },
+    "classifiedZoneAllowance": {
+      "value": {
+        "rate": 0.92,
+        "previousYearReceiptCeiling": 15000
+      },
+      "unit": "share of receipts, and EUR",
+      "source": "br2024",
       "status": "verified",
-      "note": "Classified tourist rentals in zones B2 and C with receipts of the previous year up to 15,000 EUR: 92 % (source br2024). Not modeled."
+      "note": "Classified tourist rentals in zones B2 and C (order of 02/10/2023) with receipts of the previous year up to 15,000 EUR: 71 % + 21 %."
     },
     "microBicMinAllowance": {
       "value": 305,
       "unit": "EUR",
       "source": "br2024",
       "status": "verified"
+    },
+    "reelNonMemberFactor": {
+      "value": 1,
+      "unit": "factor on réel profit, for income tax only",
+      "source": "surcharge",
+      "status": "verified",
+      "note": "Surcharge abolished from 2023 income."
     },
     "lmpReceiptThreshold": {
       "value": 23000,
@@ -90,7 +111,7 @@
     },
     "shortTermUrssafThreshold": {
       "value": 23000,
-      "unit": "EUR per household",
+      "unit": "EUR of short-term receipts per year",
       "source": "lmp2020",
       "status": "verified"
     },

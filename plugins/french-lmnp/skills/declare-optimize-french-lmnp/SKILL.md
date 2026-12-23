@@ -121,7 +121,8 @@ echo '{"taxYear":2025,"rentalCategory":"long_term","purchaseDate":"2025-01-01","
 
 - `omittedInputs` names what was counted as zero and favours one regime: ask for
   it, or run a second case with a stated example. Purchase fees of a new letting
-  often decide: run `capitalize` and `expense_year1`.
+  often decide: run `capitalize` and `expense_year1`. A home owned before the
+  letting: its old fees count for the resale only.
 - `breakEven` gives the deduction from which réel wins. Without the price or the
   depreciation, use it (`"mode": "qualification"` with expenses and TMI) rather
   than invented values.
@@ -161,14 +162,17 @@ simulation:
 2. **Rental type**: long-term, classified or unclassified tourist, guest room,
    managed residence.
 3. **Receipts** of `N`, `N-1` and `N-2`, tenant charges included, and the total of
-   **all furnished rentals of the household**.
-4. **Other earned income** of the household, and its marginal tax rate (TMI).
+   **all furnished rentals of the household**, with the short-term share and the
+   share of the same category.
+4. **Other earned income** of the household, net taxable (after the 10 % on
+   salaries), and its marginal tax rate (TMI).
 5. **Dates**: purchase or completion, first furnished letting, planned sale.
 6. **Values**: purchase price, market value when the letting started (home owned
-   before), land share, works, furniture, purchase fees.
+   before), land share, works, furniture, purchase fees, share of each owner.
 7. **Yearly expenses**, with loan interest and accountant shown separately.
 8. **History**: regime used, depreciation already deducted or deferred, deficits
-   by year.
+   by year, purchase fees already expensed; for 2020 to 2022, approved management
+   body or not.
 
 Items 1 to 4 settle the status and the micro-BIC. Items 5 to 8 are needed to
 compare the regimes and a resale.

@@ -7,7 +7,7 @@
  * - Invoices dated before the activity, or in another year, are set apart.
  * - BOI-BIC-CHG-20-30-10: an item up to the unit threshold (rules/<year>.json)
  *   is a charge only for upkeep or a one-off renewal. A first furnishing or a
- *   full renewal is judged in total.
+ *   full renewal is judged in total, items set apart included.
  * - Whatever a doubt could tip to the other side is flagged, never decided.
  */
 import {
@@ -100,6 +100,7 @@ function classify(input) {
   const invoicesSeen = new Map();
   const purchasesSeen = new Map();
   const kept = [];
+  const setApart = [];
 
   for (const raw of input.items) {
     const amount = round2(raw.amountTtc);
@@ -130,24 +131,40 @@ function classify(input) {
       invoicesSeen.set(invoice, amount);
     purchasesSeen.set(purchase, [...twins, number]);
 
-    if (raw.date < input.activityStartDate)
-      out.excludedPriorToStart.push(entry);
-    else if (!raw.date.startsWith(`${taxYear}-`))
-      out.excludedOtherTaxYear.push(entry);
-    else
-      kept.push({
-        entry,
-        kind: raw.kind,
-        htLow,
-        htHigh,
-        doubt: doubtOf({ ...raw, possibleDuplicate }),
+    const item = {
+      entry,
+      kind: raw.kind,
+      htLow,
+      htHigh,
+      doubt: doubtOf({ ...raw, possibleDuplicate }),
+    };
+    const beforeStart = raw.date < input.activityStartDate;
+    if (!beforeStart && raw.date.startsWith(`${taxYear}-`)) {
+      kept.push(item);
+      continue;
+    }
+    // Not a charge of this year, but part of the same furnishing.
+    if (raw.kind in BATCHES)
+      setApart.push({
+        ...item,
+        doubt: item.doubt ?? raw.kind === "full_renewal",
       });
+    if (beforeStart)
+      out.excludedPriorToStart.push(
+        raw.kind === "initial_furnishing"
+          ? {
+              ...entry,
+              note: "Not a charge, but furniture used for the letting can enter the depreciable assets at its value on the start date.",
+            }
+          : entry,
+      );
+    else out.excludedOtherTaxYear.push(entry);
   }
 
   // Lowest total: sure items, lowest amounts. Highest: doubtful ones included.
   const batches = Object.fromEntries(
     Object.keys(BATCHES).map((kind) => {
-      const items = kept.filter((i) => i.kind === kind);
+      const items = [...kept, ...setApart].filter((i) => i.kind === kind);
       const sum = (list, key) => list.reduce((s, i) => s + i[key], 0);
       return [
         kind,

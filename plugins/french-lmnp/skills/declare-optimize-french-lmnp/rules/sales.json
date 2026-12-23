@@ -137,7 +137,7 @@
       ]
     },
     "surtax": {
-      "unit": "rate x gain - smoothingRate x (upTo - gain), on the whole net gain once above the threshold",
+      "unit": "rate x gain - smoothingRate x (upTo - gain), on the whole net gain of each owner (spouse, partner or co-owner) once above the threshold",
       "periods": [
         {
           "from": "2020-01-01",
