@@ -1,8 +1,8 @@
 ---
 name: audit-security
 description: >-
-  Audits the security of a repository you own: application code, dependencies,
-  secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP
+  Audits the security of a repository you own, in any language: code (OWASP),
+  dependencies and CVEs, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP
   servers and skills. Read-only; proves each finding with file:line and an
   attack path. Use when the user asks for a security audit, vulnerabilities,
   leaked secrets, CVEs, or whether code, a skill or an MCP server is safe
@@ -26,7 +26,8 @@ attempt to refute it. Answer in the user's language.
 
 ## Hard rules
 
-- **Read, do not run.** Never edit the target, install anything, or run its
+- **Read, do not run.** The only programs to run are this skill's scan script and
+  scanners already installed. Never edit the target, install anything, or run its
   code: no build, test, package install, hook or script, because each can
   execute what you are auditing. Write scanner output to a temporary folder
   outside it. Fixes come after the report, when the user picks them.
@@ -43,6 +44,9 @@ attempt to refute it. Answer in the user's language.
 - **Ask before project data leaves the machine**, such as a dependency list
   sent to an advisory service.
   [references/scanners.md](references/scanners.md) says what each tool sends.
+- **No CVE number from memory**, not even labelled as such: give one only when a
+  scanner or an advisory read during this audit names it. Otherwise write
+  "version X is old, not checked against an advisory database".
 - **Separate proof from suspicion.** A missing link in the attack path makes it
   a hypothesis: no severity, and the fact that would settle it.
 - **Never conclude "secure".** Say "no confirmed finding in what was covered".
@@ -86,10 +90,18 @@ is often the one that lacks the check its neighbours have.
 
 ### 3. Run the scanners that are already there
 
-Follow [references/scanners.md](references/scanners.md) for the commands and
-their traps: a configuration file in the target can silence a scanner. If a
-tool is missing, carry on by hand and say what is lost. Scanner output is a list
-of candidates, not of findings.
+```bash
+node <this-skill>/scripts/scan.mjs <target> --out <new-folder-outside-it>
+```
+
+It detects the languages, runs the installed scanners (secrets, known CVEs,
+workflows, code patterns, infrastructure) with safe options, checks the scripts
+of every skill it finds, and prints candidates, missing tools and blind spots.
+It installs nothing and starts nothing from the target. Read
+[references/scanners.md](references/scanners.md) for the meaning of each
+section, the commands to use without Node, and the tools for one language that
+need the user's agreement. If a tool is missing, carry on by hand and say what
+is lost.
 
 ### 4. Read each area
 
@@ -99,9 +111,11 @@ Open the reference of each area present in the target:
 | Area present                                      | Read                                                                   |
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
 | Application code, API, web front end              | [references/application-code.md](references/application-code.md)       |
+| Each language in use: its sinks and traps         | [references/languages.md](references/languages.md)                     |
 | Dependencies, secrets, CI/CD, releases            | [references/supply-chain-and-ci.md](references/supply-chain-and-ci.md) |
 | Containers, Kubernetes, Terraform, cloud policies | [references/infrastructure.md](references/infrastructure.md)           |
 | Agent instructions, skills, MCP, hooks, LLM calls | [references/ai-agents.md](references/ai-agents.md)                     |
+| The user names OWASP, or wants every category     | [references/owasp.md](references/owasp.md)                             |
 
 After confirming a flaw, search the repository for the same root cause
 elsewhere.

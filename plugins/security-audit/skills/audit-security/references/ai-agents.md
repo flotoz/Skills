@@ -33,7 +33,8 @@ Opening a repository can be enough to run its configuration. Read:
 
 ## Vet a skill, plugin or MCP server before installing
 
-Read every file; run none. Marketplace badges, stars and a clean scan prove
+Run the bundled scan with `--skill` ([scanners.md](scanners.md)), then read every
+file yourself; run none of them. Marketplace badges, stars and a clean scan prove
 nothing: researchers have bypassed the skill scanners of several marketplaces.
 
 1. List all files with sizes, hidden files included. Bytecode, minified code,
@@ -49,7 +50,21 @@ nothing: researchers have bypassed the skill scanners of several marketplaces.
 5. For MCP servers, read the tool descriptions too: they enter the model's
    context and can carry instructions. Check what each tool can do with the
    token it gets.
-6. Verdict: install, install with conditions (pinned commit, fewer rights,
+6. Explain every line under "Skill behaviour" in the scan: what the script does
+   there, why the skill needs it, and whether `SKILL.md` says so. Ordinary for
+   the job (a weather skill calls its weather API) is not a finding. These
+   combinations are, until proved harmless:
+   - it reads credentials, or takes the whole environment, **and** has a way out;
+   - it decodes text or downloads it, **and** runs it as code;
+   - it writes to startup files, hooks or the agent's own settings;
+   - its real behaviour is missing from its description.
+7. Dependencies of the scripts: known CVEs from lock files **and** from packages
+   fetched at run time (`npx`, `uvx`, `pip install`, inline script metadata),
+   which no lock file lists. `@latest` or no version means the author, or whoever
+   takes over the package, can change the code after your review: ask for a
+   fixed version. A name that nobody has published yet can be registered by
+   anyone. Rate a CVE by whether the script reaches the affected part.
+8. Verdict: install, install with conditions (pinned commit, fewer rights,
    sandbox), or do not install. Give the deciding evidence.
 
 If malicious content is already installed, say so first: stop using it, revoke
