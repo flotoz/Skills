@@ -167,8 +167,16 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
   const at = (name) => join(dir, name);
   const make = (name, input) => {
     const made = spawnSync("ffmpeg", [
-      ...["-y", "-loglevel", "error", ...input],
-      ...["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"],
+      "-y",
+      "-loglevel",
+      "error",
+      ...input,
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-pix_fmt",
+      "yuv420p",
       at(name),
     ]);
     assert.equal(made.status, 0, String(made.stderr));
@@ -204,9 +212,21 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
     assert.ok(made.hasAudio);
     const pixel = (time) => [
       ...spawnSync("ffmpeg", [
-        ...["-loglevel", "error", "-ss", String(time), "-i", at("out.mp4")],
-        ...["-frames:v", "1", "-vf", "scale=1:1", "-pix_fmt", "rgb24"],
-        ...["-f", "rawvideo", "-"],
+        "-loglevel",
+        "error",
+        "-ss",
+        String(time),
+        "-i",
+        at("out.mp4"),
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=1:1",
+        "-pix_fmt",
+        "rgb24",
+        "-f",
+        "rawvideo",
+        "-",
       ]).stdout,
     ];
     assert.ok(pixel(0.5)[0] > 180, "red first");
@@ -218,8 +238,16 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
   it("keeps a sound that starts late in step with the picture", () => {
     const beep = "aevalsrc='if(lt(t,0.2),0.5*sin(2000*t),0)':d=1";
     make("late.mp4", [
-      ...["-f", "lavfi", "-i", "color=black:s=320x180:d=3"],
-      ...["-itsoffset", "1.5", "-f", "lavfi", "-i", beep],
+      "-f",
+      "lavfi",
+      "-i",
+      "color=black:s=320x180:d=3",
+      "-itsoffset",
+      "1.5",
+      "-f",
+      "lavfi",
+      "-i",
+      beep,
     ]);
     const edit = {
       format: "square",
@@ -228,8 +256,17 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
     writeFileSync(at("late.json"), JSON.stringify(edit));
     assert.equal(runCli([at("late.json"), at("late-out.mp4"), "--preview"]), 0);
     const { stdout } = spawnSync("ffmpeg", [
-      ...["-loglevel", "error", "-i", at("late-out.mp4"), "-ac", "1"],
-      ...["-ar", "8000", "-f", "f32le", "-"],
+      "-loglevel",
+      "error",
+      "-i",
+      at("late-out.mp4"),
+      "-ac",
+      "1",
+      "-ar",
+      "8000",
+      "-f",
+      "f32le",
+      "-",
     ]);
     const pcm = new Float32Array(new Uint8Array(stdout).buffer);
     const first = pcm.findIndex((v) => Math.abs(v) > 0.05) / 8000;
@@ -240,7 +277,11 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
     const film = at("fx.mp4");
     const edit = at("fx.json");
     spawnSync("ffmpeg", [
-      ...["-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=4"],
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=s=320x180:r=30:d=4",
       at("fx-source.mp4"),
     ]);
     const effects = ["flash", "shake", "punch", "glitch"].map((type, i) => ({
@@ -257,8 +298,12 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
         ],
         overlays: [
           {
-            ...{ src: "fx-source.mp4", at: 0.5, duration: 1 },
-            ...{ key: "#00ff00", enter: "left", box: [0, 0, 0.5, 0.5] },
+            src: "fx-source.mp4",
+            at: 0.5,
+            duration: 1,
+            key: "#00ff00",
+            enter: "left",
+            box: [0, 0, 0.5, 0.5],
           },
         ],
       }),

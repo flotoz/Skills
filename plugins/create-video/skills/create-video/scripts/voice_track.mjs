@@ -162,10 +162,7 @@ function firstTime(path, filter) {
   const { binary } = resolveFfmpegBinary();
   const { stderr } = spawnSync(
     binary,
-    [
-      ...["-hide_banner", "-t", "10", "-i", path, ...filter],
-      ...["-f", "null", "-"],
-    ],
+    ["-hide_banner", "-t", "10", "-i", path, ...filter, "-f", "null", "-"],
     { maxBuffer: MAX_BUFFER },
   );
   return Number(/pts_time:\s*(-?[\d.]+)/.exec(String(stderr))?.[1] ?? 10);
@@ -183,8 +180,16 @@ function assertInSync(path) {
 
 function decode(path) {
   const raw = ffmpeg([
-    ...["-i", path, "-vn", "-ac", "1", "-ar", String(RATE)],
-    ...["-f", "s16le", "-"],
+    "-i",
+    path,
+    "-vn",
+    "-ac",
+    "1",
+    "-ar",
+    String(RATE),
+    "-f",
+    "s16le",
+    "-",
   ]);
   return new Int16Array(
     raw.buffer.slice(
@@ -215,8 +220,17 @@ function exportFrames(path, folder) {
   }
   // Split here: Windows .cmd wrappers of ffmpeg break the "%04d" of a file name.
   const stream = ffmpeg([
-    ...["-i", path, "-vf", `fps=${VIDEO_FPS}`, "-q:v", "3"],
-    ...["-f", "image2pipe", "-c:v", "mjpeg", "-"],
+    "-i",
+    path,
+    "-vf",
+    `fps=${VIDEO_FPS}`,
+    "-q:v",
+    "3",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-",
   ]);
   let count = 0;
   for (let from = 0; from < stream.length;) {

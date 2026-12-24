@@ -19,8 +19,8 @@ check() {
   if "$@"; then echo "✅ $name"; else echo "❌ $name"; failures=$((failures + 1)); fi
 }
 
-skills_in() { ls "$1" 2>/dev/null | sort | tr '\n' ' '; }
-all_skills="$(ls -d "$ROOT"/plugins/*/skills/*/ | xargs -n1 basename | sort | tr '\n' ' ')"
+skills_in() { (cd "$1" 2>/dev/null && printf '%s\n' * | sort | tr '\n' ' '); }
+all_skills="$(for dir in "$ROOT"/plugins/*/skills/*/; do basename "$dir"; done | sort | tr '\n' ' ')"
 
 # run <home> <path> <args…>: runs the root installer, output in $out, status in $status.
 run() {
@@ -89,4 +89,8 @@ if [[ "${1:-}" == "--remote" ]]; then
   check "curl | bash honours --ref inside a clone" grep -q "Downloading flotoz/Skills@finary-coach-v1.0.0" <<<"$out"
 fi
 
-[[ $failures -eq 0 ]] && echo "INSTALLERS OK ($SH)" || { echo "$failures check(s) failed ($SH)"; exit 1; }
+if [[ $failures -gt 0 ]]; then
+  echo "$failures check(s) failed ($SH)"
+  exit 1
+fi
+echo "INSTALLERS OK ($SH)"

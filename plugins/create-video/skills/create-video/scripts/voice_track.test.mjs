@@ -127,8 +127,17 @@ describe("voice_track", () => {
         const made = spawnSync(
           resolveFfmpegBinary().binary,
           [
-            ...["-loglevel", "error", "-f", "s16le", "-ar", String(RATE)],
-            ...["-ac", "1", "-i", "-", raw],
+            "-loglevel",
+            "error",
+            "-f",
+            "s16le",
+            "-ar",
+            String(RATE),
+            "-ac",
+            "1",
+            "-i",
+            "-",
+            raw,
           ],
           { input: Buffer.from(toneGapTone().buffer) },
         );
@@ -149,8 +158,15 @@ describe("voice_track", () => {
         );
         const clip = join(dir, "clip.mkv");
         const filmed = spawnSync(resolveFfmpegBinary().binary, [
-          ...["-loglevel", "error", "-f", "lavfi"],
-          ...["-i", "color=s=64x64:r=30:d=4", "-i", raw, clip],
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "color=s=64x64:r=30:d=4",
+          "-i",
+          raw,
+          clip,
         ]);
         assert.equal(filmed.status, 0);
         const page = join(dir, "page");
@@ -170,9 +186,17 @@ describe("voice_track", () => {
 
         const late = join(dir, "late.mkv");
         const shifted = spawnSync(resolveFfmpegBinary().binary, [
-          ...["-loglevel", "error", "-f", "lavfi"],
-          ...["-i", "color=s=64x64:r=30:d=4", "-itsoffset", "0.5"],
-          ...["-i", raw, late],
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "color=s=64x64:r=30:d=4",
+          "-itsoffset",
+          "0.5",
+          "-i",
+          raw,
+          late,
         ]);
         assert.equal(shifted.status, 0);
         const lateArgs = [late, words, join(dir, "late")];

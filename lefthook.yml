@@ -17,6 +17,30 @@ pre-commit:
     - name: skills and plugins follow the repository rules
       run: npm run --silent verify:rules
 
+    - name: every language passes its linter
+      group:
+        parallel: true
+        jobs:
+          - name: JavaScript
+            glob: "*.{js,mjs}"
+            run: npx oxlint --deny-warnings {staged_files}
+          - name: shell
+            glob: "*.sh"
+            run: mise exec -- shellcheck {staged_files}
+          - name: Python
+            glob: "*.py"
+            run: mise exec -- ruff check {staged_files}
+          - name: PowerShell
+            glob: "*.ps1"
+            run: node scripts/lint-files.mjs .ps1 powershell {staged_files}
+          - name: GitHub Actions
+            glob: ".github/**/*.{yml,yaml}"
+            run: mise exec -- jactionlint
+
+    - name: skills do nothing unexplained
+      glob: "{plugins/*/skills/**,scripts/skill-behaviour.json}"
+      run: npm run --silent audit:skills
+
     - name: no secret in the staged changes
       run: mise exec -- betterleaks git --pre-commit --staged --no-banner --redact .
 

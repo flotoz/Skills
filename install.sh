@@ -107,8 +107,8 @@ selected() {
   local name plugin
   name="$(basename "$1")"
   plugin="$(basename "$(dirname "$(dirname "$1")")")"
-  [[ ${#SKILLS[@]} -eq 0 || " ${SKILLS[*]} " =~ " $name " ]] &&
-    [[ ${#PLUGINS[@]} -eq 0 || " ${PLUGINS[*]} " =~ " $plugin " ]]
+  [[ ${#SKILLS[@]} -eq 0 || " ${SKILLS[*]} " == *" $name "* ]] &&
+    [[ ${#PLUGINS[@]} -eq 0 || " ${PLUGINS[*]} " == *" $plugin "* ]]
 }
 
 if [[ $LIST_ONLY -eq 1 ]]; then
@@ -153,7 +153,7 @@ for agent in "${AGENT_LIST[@]}"; do
     exit 1
   fi
   # agents and codex share a folder: copy there once.
-  [[ " ${TARGET_DIRS[*]:-} " =~ " $target " ]] || TARGET_DIRS+=("$target")
+  [[ " ${TARGET_DIRS[*]:-} " == *" $target "* ]] || TARGET_DIRS+=("$target")
 done
 
 installed=0

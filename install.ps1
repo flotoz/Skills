@@ -43,7 +43,7 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot '.claude-plugin/marke
 } else {
   $tmp = Join-Path ([IO.Path]::GetTempPath()) ("flotoz-skills-" + [guid]::NewGuid())
   New-Item -ItemType Directory -Path $tmp | Out-Null
-  Write-Host "Downloading $Repo@$Ref..."
+  Write-Output "Downloading $Repo@$Ref..."
   $zip = Join-Path $tmp 'repo.zip'
   Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zip
   Expand-Archive -Path $zip -DestinationPath $tmp
@@ -69,8 +69,8 @@ try {
   })
 
   if ($List) {
-    Write-Host 'Available skills (plugin/skill):'
-    $skillDirs | ForEach-Object { Write-Host "  - $($_.Parent.Parent.Name)/$($_.Name)" }
+    Write-Output 'Available skills (plugin/skill):'
+    $skillDirs | ForEach-Object { Write-Output "  - $($_.Parent.Parent.Name)/$($_.Name)" }
     return
   }
 
@@ -84,8 +84,8 @@ try {
     }
   })
 
-  function Get-TargetDir([string]$name) {
-    if ($Project) {
+  function Get-TargetDir([string]$name, [bool]$inProject) {
+    if ($inProject) {
       switch ($name) { 'claude' { '.claude/skills' } default { '.agents/skills' } }
     } else {
       switch ($name) {
@@ -97,7 +97,7 @@ try {
   }
 
   # agents and codex share a folder: copy there once.
-  $targets = @($Agent | ForEach-Object { Get-TargetDir $_ } | Select-Object -Unique)
+  $targets = @($Agent | ForEach-Object { Get-TargetDir $_ $Project } | Select-Object -Unique)
 
   $installed = 0
   foreach ($dir in $skillDirs) {
@@ -110,20 +110,20 @@ try {
       # Each installed skill carries its plugin license.
       $license = Join-Path $pluginDir.FullName 'LICENSE'
       if (Test-Path $license) { Copy-Item $license (Join-Path $dest 'LICENSE.txt') }
-      Write-Host "OK  $($dir.Name) -> $dest"
+      Write-Output "OK  $($dir.Name) -> $dest"
     }
     $installed++
 
     # Skills shipped in a plugin may need the plugin's MCP servers.
     $mcpFile = Join-Path $pluginDir.FullName '.mcp.json'
     if (Test-Path $mcpFile) {
-      Write-Host "    $($dir.Name) needs these MCP servers (add them to your agent, then authenticate):"
-      Get-Content $mcpFile | ForEach-Object { Write-Host "      $_" }
+      Write-Output "    $($dir.Name) needs these MCP servers (add them to your agent, then authenticate):"
+      Get-Content $mcpFile | ForEach-Object { Write-Output "      $_" }
     }
   }
 
   if ($installed -eq 0) { throw "No skill matches $(@($Skill + $Plugin) -join ', '). Run with -List." }
-  Write-Host "Installed $installed skill(s). Restart your agent to load them."
+  Write-Output "Installed $installed skill(s). Restart your agent to load them."
 } finally {
   if ($tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
 }

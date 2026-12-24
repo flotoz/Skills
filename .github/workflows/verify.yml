@@ -11,10 +11,16 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces the run in progress.
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   security:
-    name: Vulnerabilities, secrets and workflows
+    name: Vulnerabilities, secrets, workflows, lint and skills
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Get the repository with its history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,6 +54,14 @@ jobs:
         if: success() || failure()
         run: npm run audit:secrets
 
+      - name: Scripts of the skills do nothing unexplained
+        if: success() || failure()
+        run: npm run audit:skills
+
+      - name: Every language passes its linter
+        if: success() || failure()
+        run: npm run verify:lint
+
       - name: Workflows are safe
         if: success() || failure()
         env:
@@ -57,6 +71,7 @@ jobs:
   verify:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Get the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,8 +117,8 @@ jobs:
       - name: Mock MCP servers answer
         run: |
           for f in plugins/*/evals/mock-*.mjs; do
-            fixture="$(ls "$(dirname "$f")"/fixtures/*.json | head -1)"
-            echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node "$f" "$fixture" | grep -q '"tools"'
+            fixtures=("$(dirname "$f")"/fixtures/*.json)
+            echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node "$f" "${fixtures[0]}" | grep -q '"tools"'
           done
           for s in plugins/*/evals/*.sh plugins/*/install.sh install.sh; do bash -n "$s"; done
 
@@ -121,8 +136,7 @@ jobs:
           for plugin in plugins/*/; do
             home="$RUNNER_TEMP/home-$(basename "$plugin")"
             HOME="$home" bash "$plugin/install.sh"
-            expected="$(ls "$plugin/skills" | sort)"
-            test "$expected" = "$(ls "$home/.agents/skills" | sort)"
+            diff <(cd "$plugin/skills" && printf '%s\n' *) <(cd "$home/.agents/skills" && printf '%s\n' *)
           done
 
       - name: The default install adds Claude Code when it is detected
@@ -135,6 +149,41 @@ jobs:
             test -f "$home/.claude/skills/$(basename "$skill")/SKILL.md"
           done
 
+  hooks:
+    if: github.event_name != 'schedule'
+    name: Git hooks on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use the pinned Node.js version
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the pinned scanners and linters
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
+      - name: Install the quality tooling
+        run: npm run setup
+
+      - name: The pre-commit hook passes on every file
+        run: npx lefthook run pre-commit --all-files
+
+      - name: The scan of audit-security works on this system
+        run: mise exec -- node --test plugins/security-audit/evals/scan.test.mjs
+
   installers:
     if: github.event_name != 'schedule'
     name: Installers on ${{ matrix.os }}
@@ -145,6 +194,7 @@ jobs:
         # is then cancelled after 15 min. The installers do not depend on the processor.
         os: [ubuntu-latest, macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - name: Get the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -174,6 +224,7 @@ jobs:
     if: github.event_name != 'schedule'
     name: Scripts of create-video
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: plugins/create-video/skills/create-video/scripts

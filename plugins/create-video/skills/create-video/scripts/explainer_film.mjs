@@ -79,7 +79,7 @@ export function alignWords(script, spoken) {
       );
     }
   }
-  const times = new Array(a.length).fill(null);
+  const times = Array.from({ length: a.length }, () => null);
   let matched = 0;
   for (let i = 0, j = 0; i < a.length && j < b.length;) {
     const here = score[i * width + j];
@@ -623,10 +623,22 @@ function renderPart(part, [width, height], fps) {
       process.execPath,
       [
         join(HERE, "render_html_video.mjs"),
-        ...[part.page, part.out],
-        ...["--width", width, "--height", height],
-        ...["--fps", fps, "--duration", part.duration.toFixed(4)],
-        ...["--mode", "ffmpeg", "--codec", "h264", "--profile", "quality"],
+        part.page,
+        part.out,
+        "--width",
+        width,
+        "--height",
+        height,
+        "--fps",
+        fps,
+        "--duration",
+        part.duration.toFixed(4),
+        "--mode",
+        "ffmpeg",
+        "--codec",
+        "h264",
+        "--profile",
+        "quality",
       ].map(String),
       { stdio: ["ignore", "ignore", "pipe"] },
     );

@@ -228,7 +228,7 @@ function checkPlugin(pluginDir, entry, marketplaceFile) {
   const licenseFile = join(pluginDir, "LICENSE");
   if (
     existsSync(licenseFile) &&
-    !/^MIT License/.test(readFileSync(licenseFile, "utf8"))
+    !readFileSync(licenseFile, "utf8").startsWith("MIT License")
   )
     fail(licenseFile, "must be the MIT License");
   const pluginReadme = join(pluginDir, "README.md");

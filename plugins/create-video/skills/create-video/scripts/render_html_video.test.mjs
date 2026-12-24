@@ -56,19 +56,30 @@ describe("encoded colours", () => {
           return result.stdout;
         };
         const png = run([
-          ...[
-            "-f",
-            "lavfi",
-            "-i",
-            "color=0xF2A04A:s=64x64:r=1:d=1,format=rgb24",
-          ],
-          ...["-frames:v", "1", "-c:v", "png", "-f", "image2pipe", "-"],
+          "-f",
+          "lavfi",
+          "-i",
+          "color=0xF2A04A:s=64x64:r=1:d=1,format=rgb24",
+          "-frames:v",
+          "1",
+          "-c:v",
+          "png",
+          "-f",
+          "image2pipe",
+          "-",
         ]);
         const out = join(dir, "a.mp4");
         run(buildFfmpegArgs(out, 30, "quality", "h264"), png);
         const pixels = run([
-          ...["-i", out, "-vf", "scale=in_color_matrix=bt709,format=rgb24"],
-          ...["-frames:v", "1", "-f", "rawvideo", "-"],
+          "-i",
+          out,
+          "-vf",
+          "scale=in_color_matrix=bt709,format=rgb24",
+          "-frames:v",
+          "1",
+          "-f",
+          "rawvideo",
+          "-",
         ]);
         [0xf2, 0xa0, 0x4a].forEach((want, i) =>
           assert.ok(Math.abs(pixels[i] - want) <= 4, `${pixels[i]} vs ${want}`),
@@ -491,7 +502,11 @@ describe("pipeFrames", () => {
     const { log, open, write } = fake((at, opened) => at === 3 && opened === 1);
     await pipeFrames(open, write, limits);
     assert.deepEqual(log.written, [
-      ...["frame 0", "frame 0", "frame 2", "frame 3", "frame 4"],
+      "frame 0",
+      "frame 0",
+      "frame 2",
+      "frame 3",
+      "frame 4",
     ]);
     assert.deepEqual([log.opened, log.closed], [2, 2]);
   });
