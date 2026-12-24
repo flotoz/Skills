@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   GPU_BASE_ARGS,
-  GPU_LAUNCH_ARGS,
   buildFfmpegArgs,
   ensureFfmpegAvailable,
   getMinFontSizePx,
@@ -226,9 +225,9 @@ describe("render_html_video options", () => {
   });
 
   it("enables GPU acceleration flags and builds high-quality VP9/H.264 FFmpeg args", () => {
-    assert.ok(GPU_LAUNCH_ARGS.includes("--enable-gpu-rasterization"));
-    assert.ok(GPU_LAUNCH_ARGS.includes("--enable-zero-copy"));
-    assert.ok(GPU_LAUNCH_ARGS.includes("--ignore-gpu-blocklist"));
+    assert.ok(GPU_BASE_ARGS.includes("--enable-gpu-rasterization"));
+    assert.ok(GPU_BASE_ARGS.includes("--enable-zero-copy"));
+    assert.ok(GPU_BASE_ARGS.includes("--ignore-gpu-blocklist"));
     const webm = buildFfmpegArgs("clip.webm", 60);
     assert.ok(webm.includes("libvpx-vp9"));
     assert.ok(webm.includes("24"));
@@ -277,8 +276,6 @@ describe("render_html_video options", () => {
 
     assert.equal(GPU_BASE_ARGS.includes("--disable-gpu-vsync"), false);
     assert.equal(GPU_BASE_ARGS.includes("--disable-frame-rate-limit"), false);
-    assert.equal(GPU_LAUNCH_ARGS.includes("--disable-gpu-vsync"), true);
-    assert.equal(GPU_LAUNCH_ARGS.includes("--disable-frame-rate-limit"), true);
 
     const sd = parseOptions(["--preset", "480p", "in.html", "out.mp4"]);
     assert.equal(sd.width, 854);

@@ -38,6 +38,8 @@ const QUICK_STALL_MS = 10000; // enough for a page that draws quickly
 const STALL_FACTOR = 20;
 const MAX_RESTARTS = 3;
 const FRAMES_PER_RESTART = 200;
+// Without --disable-gpu-vsync and --disable-frame-rate-limit: no faster here, and
+// captures then froze at random in long renders.
 export const GPU_BASE_ARGS = [
   "--ignore-gpu-blocklist",
   "--enable-gpu-rasterization",
@@ -48,12 +50,6 @@ export const GPU_BASE_ARGS = [
   "--disable-background-timer-throttling",
   "--disable-renderer-backgrounding",
   "--font-render-hinting=none",
-];
-
-export const GPU_LAUNCH_ARGS = [
-  ...GPU_BASE_ARGS,
-  "--disable-gpu-vsync",
-  "--disable-frame-rate-limit",
 ];
 
 export const RESOLUTION_PRESETS = new Map([
@@ -679,7 +675,7 @@ export async function pipeFrames(
 }
 
 async function openForFrames(options, chromium) {
-  const browser = await chromium.launch({ args: GPU_LAUNCH_ARGS });
+  const browser = await chromium.launch({ args: GPU_BASE_ARGS });
   const close = () =>
     withLimit(() => browser.close(), CLOSE_LIMIT_MS).catch(() => {});
   try {
