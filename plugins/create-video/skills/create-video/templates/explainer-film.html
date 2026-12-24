@@ -12,7 +12,19 @@
         --line: #39424f;
         --accent: #ffa23a;
         --font: "Segoe UI", system-ui, sans-serif;
+        --good: #1a7d43;
+        --bad: #c4372b;
+        --halo: #07090d;
         --u: 1vmin;
+      }
+      :root[data-look="paper"] {
+        --bg: #efeae2;
+        --panel: #fffdf9;
+        --ink: #1a1613;
+        --muted: #665e56;
+        --line: #d5cbbe;
+        --accent: #b9430f;
+        --halo: #fffdf9;
       }
       * {
         box-sizing: border-box;
@@ -200,21 +212,189 @@
         line-height: 1.15;
         visibility: hidden;
         paint-order: stroke;
-        -webkit-text-stroke: 1vmin #07090d;
+        -webkit-text-stroke: 1vmin var(--halo);
       }
       #caption .now {
         color: var(--accent);
+      }
+      /* Explanation thread: boxes on one map, joined by a line. */
+      .thread {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(
+            circle,
+            var(--line) calc(0.28 * var(--u)),
+            transparent calc(0.34 * var(--u))
+          )
+          0 0 / calc(7 * var(--u)) calc(7 * var(--u));
+        /* Boxes fade on their way out, and never run under the source. */
+        mask-image:
+          linear-gradient(90deg, transparent 2%, #000 12%),
+          linear-gradient(#000 79%, transparent 85%);
+        mask-composite: intersect;
+      }
+      /* A zero-size svg draws nothing, even what overflows. */
+      .world > svg {
+        width: 1px;
+        height: 1px;
+      }
+      .world,
+      .node {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .node {
+        transform-origin: 50% 50%;
+        width: max-content;
+        max-width: calc(76 * var(--u));
+        font-size: calc(6.2 * var(--u));
+        font-weight: 700;
+        line-height: 1.18;
+        letter-spacing: -0.015em;
+      }
+      .node em {
+        color: var(--accent);
+        font-family: Georgia, serif;
+        font-weight: 400;
+      }
+      .pill,
+      .card {
+        background: var(--tone, var(--panel));
+        box-shadow: 0 1.2vmin 4vmin rgb(0 0 0 / 16%);
+      }
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.5em 0.85em;
+        border-radius: 1.6em;
+      }
+      .card {
+        padding: 0.75em 0.9em;
+        border-radius: 0.6em;
+      }
+      .icon {
+        position: static;
+        flex: none;
+        width: 1.25em;
+        height: 1.25em;
+        color: var(--accent);
+      }
+      .node.toned :is(.icon, em, .under) {
+        color: inherit;
+      }
+      .icon.lead {
+        display: block;
+        font-size: 1.9em;
+        margin-bottom: 0.25em;
+      }
+      .row-of-many .icon {
+        font-size: 1.5em;
+      }
+      .good {
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .node .big {
+        font-size: 1.75em;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+        text-wrap: balance;
+      }
+      .node .figure {
+        font-size: 4.2em;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .node .under {
+        margin-top: 0.35em;
+        color: var(--muted);
+        text-wrap: balance;
+      }
+      .stamp {
+        padding: 0.25em 0.5em;
+        border: 0.12em solid var(--bad);
+        border-radius: 0.2em;
+        color: var(--bad);
+        font-size: calc(9 * var(--u));
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .list {
+        overflow: hidden;
+      }
+      .list > div {
+        display: flex;
+        align-items: center;
+        gap: 0.55em;
+        padding: 0.3em 0;
+      }
+      .row-of-many.pill,
+      .row-of-many.card {
+        flex-direction: column;
+        text-align: center;
+        border-radius: 0.6em;
+        padding: 0.8em 0.6em;
+      }
+      .shot {
+        overflow: hidden;
+        padding: 0;
+        width: calc(76 * var(--u));
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+      }
+      .bar {
+        padding: 0.5em 0.9em;
+        font-size: 0.72em;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .bar::before {
+        content: "● ● ●";
+        letter-spacing: 0.1em;
+        margin-right: 1em;
+        color: var(--line);
+      }
+      .phone {
+        width: calc(46 * var(--u));
+        border: calc(1.3 * var(--u)) solid #15131a;
+        border-radius: calc(7 * var(--u));
+      }
+      .tap {
+        position: absolute;
+        width: calc(9 * var(--u));
+        height: calc(9 * var(--u));
+        margin: calc(-4.5 * var(--u));
+        border-radius: 50%;
+        border: calc(0.9 * var(--u)) solid var(--accent);
       }
       /* Vertical: clear of the platform buttons, and room for the caption. */
       @media (max-aspect-ratio: 3 / 4) {
         .safe {
           inset: 12vh 16vw 32vh 8vw;
         }
+        .thread {
+          mask-image: linear-gradient(transparent 4%, #000 14%);
+        }
         .note {
           left: 8vw;
           right: 16vw;
-          bottom: 21vh;
+          bottom: 20vh;
           font-size: calc(4.1 * var(--u));
+        }
+        #caption {
+          top: 69.4vh;
         }
         .head {
           font-size: calc(7.6 * var(--u));
@@ -256,6 +436,9 @@
       const mix = (a, b, k) => a + (b - a) * k;
       for (const [name, value] of Object.entries(FILM.theme)) {
         document.documentElement.style.setProperty(`--${name}`, value);
+      }
+      if (FILM.theme.look) {
+        document.documentElement.dataset.look = FILM.theme.look;
       }
       document.documentElement.lang = FILM.lang;
       document.title = FILM.chapter;
@@ -305,6 +488,163 @@
       }
       const polyline = (points) =>
         points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
+
+      // "The *problem*": the starred words take the accent.
+      function rich(parent, tag, cls, text) {
+        const el = add(parent, tag, cls);
+        text.split(/\*([^*]+)\*/).forEach((part, i) => {
+          if (part) add(el, i % 2 ? "em" : "span", "", part);
+        });
+        return el;
+      }
+      const ICONS = {
+        alert: "M12 3 2 20h20zM12 10v4M12 17v.1",
+        bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
+        box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+        chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+        check: "M4 12l6 6L20 6",
+        clock: "M12 3a9 9 0 1 0 .1 0M12 7v5l3 3",
+        code: "M8 6l-6 6 6 6M16 6l6 6-6 6",
+        cross: "M5 5l14 14M19 5L5 19",
+        download: "M12 3v12M7 11l5 5 5-5M4 21h16",
+        eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 .1 0",
+        file: "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7",
+        gear: "M12 8a4 4 0 1 0 .1 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+        heart: "M12 21C2 14 3 5 8 5q3 0 4 3 1-3 4-3c5 0 6 9-4 16",
+        home: "M3 11l9-8 9 8M6 9v12h12V9M10 21v-6h4v6",
+        idea: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11",
+        laptop: "M5 5h14v10H5zM2 19h20",
+        link: "M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1",
+        lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+        money: "M12 3a9 9 0 1 0 .1 0M15 9q-3-2-5 0t2 3 2 3-5 0M12 6v12",
+        people:
+          "M9 4a3.5 3.5 0 1 0 .1 0M2 20c0-9 14-9 14 0M16 5a3 3 0 0 1 0 6M18 14q4 1 4 6",
+        person: "M12 3a4 4 0 1 0 .1 0M4 21c0-10 16-10 16 0",
+        search: "M10 3a7 7 0 1 0 .1 0M15 15l6 6",
+        server: "M3 4h18v7H3zM3 13h18v7H3zM7 7.5v.1M7 16.5v.1",
+        star: "M12 2l3 7 7 .6-5.3 4.7 1.6 7L12 17.6 5.7 21.3l1.6-7L2 9.6 9 9z",
+      };
+      // A name of ICONS, or a picture file.
+      function icon(parent, name, cls = "") {
+        if (name.includes("/")) {
+          const img = add(parent, "img", "icon");
+          img.src = name;
+          if (cls) img.classList.add(cls);
+          return img;
+        }
+        if (!ICONS[name]) {
+          throw new Error(
+            `unknown icon "${name}": ${Object.keys(ICONS).join(", ")}, or a file`,
+          );
+        }
+        const svg = draw(parent, "svg", { viewBox: "0 0 24 24" });
+        svg.setAttribute("class", `icon ${cls}`);
+        draw(svg, "path", {
+          ...{ d: ICONS[name], fill: "none", stroke: "currentColor" },
+          ...{ "stroke-width": 2.4, "stroke-linecap": "round" },
+          "stroke-linejoin": "round",
+        });
+        return svg;
+      }
+      const TONES = { good: "var(--good)", bad: "var(--bad)" };
+      TONES.accent = "var(--accent)";
+      TONES.dark = "#15131a";
+
+      // Fills one box of a thread. Returns what moves inside it, if anything.
+      function fill(node, el, scene) {
+        const inner = { ...scene, start: node.at };
+        const { tone, title, text, items, value } = node;
+        if (node.stamp) {
+          el.classList.add("stamp");
+          el.textContent = node.stamp;
+          if (tone) el.style.color = el.style.borderColor = TONES[tone] ?? tone;
+          return null;
+        }
+        const pill = text !== undefined && !title && value === undefined;
+        el.classList.add(pill ? "pill" : "card");
+        if (tone) {
+          el.classList.add("toned");
+          el.style.setProperty("--tone", TONES[tone] ?? tone);
+          // White or black text: whichever reads best on this colour.
+          const light = getComputedStyle(el)
+            .backgroundColor.match(/[\d.]+/g)
+            .slice(0, 3)
+            .map((v) => (v / 255) ** 2.2)
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+          el.style.color = light > 0.18 ? "#15131a" : "#fff";
+        }
+        if (pill) {
+          if (node.icon) icon(el, node.icon);
+          rich(el, "div", "", text);
+          return null;
+        }
+        if (node.src) {
+          el.classList.add("shot");
+          if (node.frame === "phone") el.classList.add("phone");
+          else if (node.url) add(el, "div", "bar", node.url);
+          const img = add(el, "img");
+          img.src = node.src;
+          scene.loading.push(img.decode());
+          if (!node.tap) return null;
+          const tap = add(el, "div", "tap");
+          tap.style.left = `${node.tap[0]}%`;
+          tap.style.top = `${node.tap[1]}%`;
+          return (t) => {
+            const k = clamp((t - node.at - 0.9) / 0.7);
+            tap.style.opacity = k ? 1 - k * 0.75 : 0;
+            tap.style.transform = `scale(${mix(1.5, 0.6, out(k))})`;
+          };
+        }
+        if (value !== undefined) {
+          const big = add(el, "div", "figure");
+          if (!tone || TONES[tone])
+            big.style.color = tone ? "" : "var(--accent)";
+          const d = node.decimals ?? decimalsOf(value);
+          const show = (v) => {
+            big.textContent = withUnit(number(v, d), node.unit);
+          };
+          show(value);
+          const wide = big.offsetWidth / (66 * U);
+          if (wide > 1) big.style.fontSize = `${4.2 / wide}em`;
+          big.style.minWidth = `${big.offsetWidth}px`;
+          if (node.label) rich(el, "div", "under", node.label);
+          return (t) =>
+            show(mix(node.count ?? 0, value, out((t - node.at) / 1.1)));
+        }
+        if (node.icon) icon(el, node.icon, "lead");
+        if (title) rich(el, "div", items ? "" : "big", title);
+        if (text) rich(el, "div", "under", text);
+        if (node.show) {
+          const area = add(el, "div", "box");
+          area.style.width = `${66 * U}px`;
+          area.style.height = `${(node.height ?? 46) * U}px`;
+          area.style.marginTop = "0.6em";
+          const make = VISUALS[node.show.type];
+          if (!make) throw new Error(`unknown visual "${node.show.type}"`);
+          return make(node.show, area, inner);
+        }
+        if (!items) return null;
+        // The card grows with its lines: never a large empty box.
+        const list = add(el, "div", "list");
+        const rows = items.map((item, i) => {
+          const row = add(list, "div");
+          const mark = item.tone === "bad" ? "cross" : "check";
+          icon(row, item.icon ?? mark, item.tone);
+          rich(row, "div", "", item.text);
+          return { row, at: when(item, i, inner) };
+        });
+        // One pixel more: a rounded width would wrap the longest line.
+        list.style.width = `${list.offsetWidth + 1}px`;
+        const heights = rows.map(({ row }) => row.offsetHeight);
+        return (t) => {
+          let height = 0;
+          rows.forEach(({ row, at }, i) => {
+            height += heights[i] * out((t - at + 0.15) / 0.4);
+            fade(row, out((t - at) / 0.35));
+          });
+          list.style.height = `${height}px`;
+        };
+      }
 
       // Each visual builds its elements once and returns what to do at time t.
       const VISUALS = {
@@ -699,6 +1039,160 @@
             await img.decode();
           };
         },
+        // One map: a line runs from box to box and the camera follows it, down on
+        // a vertical video, to the right on a horizontal one.
+        thread({ nodes, notes }, box, scene) {
+          const down = TALL;
+          const view = add(scene.root, "div", "thread");
+          const world = add(view, "div", "world");
+          const svg = draw(world, "svg", { width: 1, height: 1 });
+          scene.loading = [];
+          const rows = nodes.map((row) => [row].flat());
+          const cells = rows.map((row, r) =>
+            row.map((node, i) => {
+              const el = add(world, "div", "node");
+              if (row.length > 1) {
+                el.classList.add("row-of-many");
+                if (down) {
+                  const share = (76 - 4 * (row.length - 1)) / row.length;
+                  el.style.width = `${share * U}px`;
+                }
+              }
+              // The first box of the film is there at once: it is the thumbnail.
+              const at = !r && !i && scene.start === 0 ? -1 : node.at;
+              const move = fill({ ...node, at }, el, scene);
+              return { node, el, at, move };
+            }),
+          );
+          const ready = Promise.all(scene.loading).then(place);
+          scene.ready = ready;
+
+          // Positions need the size of the pictures. m: along the line, c: across.
+          const shots = [];
+          function place() {
+            let m = 0;
+            cells.forEach((row, r) => {
+              const sizes = row.map(({ el }) => {
+                const [w, h] = [el.offsetWidth, el.offsetHeight];
+                return down ? { m: h, c: w } : { m: w, c: h };
+              });
+              const gap = 4 * U;
+              const across =
+                sizes.reduce((sum, size) => sum + size.c, 0) +
+                gap * (row.length - 1);
+              const along = Math.max(...sizes.map((size) => size.m));
+              // Small boxes step aside, so that the line has a curve to draw.
+              const room = Math.max(0, (76 * U - across) / 2);
+              const side = [0, 1, -0.8, 0.6, -1][r % 5] * Math.min(room, 9 * U);
+              let c = side - across / 2;
+              row.forEach((cell, i) => {
+                const size = sizes[i];
+                Object.assign(cell, { m, c: c + size.c / 2, size });
+                const left = down ? c : m;
+                const top = down ? m : c;
+                cell.el.style.left = `${left}px`;
+                cell.el.style.top = `${top}px`;
+                c += size.c + gap;
+              });
+              const [w, h] = down ? [across, along] : [along, across];
+              // The camera only follows part of a step aside, and a stamp leans.
+              const lean = row[0].node.stamp ? 8 * U : 0;
+              const zoom = Math.min(
+                1.35,
+                ((down ? 76 : 112) * U) /
+                  (w + lean + (down ? Math.abs(side) : 0)),
+                ((down ? 84 : 66) * U) / h,
+              );
+              const at = row[0].at;
+              shots.push({ at, m: m + along / 2, c: side * 0.5, zoom });
+              if (r) join(r);
+              m += along + 13 * U;
+            });
+          }
+
+          const links = [];
+          function join(r) {
+            const from = rows[r][0].from;
+            const parents = from ? [cells[r - 1][from - 1]] : cells[r - 1];
+            for (const child of cells[r]) {
+              for (const parent of parents) {
+                const a = [parent.c, parent.m + parent.size.m];
+                const b = [child.c, child.m];
+                const half = (a[1] + b[1]) / 2;
+                const p = ([c, m]) => (down ? `${c} ${m}` : `${m} ${c}`);
+                const path = draw(svg, "path", {
+                  d: `M${p(a)}C${p([a[0], half])} ${p([b[0], half])} ${p(b)}`,
+                  ...{ fill: "none", stroke: "var(--accent)" },
+                  ...{ "stroke-width": 0.75 * U, "stroke-linecap": "round" },
+                  ...{ pathLength: 1, "stroke-dasharray": "1 1" },
+                });
+                const dot = draw(svg, "circle", {
+                  ...{ r: 1.1 * U, fill: "var(--accent)" },
+                });
+                links.push({
+                  path,
+                  dot,
+                  at: child.at,
+                  length: path.getTotalLength(),
+                });
+              }
+            }
+          }
+
+          const labels = notes.map(({ at, text }) => ({
+            at,
+            el: text && add(scene.root, "div", "note", text),
+          }));
+          scene.checks = cells.map((_, r) => {
+            const next = cells[r + 1]?.[0].at ?? scene.end;
+            return next - (cells[r + 1] ? 0.5 : 0.05);
+          });
+          const focus = down
+            ? { m: innerHeight * 0.41, c: innerWidth * 0.46 }
+            : { m: innerWidth * 0.52, c: innerHeight * 0.44 };
+          return (t) => {
+            // Each move adds to the ones before: no jump when words come fast.
+            const eye = { ...shots[0] };
+            let row = 0;
+            shots.forEach((shot, r) => {
+              if (!r) return;
+              const k = soft((t - shot.at + 0.45) / 0.95);
+              for (const key of ["m", "c", "zoom"]) {
+                eye[key] += (shot[key] - shots[r - 1][key]) * k;
+              }
+              if (t >= shot.at - 0.45) row = r;
+            });
+            const m = focus.m - eye.m * eye.zoom;
+            const c = focus.c - eye.c * eye.zoom;
+            const [x, y] = down ? [c, m] : [m, c];
+            world.style.transform = `translate(${x}px, ${y}px) scale(${eye.zoom})`;
+            view.style.backgroundPosition = `${x * 0.6}px ${y * 0.6}px`;
+            cells.forEach((cellRow, r) =>
+              cellRow.forEach(({ node, el, at, move }) => {
+                const k = out((t - at) / 0.5);
+                fade(el, k);
+                el.toggleAttribute("data-leaving", r < row);
+                const from = node.stamp ? 1.7 : 0.86;
+                const turn = node.stamp ? " rotate(-5deg)" : "";
+                el.style.transform = `scale(${mix(from, 1, k)})${turn}`;
+                el.style.filter = k < 1 ? `blur(${(1 - k) * 1.4 * U}px)` : "";
+                if (k > 0) move?.(t);
+              }),
+            );
+            for (const { path, dot, at, length } of links) {
+              const k = soft((t - at + 0.4) / 0.5);
+              set(path, { "stroke-dashoffset": 1 - k });
+              path.style.visibility = k > 0 ? "inherit" : "hidden";
+              const tip = path.getPointAtLength(length * k);
+              set(dot, { cx: tip.x, cy: tip.y });
+              dot.style.visibility = k > 0 && k < 1 ? "inherit" : "hidden";
+            }
+            const shown = labels.findLastIndex(({ at }) => t >= at);
+            labels.forEach(({ el, at }, i) => {
+              if (el) fade(el, i === shown ? out((t - at - 0.1) / 0.4) : 0);
+            });
+          };
+        },
         // Add your own: name(show, box, scene) { …; return (t) => { … }; }
       };
 
@@ -792,7 +1286,9 @@
         showCaption(t);
       };
       // Lint each scene just before it ends, when everything is shown.
-      window.__videoCheckTimes = scenes.map(({ end }) => 1000 * (end - 0.05));
+      window.__videoCheckTimes = scenes.flatMap(({ end, checks }) =>
+        (checks ?? [end - 0.05]).map((t) => 1000 * t),
+      );
       window.__setVideoTime(0);
     </script>
   </body>

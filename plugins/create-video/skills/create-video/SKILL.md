@@ -48,7 +48,7 @@ replaces them: 3 story pitches, then 3 boards ([`references/story-and-boards.md`
 - **Rushes to a finished video** (B or C): follow [`references/raw-footage-editing.md`](./references/raw-footage-editing.md);
   its paper edit replaces the pitches and boards. Missing clip, image or music: [`references/media-sources.md`](./references/media-sources.md)
 - **Creator video** (a script told by a presenter or avatar, not yet shot): [`references/creator-video.md`](./references/creator-video.md).
-  **Explainer** (popular science, viral short, 3 to 20 min YouTube film with data and sources):
+  **Explainer** (popular science, viral short, ideas joined by a line, 3 to 20 min YouTube film with sources):
   [`references/explainer-video.md`](./references/explainer-video.md). Both replace the pitches and boards.
   Retention curve to read: section 9 of the explainer guide, no pipeline
 

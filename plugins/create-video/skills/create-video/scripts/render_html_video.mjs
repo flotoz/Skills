@@ -1063,7 +1063,9 @@ async function runDomLint(options) {
           if (
             style.display === "none" ||
             style.visibility === "hidden" ||
-            Number.parseFloat(style.opacity) < 0.05
+            Number.parseFloat(style.opacity) < 0.05 ||
+            // Already read, on its way out of the frame.
+            node.closest("[data-leaving]")
           ) {
             continue;
           }

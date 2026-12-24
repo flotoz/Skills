@@ -126,6 +126,64 @@ describe("checkFilm", () => {
   });
 });
 
+describe("explanation thread", () => {
+  const thread = (nodes, more) => ({ type: "thread", nodes, ...more });
+  const say = "First we look at it. Then we cut it in two.";
+  const errorsFor = (nodes, more) =>
+    errorsOf(one({ say, show: thread(nodes, more) }));
+
+  it("joins the threads that follow each other in one map, with their sources", () => {
+    const it = film([
+      {
+        title: "One",
+        scenes: [
+          { say, source: "a", show: thread([{ text: "Look" }]) },
+          { say, show: thread([[{ text: "A", on: "cut" }, { text: "B" }]]) },
+          { say: "The end.", show: text },
+        ],
+      },
+    ]);
+    const { scenes } = pageData(it, timeFilm(it));
+    assert.equal(scenes.length, 2);
+    assert.equal(scenes[0].end, scenes[1].start);
+    assert.equal(scenes[0].show.nodes.length, 2);
+    assert.deepEqual(
+      scenes[0].show.notes.map((note) => note.text),
+      ["Source: Report", ""],
+    );
+    assert.ok(scenes[0].show.nodes[1][0].at > scenes[0].show.notes[1].at);
+  });
+
+  it("refuses what the camera cannot follow", () => {
+    const cut = { text: "Cut", on: "cut" };
+    assert.equal(errorsFor([{ text: "Look" }, cut]), "");
+    assert.match(errorsFor([cut]), /first frame/);
+    assert.match(
+      errorsFor([{ text: "x" }, cut, { text: "Look", on: "look" }]),
+      /order of the words/,
+    );
+    assert.match(errorsFor([{ icon: "eye" }]), /needs one of/);
+    assert.match(errorsFor([{ src: "shot-2.png" }]), /credit/);
+    assert.equal(errorsFor([{ src: "shot-2.png" }], { credit: "Me" }), "");
+    assert.match(errorsFor([{ value: 40 }]), /without a source/);
+    assert.match(errorsFor([{ text: "x" }, { ...cut, from: 2 }]), /shorter/);
+    assert.match(errorsFor([{ show: { type: "image" } }]), /does not fit/);
+  });
+
+  it("plays its sound at each box", () => {
+    const { scenes } = timeFilm(
+      one({
+        say,
+        show: thread([{ text: "a" }, { text: "b", on: "cut" }], {
+          sound: "pop.wav",
+        }),
+      }),
+    );
+    const { graph } = audioArgs(film([]), 0, 10, scenes);
+    assert.match(graph, /amix=inputs=2/);
+  });
+});
+
 describe("pages and publishing", () => {
   const chapters = ["One", "Two", "Three"].map((title) => ({
     title,

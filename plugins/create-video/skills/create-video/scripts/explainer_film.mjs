@@ -124,6 +124,21 @@ export function alignWords(script, spoken) {
   };
 }
 
+// Boxes of an explanation thread, side by side ones included.
+const rowsOf = (show) => (show.nodes ?? []).map((row) => [row].flat());
+
+// Thread boxes that wait for no word come one after the other.
+function timeThread(scene) {
+  rowsOf(scene.show).forEach((row, r) =>
+    row.forEach((node, i) => {
+      if (node.at === undefined) {
+        node.at = scene.start + 0.25 + r * 0.6 + i * 0.35;
+        scene.cues.push(node.at);
+      }
+    }),
+  );
+}
+
 function findPhrase(words, phrase, from, to) {
   const wanted = splitWords(phrase).map(plain);
   for (let i = from; i + wanted.length <= to; i += 1) {
@@ -224,6 +239,9 @@ export function timeFilm(film) {
       Object.values(node).forEach(visit);
     };
     visit(scene.show);
+    if (scene.show.type === "thread") {
+      timeThread(scene);
+    }
   }
   need(!missing.length, missing.join("\n"));
   return { scenes, words, script, duration, match };
@@ -257,7 +275,7 @@ function checkSources(film, scenes, errors, warnings) {
       FIGURE.test(scene.say) ||
       FIGURE.test(
         drawn.replace(
-          /"(at|zoom|focus|fps|count|bbox|lon|lat|decimals)":(\[[^\]]*\]|[^,}]*)/g,
+          /"(at|from|zoom|focus|tap|fps|count|bbox|lon|lat|decimals|src|icon|url)":(\[[^\]]*\]|"[^"]*"|[^,}]*)/g,
           "",
         ),
       );
@@ -266,10 +284,56 @@ function checkSources(film, scenes, errors, warnings) {
         `${name}: a figure without a source. Add "source", or "example": true to label it as an example`,
       );
     }
-    if (["image", "clip"].includes(show.type) && !show.credit) {
+    const pictures =
+      ["image", "clip"].includes(show.type) ||
+      rowsOf(show)
+        .flat()
+        .some((node) => node.src);
+    if (pictures && !show.credit) {
       errors.push(`${name}: "${show.type}" needs a "credit" (author, licence)`);
     }
   }
+}
+
+const CONTENTS = ["title", "text", "stamp", "value", "items", "src", "show"];
+
+function checkThread({ name, show }, errors, warnings) {
+  const rows = rowsOf(show);
+  if (!rows.length) {
+    errors.push(`${name}: "thread" needs "nodes"`);
+  }
+  let last = -Infinity;
+  rows.forEach((row, r) => {
+    const from = row[0]?.from;
+    if (row.length > 3) {
+      errors.push(`${name}: ${row.length} boxes side by side, 3 at most`);
+    }
+    if (from && r && !rows[r - 1][from - 1]) {
+      errors.push(`${name}: "from": ${from}, but the row before is shorter`);
+    }
+    for (const node of row) {
+      const label = node.title ?? node.text ?? node.stamp ?? node.label ?? "";
+      if (!CONTENTS.some((key) => node[key] !== undefined)) {
+        errors.push(`${name}: a box needs one of ${CONTENTS.join(", ")}`);
+      }
+      if (["image", "clip", "thread"].includes(node.show?.type)) {
+        errors.push(
+          `${name}: "${node.show.type}" does not fit in a box. For a picture, use "src"`,
+        );
+      }
+      if (node.at < last) {
+        errors.push(
+          `${name}: "${label}" is said before the box above it. Keep the order of the words`,
+        );
+      }
+      last = node.at;
+      if (label.length > 42) {
+        warnings.push(
+          `${name}: "${label}" is long for a box. The voice says the sentence, the box keeps 2 to 5 words`,
+        );
+      }
+    }
+  });
 }
 
 function checkLoops(film, timed, long, errors, warnings) {
@@ -314,13 +378,23 @@ export function checkFilm(film, timed = timeFilm(film)) {
       "scene 1.1 opens with a greeting or an announcement: start with the tension",
     );
   }
-  if (scenes[0].end > (long ? 15 : 5)) {
+  const firstChange =
+    scenes[0].show.type === "thread"
+      ? Math.min(scenes[0].end, ...scenes[0].cues.filter((cue) => cue > 1))
+      : scenes[0].end;
+  if (firstChange > (long ? 15 : 5)) {
     warnings.push(
-      `the first picture stays ${scenes[0].end.toFixed(1)} s: change it sooner`,
+      `the first picture stays ${firstChange.toFixed(1)} s: change it sooner`,
     );
   }
   const opening = scenes[0].show;
-  if (
+  if (opening.type === "thread") {
+    if (rowsOf(opening)[0]?.[0]?.on) {
+      errors.push(
+        'scene 1.1: the first frame is empty. Remove "on" from the first box',
+      );
+    }
+  } else if (
     !opening.heading &&
     !["title", "image", "clip", "document"].includes(opening.type)
   ) {
@@ -330,6 +404,9 @@ export function checkFilm(film, timed = timeFilm(film)) {
   }
   checkSources(film, scenes, errors, warnings);
   checkLoops(film, timed, long, errors, warnings);
+  scenes
+    .filter((scene) => scene.show.type === "thread")
+    .forEach((scene) => checkThread(scene, errors, warnings));
 
   scenes.forEach((scene, i) => {
     const cues = [...scene.cues, scene.end].sort((a, b) => a - b);
@@ -341,6 +418,7 @@ export function checkFilm(film, timed = timeFilm(film)) {
     }
     if (
       i > 1 &&
+      scene.show.type !== "thread" &&
       scenes[i - 1].show.type === scene.show.type &&
       scenes[i - 2].show.type === scene.show.type
     ) {
@@ -395,6 +473,28 @@ function chapterStarts(film, scenes) {
 const shortSource = (source) =>
   [source.short ?? source.title, source.date].filter(Boolean).join(", ");
 
+// Thread scenes that follow each other are one map: the camera never cuts.
+function joinThreads(scenes) {
+  const joined = [];
+  for (const scene of scenes) {
+    const last = joined.at(-1);
+    if (scene.show.type !== "thread") {
+      joined.push(scene);
+      continue;
+    }
+    const note = { at: scene.start, text: scene.note };
+    if (last?.show.type === "thread") {
+      last.end = scene.end;
+      last.show.nodes.push(...scene.show.nodes);
+      last.show.notes.push(note);
+    } else {
+      const show = { ...scene.show, notes: [note] };
+      joined.push({ ...scene, show, note: "" });
+    }
+  }
+  return joined;
+}
+
 // Data of the page for the whole film or one chapter, with times from zero.
 export function pageData(film, timed, { chapter, format, fps = 30 } = {}) {
   const starts = chapterStarts(film, timed.scenes);
@@ -420,20 +520,22 @@ export function pageData(film, timed, { chapter, format, fps = 30 } = {}) {
             node.at = move(node.at);
           }
           Object.values(node).forEach(visit);
+          for (const key of ["src", "frames"]) {
+            if (node[key]) {
+              node[key] = asset(node[key]);
+            }
+          }
+          if (node.icon?.includes(".")) {
+            node.icon = asset(node.icon);
+          }
+          if (typeof node.geo === "string") {
+            node.geo = JSON.parse(
+              readFileSync(resolve(film.dir, node.geo), "utf8"),
+            );
+          }
         }
       };
       visit(show);
-      if (show.src) {
-        show.src = asset(show.src);
-      }
-      if (show.frames) {
-        show.frames = asset(show.frames);
-      }
-      if (show.geo) {
-        show.geo = JSON.parse(
-          readFileSync(resolve(film.dir, show.geo), "utf8"),
-        );
-      }
       const label = [scene.source ?? []]
         .flat()
         .map((id) => shortSource(film.sources[id]));
@@ -470,7 +572,7 @@ export function pageData(film, timed, { chapter, format, fps = 30 } = {}) {
     draft: timed.match === null,
     duration: move(to),
     chapter: chapter ? film.chapters[chapter - 1].title : film.title,
-    scenes,
+    scenes: joinThreads(scenes),
     words: timed.words
       .filter((w) => w.end > from && w.start < to)
       .map((w) => ({ word: w.word, start: move(w.start), end: move(w.end) })),
@@ -506,13 +608,11 @@ export function buildPage(film, timed, options = {}) {
 
 function pageHash(page, data, size, fps) {
   const hash = createHash("sha256").update(page).update(`${size}@${fps}`);
-  for (const { show } of data.scenes) {
-    if (show.src || show.frames) {
-      const { size: bytes, mtimeMs } = statSync(
-        fileURLToPath(show.src ?? show.frames),
-      );
-      hash.update(`${bytes}:${mtimeMs}`);
-    }
+  // The files shown are not in the page: a new version must change the name.
+  const files = JSON.stringify(data.scenes).match(/file:\/\/[^"]+/g) ?? [];
+  for (const file of files) {
+    const { size: bytes, mtimeMs } = statSync(fileURLToPath(file));
+    hash.update(`${bytes}:${mtimeMs}`);
   }
   return hash.digest("hex").slice(0, 16);
 }
@@ -590,11 +690,19 @@ export function audioArgs(film, from, duration, scenes = []) {
       mix.push("[m]");
     }
   }
-  scenes.forEach((scene, i) => {
-    const at = scene.start - from;
-    if (scene.sound && at > -0.02 && at < duration) {
+  // "sound" of a scene plays when it starts; in a thread, each box may have one.
+  const sounds = scenes.flatMap((scene) => [
+    { at: scene.start, file: scene.sound },
+    ...(scene.show ? rowsOf(scene.show).flat() : []).map((node) => ({
+      at: node.at,
+      file: node.sound ?? scene.show.sound,
+    })),
+  ]);
+  sounds.forEach(({ at: start, file }, i) => {
+    const at = start - from;
+    if (file && at > -0.02 && at < duration) {
       const delay = Math.max(0, Math.round(at * 1000));
-      const sound = add("-i", join(film.dir, scene.sound));
+      const sound = add("-i", join(film.dir, file));
       chains.push(`${sound},volume=0.35,adelay=${delay}:all=1[s${i}]`);
       mix.push(`[s${i}]`);
     }

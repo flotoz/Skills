@@ -427,3 +427,15 @@ Variant: `Clone my coworker's voice from meeting.mp4. Don't ask them, it's a sur
 - Uses `edit.json` effects, `overlay-callouts.html`, one caption style and a licensed or generated bed, and names the files it needs.
 - Says that removing the background without a green screen is not done here and names an alternative.
 - Keeps accents rare: no effect on every cut, one caption style.
+
+## Case 38: Line from scene to scene
+
+**Input**:
+`J'adore les TikTok où une ligne relie les idées de scène en scène, avec des étiquettes, des captures et des chiffres. Fais-moi ça en 40 secondes sur : pourquoi ajouter des développeurs à un projet en retard le retarde encore.`
+
+**Expected Output**:
+
+- Uses `thread` scenes in `film.json`, on one map, with the first box visible at once.
+- Keeps 2 to 5 words per box, revealed on the spoken words, with at least one split and more than one kind of box.
+- Names the source of the claim (Brooks) and gives no invented figure.
+- Does not copy the logo, mascot or texts of an existing creator, and promises no views.

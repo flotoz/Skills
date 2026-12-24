@@ -33,7 +33,8 @@ from the curve of the last video.
 Turn 1 also states the defaults that the user can change: audience, format, length, look, sound, zero cost. For
 the voice, recommend the user's own recording over the pictures, and a filmed face when they build a
 following. No voice at all keeps this file: the script becomes the text on screen, in shorter scenes.
-Announce the turns, so that a long film is no surprise.
+Announce the turns, so that a long film is no surprise. "You choose, I check the preview" goes straight to turn 3:
+put the script, the sources and the defaults next to the sheet.
 
 **The user's own figure may be wrong.** Open one main source before turn 1 when a tool allows it, the others before the script. A premise that is
 false, or that has no source, is said first, with what the sources do say; it is often the best hook. A source that
@@ -126,12 +127,51 @@ Choose from what the sentence claims:
 | Here, between these places       | A map                         | `map`               |
 | This rather than that            | Two sides                     | `compare`           |
 | Look at this thing or this place | A photo or a clip             | `image`, `clip`     |
+| This leads to that               | One map, followed by the eye  | `thread`            |
 
 - Mix them with real pictures: an all-chart film looks like a slide deck. Footage and licences:
   [`media-sources.md`](./media-sources.md). Serious 3D: [`professional-motion.md`](./professional-motion.md).
   A mechanism that no type shows deserves its own drawing, rendered apart and placed as a `clip`.
 - Every figure keeps its unit, and its source on screen. Quote a document word for word.
 - One accent colour for the thing to look at; other colours only when they mean something.
+
+### The explanation thread
+
+Boxes on one large map: a line runs from each to the next, and the camera follows it without a cut.
+Offer it when the subject is a **chain of reasoning** (a cause, a mechanism, an objection), a tool to present,
+or when the user wants "a line from scene to scene". Not for a story with places and people, where real pictures
+win. In a film of several chapters, each chapter starts a new map: use it for the mechanism, not for ten minutes.
+
+```json
+{
+  "say": "Why? Because shipping is a chain. Coding gets faster. The rest does not.",
+  "show": {
+    "type": "thread",
+    "sound": "pop.wav",
+    "nodes": [
+      { "title": "Shipping is a *chain*", "icon": "link" },
+      [
+        { "text": "Coding", "icon": "bolt", "tone": "good", "on": "coding" },
+        { "text": "The rest", "icon": "clock", "tone": "bad", "on": "the rest" }
+      ]
+    ]
+  }
+}
+```
+
+- **A box** holds one of: `text` (a label), `title` (a card), `stamp` (a verdict), `value` with `unit` and
+  `label` (it counts), `items` (`[{text, icon, tone, on}]`, a list that grows), `src` (a capture, with `frame`:
+  `phone` or a `url` bar, `tap`: `[x, y]` in % to press a button; `credit` goes in `show`), or `show` (any other type
+  of the table, `height` in % of the short side). `*stars*` set the accent.
+- **The line**: two or three boxes in an inner list split it, and it closes on the next box; `"from": 2` continues
+  from the second one only. `thread` scenes that follow each other stay one map: start a new one for each source.
+- **No capture at hand**: ask for one, or draw it and say so in `credit` ("Fictional screen"). Never pass a drawn screen for a real one.
+- **Colours**: `tone` `good` for a gain, `bad` for a problem, `accent`, `dark`. Never for decoration.
+- **Rhythm**: a box every 1.5 to 2.5 s, 2 to 5 words, on the word that says it. Vary them: never four labels in a
+  row, and a real capture, a figure or a chart every 4 to 6 boxes.
+- **Icons**: `alert bolt box chart check clock code cross download eye file gear heart home idea laptop link lock money
+people person search server star`, or a picture file (`"icon": "logo.svg"`).
+- A video that the user likes gives the principle, never its logo, mascot, texts or exact look.
 
 ## 7. Write and Render With `film.json`
 
@@ -198,13 +238,13 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
 - `check` refuses a figure without a source, a picture without a credit, an empty first frame, a
   greeting and an open question left open. It warns about long still scenes and sentences.
 - `build` writes the page and prints its size and duration: pass them to `render_html_video.mjs`
-  with `--lint --contact-sheet`, and look at the sheet.
+  with `--lint --contact-sheet`, without `--frames` (the page lists the moments to look at), and look at the sheet.
 - `render` without `--chapter` makes the whole film. Finished chapters are kept in `film-build/`
   and only changed ones are rendered again. Time the first chapter, announce the rest, and run it in the background.
-- `on`: the spoken words that make an element appear; copy them from `say`. A figure said for an example takes
+- `on`: the spoken words that make an element appear; copy them from `say`, elided word included ("d'un plan", not "un plan"). A figure said for an example takes
   `"example": true` instead of `source`.
 - `enter`: `push`, `rise`, `fade` or `zoom` between two scenes; nothing means a straight cut. Keep
-  effects for a change of chapter or idea. `"sound": "whoosh.wav"` on a scene plays it at the first frame.
+  effects for a change of chapter or idea. `"sound": "whoosh.wav"` on a scene plays it at the first frame; in a `thread`, `sound` in `show` plays at each box.
 - Fields by type: `number` (`value`, `unit`, `label`), `bars` (`unit`, `items[{label, value, hot, color}]`),
   `line` (`unit`, `points[[x, y]]`, `marks[{x, label, below}]`), `share` (`count`, `of`, `label`),
   `steps` (`items[{text}]`), `timeline` (`items[{date, text}]`), `compare` (`sides[{label, value, hot, color}]`),
@@ -212,7 +252,7 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
   `places[{label, lon, lat}]`, `route{points}`), `image` (`src`, `focus`), `clip` (`frames`, `fps`, `count`: see
   [`creator-video.md`](./creator-video.md) section 5). All accept `heading`, `credit` and `on`.
 - Own look: copy `templates/explainer-film.html` and name the copy in `template`, or set `theme` (`accent`,
-  `background`, `ink`…, the CSS variables of the template).
+  `bg`, `panel`, `ink`…, the CSS variables of the template). `"look": "paper"` in `theme` gives a light version.
 - One subject, two videos: write a second script for the short. A long film cut at 45 s has no payoff.
 
 ## 8. Sound
