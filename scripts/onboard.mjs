@@ -6,8 +6,9 @@
 // 1. Node.js matches .nvmrc.
 // 2. Tooling installed at the exact versions of package-lock.json, Claude Code
 //    CLI included (local, no global install).
-// 3. Git hooks active (lefthook: pre-commit, commit-msg).
-// 4. The repository passes its own checks, `claude plugin validate` included.
+// 3. Security scanners installed by mise at the versions of mise.toml.
+// 4. Git hooks active (lefthook: pre-commit, commit-msg).
+// 5. The repository passes its own checks, `claude plugin validate` included.
 //
 // Safe to re-run: every step checks before it changes anything.
 import { spawnSync } from "node:child_process";
@@ -61,6 +62,16 @@ if (!claudeVersion)
   stop("Claude Code CLI missing from node_modules: re-run npm ci.");
 ok(`installed from package-lock.json (claude ${claudeVersion.split(" ")[0]})`);
 
+title("Security scanners (betterleaks, Trivy, zizmor)");
+if (!output("mise --version"))
+  stop(
+    "mise is missing: https://mise.jdx.dev/getting-started.html, e.g.\n" +
+      "      brew install mise   or   winget install jdx.mise",
+  );
+if (run("mise install").status !== 0)
+  stop("mise install failed, see the output above.");
+ok("installed from mise.lock");
+
 title("Git hooks");
 // --reset-hooks-path: clones set up with husky still point Git at .husky/_.
 if (
@@ -82,13 +93,13 @@ if (commitlint.status === 0)
     "commitlint accepted a bad message: the commit-msg hook would not protect you.",
   );
 ok(
-  "pre-commit (format + repository rules) and commit-msg (Conventional Commits) active",
+  "pre-commit (format, repository rules, security) and commit-msg (Conventional Commits) active",
 );
 
 title("Repository checks");
 if (run("npm run --silent verify").status !== 0)
   stop("the repository does not pass its own checks, see above.");
-ok("rules, docs and plugin manifests pass");
+ok("rules, docs, plugin manifests and security scans pass");
 
 console.log(`
 🎉 Ready. Next:

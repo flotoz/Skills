@@ -1,0 +1,11 @@
+# Read by `trivy fs .`: known vulnerabilities in every lock file of the repository.
+# Secrets are left to betterleaks, workflows to zizmor.
+exit-code: 1
+pkg:
+  include-dev-deps: true # nearly all our packages are tooling
+scan:
+  scanners: [vuln]
+  skip-version-check: true
+  # Lock files that mise writes for illustrate-it, in the format of pnpm.
+  file-patterns: ['pnpm:aube-lock\.yaml$']
+  skip-dirs: ["**/node_modules", "dist", ".claude", ".agents/worktrees"]

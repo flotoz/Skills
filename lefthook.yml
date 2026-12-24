@@ -17,6 +17,21 @@ pre-commit:
     - name: skills and plugins follow the repository rules
       run: npm run --silent verify:rules
 
+    - name: no secret in the staged changes
+      run: mise exec -- betterleaks git --pre-commit --staged --no-banner --redact .
+
+    - name: workflows are safe
+      glob: ".github/**/*.{yml,yaml}"
+      run: mise exec -- zizmor --offline .github
+
+    - name: npm packages have no known vulnerability
+      glob: "*package{,-lock}.json"
+      run: npm run --silent audit:npm
+
+    - name: lock files have no known vulnerability
+      glob: "*{package-lock.json,aube-lock.yaml,trivy.yaml}"
+      run: npm run --silent audit:trivy
+
 commit-msg:
   jobs:
     - name: message follows Conventional Commits
