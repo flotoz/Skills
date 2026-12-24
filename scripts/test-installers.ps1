@@ -25,7 +25,7 @@ function New-TempDir {
   $dir
 }
 
-function Get-Skills([string]$dir) {
+function Get-SkillList([string]$dir) {
   if (Test-Path $dir) { (Get-ChildItem -Directory $dir | Sort-Object Name | ForEach-Object Name) -join ' ' } else { '' }
 }
 
@@ -53,19 +53,19 @@ $installer = Join-Path $root 'install.ps1'
 
 $h = New-TempDir
 $code = Invoke-Installer $installer $h
-Check 'default without Claude Code: .agents only' ($code -eq 0 -and (Get-Skills "$h/.agents/skills") -eq $allSkills -and -not (Test-Path "$h/.claude"))
+Check 'default without Claude Code: .agents only' ($code -eq 0 -and (Get-SkillList "$h/.agents/skills") -eq $allSkills -and -not (Test-Path "$h/.claude"))
 
 $h = New-TempDir; New-Item -ItemType Directory "$h/.claude" | Out-Null
 Invoke-Installer $installer $h | Out-Null
-Check 'default with ~/.claude: .agents and .claude' ((Get-Skills "$h/.agents/skills") -eq $allSkills -and (Get-Skills "$h/.claude/skills") -eq $allSkills)
+Check 'default with ~/.claude: .agents and .claude' ((Get-SkillList "$h/.agents/skills") -eq $allSkills -and (Get-SkillList "$h/.claude/skills") -eq $allSkills)
 
 $h = New-TempDir
 Invoke-Installer $installer $h '-Agent all' | Out-Null
-Check 'all: .agents, .claude and .cursor' ((Get-Skills "$h/.agents/skills") -and (Get-Skills "$h/.claude/skills") -and (Get-Skills "$h/.cursor/skills"))
+Check 'all: .agents, .claude and .cursor' ((Get-SkillList "$h/.agents/skills") -and (Get-SkillList "$h/.claude/skills") -and (Get-SkillList "$h/.cursor/skills"))
 
 $h = New-TempDir
 Invoke-Installer $installer $h '-Agent claude' | Out-Null
-Check 'claude only' ((Get-Skills "$h/.claude/skills") -and -not (Test-Path "$h/.agents"))
+Check 'claude only' ((Get-SkillList "$h/.claude/skills") -and -not (Test-Path "$h/.agents"))
 
 $h = New-TempDir
 Check 'unknown agent fails' ((Invoke-Installer $installer $h '-Agent vim') -ne 0)
@@ -84,7 +84,7 @@ Check '-Project installs into the current folder' (Test-Path "$project/.agents/s
 foreach ($plugin in Get-ChildItem -Directory (Join-Path $root 'plugins')) {
   $h = New-TempDir
   Invoke-Installer (Join-Path $plugin.FullName 'install.ps1') $h | Out-Null
-  Check "$($plugin.Name) installer installs only its own skills" ((Get-Skills "$h/.agents/skills") -eq (Get-Skills "$($plugin.FullName)/skills"))
+  Check "$($plugin.Name) installer installs only its own skills" ((Get-SkillList "$h/.agents/skills") -eq (Get-SkillList "$($plugin.FullName)/skills"))
 }
 
 if ($failures -eq 0) { Write-Host "INSTALLERS OK ($($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion))" } else { Write-Host "$failures check(s) failed"; exit 1 }
