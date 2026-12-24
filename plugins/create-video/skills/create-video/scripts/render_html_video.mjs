@@ -1,5 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
@@ -21,11 +27,19 @@ async function loadPlaywright() {
       return require(helperPath).loadPlaywright();
     }
     throw new Error(
-      "playwright not found: install playwright or run inside a workspace providing .agents/scripts/load_playwright.js",
+      "playwright not found: run `npm ci` then `npx playwright install chromium` in the folder of this script (see references/engines.md, section 1)",
     );
   }
 }
 
+const STALL_LIMIT_MS = 45000; // far above the slowest honest frame
+const CLOSE_LIMIT_MS = 5000;
+const QUICK_STALL_MS = 10000; // enough for a page that draws quickly
+const STALL_FACTOR = 20;
+const MAX_RESTARTS = 3;
+const FRAMES_PER_RESTART = 200;
+// Without --disable-gpu-vsync and --disable-frame-rate-limit: no faster here, and
+// captures then froze at random in long renders.
 export const GPU_BASE_ARGS = [
   "--ignore-gpu-blocklist",
   "--enable-gpu-rasterization",
@@ -36,12 +50,6 @@ export const GPU_BASE_ARGS = [
   "--disable-background-timer-throttling",
   "--disable-renderer-backgrounding",
   "--font-render-hinting=none",
-];
-
-export const GPU_LAUNCH_ARGS = [
-  ...GPU_BASE_ARGS,
-  "--disable-gpu-vsync",
-  "--disable-frame-rate-limit",
 ];
 
 export const RESOLUTION_PRESETS = new Map([
@@ -103,7 +111,9 @@ export const ENCODING_PROFILES = new Map([
   ],
 ]);
 
-const ALLOWED_EXTENSIONS = new Set([".webm", ".mp4"]);
+// .mov keeps a transparent page transparent (ProRes 4444), to lay over footage.
+const ALPHA_EXTENSION = ".mov";
+const ALLOWED_EXTENSIONS = new Set([".webm", ".mp4", ALPHA_EXTENSION]);
 const VALID_MODES = new Set(["auto", "ffmpeg", "record-video"]);
 const VALID_CODECS = new Set(["auto", "h264", "vp9", "av1"]);
 const NUMERIC_FLAGS = new Map([
@@ -133,6 +143,7 @@ const DEFAULT_SCALE = 1;
 const DEFAULT_CONTACT_FRAMES = 6;
 const MIN_CONTACT_FRAMES = 2;
 const MAX_CONTACT_FRAMES = 16;
+const MAX_LISTED_FRAMES = 48;
 const CONTACT_TILE_WIDTH = 420;
 const CONTACT_GAP = 8;
 const CONTACT_MAX_COLS = 3;
@@ -154,7 +165,7 @@ const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const TIMESTAMP_DECIMALS = 2;
 const USAGE =
-  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4] [--contact-sheet sheet.png] [--lint] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
+  "Usage: node render_html_video.mjs <input.html> [output.webm|mp4|mov] [--contact-sheet sheet.png] [--lint] [--frames 6] [--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3] [--profile web|quality|youtube] [--codec auto|h264|vp9|av1] [--width N] [--height N] [--fps 24|30|60] [--duration 5] [--scale 1..4] [--mode auto|ffmpeg|record-video]";
 
 function isPositiveFinite(value) {
   return Number.isFinite(value) && value > ZERO;
@@ -329,7 +340,7 @@ export function validateOptions(options) {
   if (options.outputPath) {
     const extension = extname(options.outputPath).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(extension)) {
-      return `Output extension must be .webm or .mp4 (received "${extension || "none"}")`;
+      return `Output extension must be .webm, .mp4 or .mov (received "${extension || "none"}")`;
     }
     if (options.mode === "record-video" && extension !== ".webm") {
       return "--mode record-video only supports .webm output";
@@ -378,6 +389,19 @@ export function buildFfmpegArgs(
   const codec = resolveCodec(outputPath, requestedCodec);
   const gop = String(Math.max(MIN_GOP, Math.round(fps * profile.gopFactor)));
   const isMp4 = extname(outputPath).toLowerCase() === ".mp4";
+  if (extname(outputPath).toLowerCase() === ALPHA_EXTENSION) {
+    return [
+      ...["-y", "-f", "image2pipe", "-vcodec", "png", "-r", String(fps)],
+      ...[
+        "-i",
+        "-",
+        "-vf",
+        "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
+      ],
+      ...["-colorspace", "bt709", "-an", "-c:v", "prores_ks"],
+      ...["-profile:v", "4444", "-pix_fmt", "yuva444p10le", outputPath],
+    ];
+  }
   const baseArgs = [
     "-y",
     "-f",
@@ -388,6 +412,18 @@ export function buildFfmpegArgs(
     String(fps),
     "-i",
     "-",
+    // Without this FFmpeg converts with BT.601 and HD players show other colours.
+    "-vf",
+    // setparams: FFmpeg 9 no longer writes the two -color_ flags by themselves.
+    "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
   ];
   const faststart = isMp4 ? ["-movflags", "+faststart"] : [];
 
@@ -523,6 +559,8 @@ function startFfmpeg(options, binary) {
 }
 
 async function preparePage(page, inputPath) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(pathToFileURL(resolve(inputPath)).href, {
     waitUntil: "networkidle",
   });
@@ -534,25 +572,112 @@ async function preparePage(page, inputPath) {
   });
   if (!hasHook) {
     throw new Error(
-      "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
+      errors.length > ZERO
+        ? `The page failed to load: ${errors[FIRST_INDEX]}`
+        : "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
     );
   }
 }
 
-async function pipeFrames(page, ffmpeg, totalFrames, fps) {
-  for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
-    const elapsedMs = (frame / fps) * MS_PER_SECOND;
-    await page.evaluate((ms) => window.__setVideoTime(ms), elapsedMs);
-    const png = await page.screenshot({ type: "png" });
-    await writeFrame(ffmpeg, png);
+async function warnIfDraft(page) {
+  if (await page.evaluate(() => window.__videoDraft === true)) {
+    console.warn(
+      "WARN  the page uses estimated word times: it did not load the voice (voice.js), so this is a draft",
+    );
   }
 }
 
-async function renderViaFfmpeg(options, binary) {
-  const { chromium } = await loadPlaywright();
-  const totalFrames = Math.ceil(options.durationSec * options.fps);
-  const browser = await chromium.launch({ args: GPU_LAUNCH_ARGS });
-  let encoder;
+// PNG either way; the DevTools call trades file size for a faster encoder,
+// but it cannot return a transparent background.
+async function frameGrabber(page, omitBackground) {
+  if (omitBackground) {
+    return () => page.screenshot({ type: "png", omitBackground });
+  }
+  const session = await page.context().newCDPSession(page);
+  return async () => {
+    const { data } = await session.send("Page.captureScreenshot", {
+      format: "png",
+      optimizeForSpeed: true,
+    });
+    return Buffer.from(data, "base64");
+  };
+}
+
+// Runs one step of the browser, or fails when it no longer answers.
+export async function withLimit(step, limitMs) {
+  let timer;
+  try {
+    return await Promise.race([
+      step(),
+      new Promise((_, fail) => {
+        timer = setTimeout(
+          () => fail(new Error("the browser stopped answering")),
+          limitMs,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// A page draws any instant from its time alone, so a browser that freezes in a
+// long render is replaced and the film goes on from the same frame.
+export async function pipeFrames(
+  open,
+  write,
+  { totalFrames, fps, limitMs = STALL_LIMIT_MS },
+) {
+  let session = await open();
+  let restarts = 0;
+  let slowest = 0;
+  // A page whose whole picture is in its markup (no canvas, no video, no CSS
+  // animation) says so: a frame with the same markup is not captured again.
+  let markup;
+  let png;
+  const step = async (elapsedMs) => {
+    const now = await session.show(elapsedMs);
+    if (!png || now === null || now !== markup) {
+      png = await session.grab();
+      markup = now;
+    }
+  };
+  try {
+    for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
+      const elapsedMs = (frame / fps) * MS_PER_SECOND;
+      // The first frames tell how slow this page is; then a freeze shows sooner.
+      const patience =
+        frame < STALL_FACTOR
+          ? limitMs
+          : Math.min(limitMs, Math.max(QUICK_STALL_MS, slowest * STALL_FACTOR));
+      const started = Date.now();
+      try {
+        await withLimit(() => step(elapsedMs), patience);
+        slowest = Math.max(slowest, Date.now() - started);
+      } catch (error) {
+        restarts += 1;
+        if (restarts > MAX_RESTARTS + frame / FRAMES_PER_RESTART) {
+          throw error;
+        }
+        console.warn(
+          `WARN  frame ${frame}: ${error.message}; browser restarted`,
+        );
+        await session.close();
+        session = await open();
+        png = undefined;
+        await withLimit(() => step(elapsedMs), limitMs);
+      }
+      await write(png);
+    }
+  } finally {
+    await session.close();
+  }
+}
+
+async function openForFrames(options, chromium) {
+  const browser = await chromium.launch({ args: GPU_BASE_ARGS });
+  const close = () =>
+    withLimit(() => browser.close(), CLOSE_LIMIT_MS).catch(() => {});
   try {
     const context = await browser.newContext({
       viewport: { width: options.width, height: options.height },
@@ -560,11 +685,44 @@ async function renderViaFfmpeg(options, binary) {
     });
     const page = await context.newPage();
     await preparePage(page, options.inputPath);
-    encoder = startFfmpeg(options, binary);
-    await pipeFrames(page, encoder.ffmpeg, totalFrames, options.fps);
+    const alpha = extname(options.outputPath).toLowerCase() === ALPHA_EXTENSION;
+    return {
+      page,
+      close,
+      grab: await frameGrabber(page, alpha),
+      show: (ms) =>
+        page.evaluate(async (time) => {
+          await window.__setVideoTime(time);
+          return window.__videoMarkupOnly === true
+            ? document.documentElement.outerHTML
+            : null;
+        }, ms),
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+async function renderViaFfmpeg(options, binary) {
+  const { chromium } = await loadPlaywright();
+  const totalFrames = Math.ceil(options.durationSec * options.fps);
+  let encoder;
+  const open = async () => {
+    const session = await openForFrames(options, chromium);
+    if (!encoder) {
+      await warnIfDraft(session.page);
+      encoder = startFfmpeg(options, binary);
+    }
+    return session;
+  };
+  try {
+    await pipeFrames(open, (png) => writeFrame(encoder.ffmpeg, png), {
+      totalFrames,
+      fps: options.fps,
+    });
     encoder.ffmpeg.stdin.end();
     await encoder.done;
-    await context.close();
     return { frames: totalFrames, mode: "ffmpeg" };
   } catch (error) {
     if (encoder) {
@@ -573,8 +731,6 @@ async function renderViaFfmpeg(options, binary) {
     }
     const details = encoder ? encoder.readStderr() : "";
     throw new Error(details ? `${error.message}\n${details}` : error.message);
-  } finally {
-    await browser.close();
   }
 }
 
@@ -594,6 +750,7 @@ async function renderViaRecordVideo(options) {
     });
     const page = await context.newPage();
     await preparePage(page, options.inputPath);
+    await warnIfDraft(page);
     const video = page.video();
     const frames = await page.evaluate(async (targetMs) => {
       const start = performance.now();
@@ -652,10 +809,15 @@ async function renderContactSheet(options) {
     });
     await preparePage(page, options.inputPath);
     const totalMs = options.durationSec * MS_PER_SECOND;
+    const listed = await page.evaluate(() => window.__videoCheckTimes);
     const tiles = [];
-    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
-      const ratio = index / (options.contactFrames - STEP_ONE);
-      const ms = ratio * totalMs;
+    const times = sheetTimes(options.contactFrames, totalMs, listed);
+    if (listed?.length > MAX_LISTED_FRAMES) {
+      console.warn(
+        `WARN  the sheet shows ${times.length} of the ${listed.length} instants listed by the page`,
+      );
+    }
+    for (const ms of times) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const png = await page.screenshot({ type: "png" });
       const label = `${(ms / MS_PER_SECOND).toFixed(TIMESTAMP_DECIMALS)}s`;
@@ -663,8 +825,8 @@ async function renderContactSheet(options) {
         `<figure><img src="data:image/png;base64,${png.toString("base64")}" /><figcaption>${label}</figcaption></figure>`,
       );
     }
-    const cols = Math.min(CONTACT_MAX_COLS, options.contactFrames);
-    const rows = Math.ceil(options.contactFrames / cols);
+    const cols = Math.min(CONTACT_MAX_COLS, tiles.length);
+    const rows = Math.ceil(tiles.length / cols);
     const tileHeight = Math.round(
       (CONTACT_TILE_WIDTH * options.height) / options.width,
     );
@@ -678,7 +840,7 @@ async function renderContactSheet(options) {
       `<!doctype html><style>body{margin:0;background:#05070c;color:#f8fafc;font:700 13px system-ui;display:grid;grid-template-columns:repeat(${cols},${CONTACT_TILE_WIDTH}px);gap:${CONTACT_GAP}px;padding:${CONTACT_GAP}px}figure{margin:0;position:relative;width:${CONTACT_TILE_WIDTH}px;height:${tileHeight}px;overflow:hidden}img{width:100%;height:100%;display:block;border:1px solid #334155}figcaption{position:absolute;left:6px;bottom:6px;background:rgba(4,6,12,.84);padding:2px 7px;border-radius:3px}</style>${tiles.join("")}`,
     );
     await sheetPage.screenshot({ path: options.contactSheet });
-    return options.contactFrames;
+    return tiles.length;
   } finally {
     await browser.close();
   }
@@ -762,7 +924,8 @@ export function lintFrameSnapshots(
       }
       if (
         el.scrollWidth > el.clientWidth + OVERFLOW_TOLERANCE_PX ||
-        el.scrollHeight > el.clientHeight + OVERFLOW_TOLERANCE_PX ||
+        el.scrollHeight >
+          el.clientHeight + (el.leadingSpill ?? ZERO) + OVERFLOW_TOLERANCE_PX ||
         rect.left < -OVERFLOW_TOLERANCE_PX ||
         rect.top < -OVERFLOW_TOLERANCE_PX ||
         rect.right > width + OVERFLOW_TOLERANCE_PX ||
@@ -785,11 +948,15 @@ export function lintFrameSnapshots(
           `[${stamp}] font too small (${Math.round(el.fontSize)}px < ${minFont}px) for "${label}"`,
         );
       }
-      boxes.push({ label, rect });
+      boxes.push({ label, rects: el.textRects ?? [rect] });
     }
     for (let i = ZERO; i < boxes.length; i += STEP_ONE) {
       for (let j = i + STEP_ONE; j < boxes.length; j += STEP_ONE) {
-        if (rectsOverlap(boxes[i].rect, boxes[j].rect)) {
+        if (
+          boxes[i].rects.some((a) =>
+            boxes[j].rects.some((b) => rectsOverlap(a, b)),
+          )
+        ) {
           issues.push(
             `[${stamp}] overlapping text "${boxes[i].label}" and "${boxes[j].label}"`,
           );
@@ -810,6 +977,33 @@ export function lintFrameSnapshots(
   };
 }
 
+// Even samples miss short overlaps: a page can list the instants that matter,
+// in milliseconds, in window.__videoCheckTimes.
+export function lintTimes(count, totalMs, extra = []) {
+  const even = Array.from(
+    { length: count },
+    (_, index) => (index / (count - STEP_ONE)) * totalMs,
+  );
+  const listed = (Array.isArray(extra) ? extra : []).filter(
+    (ms) => Number.isFinite(ms) && ms >= ZERO && ms <= totalMs,
+  );
+  return [...new Set([...even, ...listed])].sort((a, b) => a - b);
+}
+
+// A sheet shows the listed instants when there are enough of them.
+export function sheetTimes(count, totalMs, extra = []) {
+  const listed = lintTimes(MIN_CONTACT_FRAMES, totalMs, extra).slice(0, -1);
+  if (listed.length <= count) {
+    return lintTimes(count, totalMs);
+  }
+  // A long film: spread the tiles over the listed instants.
+  const step = Math.max(STEP_ONE, listed.length / MAX_LISTED_FRAMES);
+  return Array.from(
+    { length: Math.min(listed.length, MAX_LISTED_FRAMES) },
+    (_, index) => listed[Math.floor(index * step)],
+  );
+}
+
 async function runDomLint(options) {
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ args: GPU_BASE_ARGS });
@@ -821,18 +1015,57 @@ async function runDomLint(options) {
     await preparePage(page, options.inputPath);
     const totalMs = options.durationSec * MS_PER_SECOND;
     const snapshots = [];
-    for (let index = ZERO; index < options.contactFrames; index += STEP_ONE) {
-      const ratio = index / (options.contactFrames - STEP_ONE);
-      const ms = ratio * totalMs;
+    const listed = await page.evaluate(() => window.__videoCheckTimes);
+    const times = lintTimes(options.contactFrames, totalMs, listed);
+    for (const ms of times) {
       await page.evaluate((elapsed) => window.__setVideoTime(elapsed), ms);
       const elements = await page.evaluate(() => {
         const results = [];
+        const isInline = (node) =>
+          window.getComputedStyle(node).display === "inline";
+        // Lines of an element's own text, cut to the line height: glyph boxes
+        // are taller than tight lines, and would touch the next line.
+        const textLines = (node) => {
+          let block = node;
+          while (block.parentElement && isInline(block)) {
+            block = block.parentElement;
+          }
+          const scale = block.offsetHeight
+            ? block.getBoundingClientRect().height / block.offsetHeight
+            : 1;
+          const lineHeight = Number.parseFloat(
+            window.getComputedStyle(node).lineHeight,
+          );
+          const lines = [];
+          let spill = 0;
+          for (const child of node.childNodes) {
+            if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim())
+              continue;
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            for (const box of range.getClientRects()) {
+              const extra = Number.isNaN(lineHeight)
+                ? 0
+                : Math.max(0, (box.height - lineHeight * scale) / 2);
+              spill = Math.max(spill, extra / scale);
+              lines.push({
+                left: box.left,
+                right: box.right,
+                top: box.top + extra,
+                bottom: box.bottom - extra,
+              });
+            }
+          }
+          return { lines, spill };
+        };
         for (const node of document.querySelectorAll("body *")) {
           const style = window.getComputedStyle(node);
           if (
             style.display === "none" ||
             style.visibility === "hidden" ||
-            Number.parseFloat(style.opacity) < 0.05
+            Number.parseFloat(style.opacity) < 0.05 ||
+            // Already read, on its way out of the frame.
+            node.closest("[data-leaving]")
           ) {
             continue;
           }
@@ -845,7 +1078,20 @@ async function runDomLint(options) {
             continue;
           }
           const rect = node.getBoundingClientRect();
+          const { lines, spill } = textLines(node);
+          const inlineSpills = [...node.querySelectorAll("*")]
+            .filter(isInline)
+            .map((child) => textLines(child).spill);
           results.push({
+            // One box is wrong for text that wraps around other elements.
+            ...(lines.length > 0 && (isInline(node) || node.children.length > 0)
+              ? { textRects: lines }
+              : {}),
+            // Visible glyphs past a tight line box are not cut.
+            leadingSpill:
+              style.overflowY === "visible"
+                ? Math.ceil(Math.max(spill, ...inlineSpills))
+                : 0,
             text: directText,
             rect: {
               left: rect.left,
@@ -867,10 +1113,18 @@ async function runDomLint(options) {
       });
       snapshots.push({ timeMs: ms, elements });
     }
-    return lintFrameSnapshots(snapshots, {
+    const result = lintFrameSnapshots(snapshots, {
       width: options.width,
       height: options.height,
     });
+    const lastMs = Math.max(ZERO, ...(Array.isArray(listed) ? listed : []));
+    if (lastMs > totalMs) {
+      result.passed = false;
+      result.issues.push(
+        `the page goes on after --duration ${options.durationSec}: use at least ${Math.ceil(lastMs / 100) / 10}`,
+      );
+    }
+    return { ...result, checked: times.length };
   } finally {
     await browser.close();
   }
@@ -883,17 +1137,22 @@ async function main(argv) {
     console.error(validationError);
     return EXIT_FAILURE;
   }
+  let lintFailed = false;
   if (options.lint) {
     const lintResult = await runDomLint(options);
     if (!lintResult.passed) {
       for (const issue of lintResult.issues) {
         console.error(`LINT  ${issue}`);
       }
-      return EXIT_FAILURE;
+      if (!options.contactSheet) {
+        return EXIT_FAILURE;
+      }
+      lintFailed = true;
+    } else {
+      console.log(
+        `LINT  OK (${lintResult.checked} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
+      );
     }
-    console.log(
-      `LINT  OK (${options.contactFrames} keyframes, fonts: ${lintResult.fontFamilies.join(", ") || "none"})`,
-    );
     if (!options.contactSheet && !options.outputPath) {
       return EXIT_SUCCESS;
     }
@@ -901,6 +1160,10 @@ async function main(argv) {
   if (options.contactSheet) {
     const count = await renderContactSheet(options);
     console.log(`SHEET rendered ${count} keyframes -> ${options.contactSheet}`);
+    if (lintFailed) {
+      console.error("LINT  failed: fix the issues above, no video rendered");
+      return EXIT_FAILURE;
+    }
     if (!options.outputPath) {
       return EXIT_SUCCESS;
     }
@@ -929,7 +1192,8 @@ async function main(argv) {
 
 if (
   process.argv[ARGV_SCRIPT_INDEX] &&
-  import.meta.url === pathToFileURL(process.argv[ARGV_SCRIPT_INDEX]).href
+  import.meta.url ===
+    pathToFileURL(realpathSync(process.argv[ARGV_SCRIPT_INDEX])).href
 ) {
   main(process.argv.slice(CLI_ARGS_START))
     .then((code) => process.exit(code))

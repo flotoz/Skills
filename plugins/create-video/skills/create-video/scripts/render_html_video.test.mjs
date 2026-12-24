@@ -1,21 +1,84 @@
 import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   GPU_BASE_ARGS,
-  GPU_LAUNCH_ARGS,
   buildFfmpegArgs,
   ensureFfmpegAvailable,
   getMinFontSizePx,
   getSafeZoneInsets,
   lintFrameSnapshots,
+  lintTimes,
+  sheetTimes,
   parseOptions,
   resolveFfmpegBinary,
   resolveRenderMode,
   validateOptions,
+  pipeFrames,
 } from "./render_html_video.mjs";
+
+describe("encoded colours", () => {
+  const { binary: ffmpeg } = resolveFfmpegBinary();
+
+  it("keeps the transparency of a .mov", () => {
+    const args = buildFfmpegArgs("a.mov", 30, "quality", "auto");
+    assert.equal(args[args.indexOf("-c:v") + 1], "prores_ks");
+    assert.equal(args[args.indexOf("-pix_fmt") + 1], "yuva444p10le");
+  });
+
+  it("tags every codec as BT.709", () => {
+    for (const [file, codec] of [
+      ["a.mp4", "h264"],
+      ["a.webm", "vp9"],
+      ["a.mp4", "av1"],
+    ]) {
+      const args = buildFfmpegArgs(file, 30, "web", codec);
+      for (const flag of ["-colorspace", "-color_primaries", "-color_trc"]) {
+        assert.equal(args[args.indexOf(flag) + 1], "bt709", `${codec} ${flag}`);
+      }
+    }
+  });
+
+  it(
+    "keeps an accent colour when a player reads BT.709",
+    { skip: !ffmpeg },
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "colour-"));
+      try {
+        const run = (args, input) => {
+          const result = spawnSync(ffmpeg, ["-loglevel", "error", ...args], {
+            input,
+          });
+          assert.equal(result.status, 0, String(result.stderr));
+          return result.stdout;
+        };
+        const png = run([
+          ...[
+            "-f",
+            "lavfi",
+            "-i",
+            "color=0xF2A04A:s=64x64:r=1:d=1,format=rgb24",
+          ],
+          ...["-frames:v", "1", "-c:v", "png", "-f", "image2pipe", "-"],
+        ]);
+        const out = join(dir, "a.mp4");
+        run(buildFfmpegArgs(out, 30, "quality", "h264"), png);
+        const pixels = run([
+          ...["-i", out, "-vf", "scale=in_color_matrix=bt709,format=rgb24"],
+          ...["-frames:v", "1", "-f", "rawvideo", "-"],
+        ]);
+        [0xf2, 0xa0, 0x4a].forEach((want, i) =>
+          assert.ok(Math.abs(pixels[i] - want) <= 4, `${pixels[i]} vs ${want}`),
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+});
 
 describe("render_html_video options", () => {
   it("defaults to 60 fps and parses flags in any order", () => {
@@ -77,7 +140,7 @@ describe("render_html_video options", () => {
       writeFileSync(html, "<html></html>", "utf8");
       assert.match(
         validateOptions(parseOptions([html, "out.gif"])),
-        /\.webm or \.mp4/,
+        /\.webm, \.mp4 or \.mov/,
       );
       assert.match(
         validateOptions(
@@ -162,9 +225,9 @@ describe("render_html_video options", () => {
   });
 
   it("enables GPU acceleration flags and builds high-quality VP9/H.264 FFmpeg args", () => {
-    assert.ok(GPU_LAUNCH_ARGS.includes("--enable-gpu-rasterization"));
-    assert.ok(GPU_LAUNCH_ARGS.includes("--enable-zero-copy"));
-    assert.ok(GPU_LAUNCH_ARGS.includes("--ignore-gpu-blocklist"));
+    assert.ok(GPU_BASE_ARGS.includes("--enable-gpu-rasterization"));
+    assert.ok(GPU_BASE_ARGS.includes("--enable-zero-copy"));
+    assert.ok(GPU_BASE_ARGS.includes("--ignore-gpu-blocklist"));
     const webm = buildFfmpegArgs("clip.webm", 60);
     assert.ok(webm.includes("libvpx-vp9"));
     assert.ok(webm.includes("24"));
@@ -213,8 +276,6 @@ describe("render_html_video options", () => {
 
     assert.equal(GPU_BASE_ARGS.includes("--disable-gpu-vsync"), false);
     assert.equal(GPU_BASE_ARGS.includes("--disable-frame-rate-limit"), false);
-    assert.equal(GPU_LAUNCH_ARGS.includes("--disable-gpu-vsync"), true);
-    assert.equal(GPU_LAUNCH_ARGS.includes("--disable-frame-rate-limit"), true);
 
     const sd = parseOptions(["--preset", "480p", "in.html", "out.mp4"]);
     assert.equal(sd.width, 854);
@@ -374,5 +435,69 @@ describe("render_html_video options", () => {
     assert.ok(dirty.issues.some((i) => i.includes("font too small")));
     assert.ok(dirty.issues.some((i) => i.includes("overlapping text")));
     assert.ok(dirty.issues.some((i) => i.includes("font-family drift")));
+  });
+});
+
+describe("lintTimes", () => {
+  it("adds the instants listed by the page, in order and inside the video", () => {
+    assert.deepEqual(
+      lintTimes(3, 1000, [900, 500, -5, 2000, "x"]),
+      [0, 500, 900, 1000],
+    );
+    assert.deepEqual(lintTimes(2, 1000, undefined), [0, 1000]);
+  });
+});
+
+describe("sheetTimes", () => {
+  it("shows every listed instant, or even samples when there are few", () => {
+    assert.deepEqual(sheetTimes(3, 1000, [200, 400, 600]), [0, 200, 400, 600]);
+    assert.deepEqual(sheetTimes(3, 1000, undefined), [0, 500, 1000]);
+  });
+
+  it("keeps every cue of a dense short, and spreads those of a long film", () => {
+    const cues = (length) => Array.from({ length }, (_, i) => (i + 1) * 100);
+    assert.equal(sheetTimes(6, 30000, cues(20)).length, 21);
+    const long = sheetTimes(6, 30000, cues(200));
+    assert.equal(long.length, 48);
+    assert.ok(long.at(-1) > 19000);
+  });
+});
+
+describe("pipeFrames", () => {
+  const limits = { totalFrames: 5, fps: 1, limitMs: 40 };
+  const fake = (freezeAt) => {
+    const log = { opened: 0, closed: 0, grabbed: 0, written: [] };
+    const open = async () => {
+      log.opened += 1;
+      let at;
+      return {
+        show: async (ms) => {
+          at = ms / 1000;
+          return at < 2 ? "still" : `moving ${at}`;
+        },
+        grab: () => {
+          log.grabbed += 1;
+          return freezeAt(at, log.opened)
+            ? new Promise(() => {})
+            : Promise.resolve(`frame ${at}`);
+        },
+        close: async () => (log.closed += 1),
+      };
+    };
+    return { log, open, write: async (png) => log.written.push(png) };
+  };
+
+  it("captures a still picture once and goes on after a frozen browser", async () => {
+    const { log, open, write } = fake((at, opened) => at === 3 && opened === 1);
+    await pipeFrames(open, write, limits);
+    assert.deepEqual(log.written, [
+      ...["frame 0", "frame 0", "frame 2", "frame 3", "frame 4"],
+    ]);
+    assert.deepEqual([log.opened, log.closed], [2, 2]);
+  });
+
+  it("gives up on a frame that always freezes", async () => {
+    const { open, write } = fake((at) => at === 1.5 || at === 2);
+    await assert.rejects(pipeFrames(open, write, limits), /stopped answering/);
   });
 });

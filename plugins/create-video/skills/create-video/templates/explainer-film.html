@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Explainer Film</title>
+    <style>
+      :root {
+        --bg: #0e1218;
+        --panel: #1a202b;
+        --ink: #f4f2ec;
+        --muted: #aab1bd;
+        --line: #39424f;
+        --accent: #ffa23a;
+        --font: "Segoe UI", system-ui, sans-serif;
+        --good: #1a7d43;
+        --bad: #c4372b;
+        --halo: #07090d;
+        --u: 1vmin;
+      }
+      :root[data-look="paper"] {
+        --bg: #efeae2;
+        --panel: #fffdf9;
+        --ink: #1a1613;
+        --muted: #665e56;
+        --line: #d5cbbe;
+        --accent: #b9430f;
+        --halo: #fffdf9;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+        overflow: hidden;
+        background:
+          radial-gradient(75% 70% at 50% 42%, var(--panel), transparent),
+          var(--bg);
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          rgb(0 0 0 / 68%),
+          transparent 34%,
+          transparent 62%,
+          rgb(0 0 0 / 72%)
+        );
+      }
+      .safe {
+        position: absolute;
+        inset: 7vh 6vw 19vh;
+        display: flex;
+        flex-direction: column;
+        gap: 4vmin;
+      }
+      .head {
+        margin: 0;
+        font-size: calc(6.4 * var(--u));
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+        max-width: 24em;
+      }
+      .box {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .center {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.6vmin;
+      }
+      .note {
+        position: absolute;
+        left: 6vw;
+        bottom: 11.5vh;
+        font-size: calc(3 * var(--u));
+        line-height: 1.25;
+        color: var(--muted);
+      }
+      .huge {
+        font-size: calc(26 * var(--u));
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.045em;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .title {
+        font-size: calc(11 * var(--u));
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      .text {
+        font-size: calc(5 * var(--u));
+        line-height: 1.3;
+        max-width: 26em;
+        text-wrap: balance;
+      }
+      .quiet {
+        color: var(--muted);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0 3vmin;
+        align-items: baseline;
+        font-size: calc(6.2 * var(--u));
+        line-height: 1.25;
+      }
+      .tag {
+        font-weight: 800;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        min-width: 1.4em;
+      }
+      .rail {
+        position: absolute;
+        left: 1vmin;
+        width: 0.7vmin;
+        background: var(--accent);
+        transform-origin: 0 0;
+      }
+      .paper {
+        width: min(100%, 118vmin);
+        margin: auto;
+        padding: 6vmin 7vmin;
+        background: #f6f3ec;
+        color: #1b1d22;
+        box-shadow: 0 4vmin 10vmin rgb(0 0 0 / 55%);
+        transform-origin: 50% 60%;
+      }
+      .paper h3 {
+        margin: 0 0 3vmin;
+        font-size: calc(3.4 * var(--u));
+        color: #5c5f66;
+        font-weight: 600;
+      }
+      .paper p {
+        margin: 0;
+        font-size: calc(5 * var(--u));
+        line-height: 1.5;
+      }
+      .paper p {
+        position: relative;
+        isolation: isolate;
+      }
+      .ink {
+        position: absolute;
+        z-index: -1;
+        background: #ffc56e;
+        transform-origin: 0 0;
+      }
+      .sides {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3vmin;
+        align-items: center;
+      }
+      .side {
+        padding: 4.5vmin;
+        border-top: 0.7vmin solid var(--line);
+        background: var(--panel);
+        display: grid;
+        gap: 1.6vmin;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      svg text {
+        fill: var(--ink);
+        font-family: var(--font);
+      }
+      #caption {
+        position: absolute;
+        left: 8vw;
+        right: 16vw;
+        top: 70.5vh;
+        text-align: center;
+        font-size: calc(6.2 * var(--u));
+        font-weight: 800;
+        line-height: 1.15;
+        visibility: hidden;
+        paint-order: stroke;
+        -webkit-text-stroke: 1vmin var(--halo);
+      }
+      #caption .now {
+        color: var(--accent);
+      }
+      /* Explanation thread: boxes on one map, joined by a line. */
+      .thread {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(
+            circle,
+            var(--line) calc(0.28 * var(--u)),
+            transparent calc(0.34 * var(--u))
+          )
+          0 0 / calc(7 * var(--u)) calc(7 * var(--u));
+        /* Boxes fade on their way out, and never run under the source. */
+        mask-image:
+          linear-gradient(90deg, transparent 2%, #000 12%),
+          linear-gradient(#000 79%, transparent 85%);
+        mask-composite: intersect;
+      }
+      /* A zero-size svg draws nothing, even what overflows. */
+      .world > svg {
+        width: 1px;
+        height: 1px;
+      }
+      .world,
+      .node {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .node {
+        transform-origin: 50% 50%;
+        width: max-content;
+        max-width: calc(76 * var(--u));
+        font-size: calc(6.2 * var(--u));
+        font-weight: 700;
+        line-height: 1.18;
+        letter-spacing: -0.015em;
+      }
+      .node em {
+        color: var(--accent);
+        font-family: Georgia, serif;
+        font-weight: 400;
+      }
+      .pill,
+      .card {
+        background: var(--tone, var(--panel));
+        box-shadow: 0 1.2vmin 4vmin rgb(0 0 0 / 16%);
+      }
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.5em 0.85em;
+        border-radius: 1.6em;
+      }
+      .card {
+        padding: 0.75em 0.9em;
+        border-radius: 0.6em;
+      }
+      .icon {
+        position: static;
+        flex: none;
+        width: 1.25em;
+        height: 1.25em;
+        color: var(--accent);
+      }
+      .node.toned :is(.icon, em, .under) {
+        color: inherit;
+      }
+      .icon.lead {
+        display: block;
+        font-size: 1.9em;
+        margin-bottom: 0.25em;
+      }
+      .row-of-many .icon {
+        font-size: 1.5em;
+      }
+      .good {
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .node .big {
+        font-size: 1.75em;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+        text-wrap: balance;
+      }
+      .node .figure {
+        font-size: 4.2em;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .node .under {
+        margin-top: 0.35em;
+        color: var(--muted);
+        text-wrap: balance;
+      }
+      .stamp {
+        padding: 0.25em 0.5em;
+        border: 0.12em solid var(--bad);
+        border-radius: 0.2em;
+        color: var(--bad);
+        font-size: calc(9 * var(--u));
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .list {
+        overflow: hidden;
+      }
+      .list > div {
+        display: flex;
+        align-items: center;
+        gap: 0.55em;
+        padding: 0.3em 0;
+      }
+      .row-of-many.pill,
+      .row-of-many.card {
+        flex-direction: column;
+        text-align: center;
+        border-radius: 0.6em;
+        padding: 0.8em 0.6em;
+      }
+      .shot {
+        overflow: hidden;
+        padding: 0;
+        width: calc(76 * var(--u));
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+      }
+      .bar {
+        padding: 0.5em 0.9em;
+        font-size: 0.72em;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .bar::before {
+        content: "● ● ●";
+        letter-spacing: 0.1em;
+        margin-right: 1em;
+        color: var(--line);
+      }
+      .phone {
+        width: calc(46 * var(--u));
+        border: calc(1.3 * var(--u)) solid #15131a;
+        border-radius: calc(7 * var(--u));
+      }
+      .tap {
+        position: absolute;
+        width: calc(9 * var(--u));
+        height: calc(9 * var(--u));
+        margin: calc(-4.5 * var(--u));
+        border-radius: 50%;
+        border: calc(0.9 * var(--u)) solid var(--accent);
+      }
+      /* Vertical: clear of the platform buttons, and room for the caption. */
+      @media (max-aspect-ratio: 3 / 4) {
+        .safe {
+          inset: 12vh 16vw 32vh 8vw;
+        }
+        .thread {
+          mask-image: linear-gradient(transparent 4%, #000 14%);
+        }
+        .note {
+          left: 8vw;
+          right: 16vw;
+          bottom: 20vh;
+          font-size: calc(4.1 * var(--u));
+        }
+        #caption {
+          top: 69.4vh;
+        }
+        .head {
+          font-size: calc(7.6 * var(--u));
+        }
+        .sides {
+          grid-template-columns: 1fr;
+          align-content: center;
+        }
+        .row {
+          font-size: calc(7.4 * var(--u));
+        }
+        .title {
+          font-size: calc(13.5 * var(--u));
+        }
+        .text,
+        .paper p {
+          font-size: calc(6 * var(--u));
+        }
+        .paper h3 {
+          font-size: calc(4.4 * var(--u));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="film"></main>
+    <div id="caption"></div>
+    <!-- explainer_film.mjs replaces the next line with the data of the film. -->
+    <script src="film.js"></script>
+    <script>
+      const { FILM } = window;
+      const stage = document.getElementById("film");
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const out = (x) => 1 - (1 - clamp(x)) ** 4;
+      const soft = (x) => {
+        const k = clamp(x);
+        return k * k * k * (k * (6 * k - 15) + 10);
+      };
+      const mix = (a, b, k) => a + (b - a) * k;
+      for (const [name, value] of Object.entries(FILM.theme)) {
+        document.documentElement.style.setProperty(`--${name}`, value);
+      }
+      if (FILM.theme.look) {
+        document.documentElement.dataset.look = FILM.theme.look;
+      }
+      document.documentElement.lang = FILM.lang;
+      document.title = FILM.chapter;
+      const U = Math.min(innerWidth, innerHeight) / 100;
+      const TALL = innerHeight > innerWidth * 1.3;
+      const FONT = (TALL ? 5.8 : 4.4) * U;
+      const number = (value, decimals = 0) =>
+        value.toLocaleString(FILM.lang, {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      const decimalsOf = (v) => (String(v).split(".")[1] ?? "").length;
+      const withUnit = (text, unit) => (unit ? `${text}\u00a0${unit}` : text);
+      const tint = (k) =>
+        `color-mix(in srgb, var(--accent) ${k * 100}%, var(--line))`;
+
+      function add(parent, tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        parent.append(el);
+        return el;
+      }
+      function set(el, attributes) {
+        for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v);
+      }
+      function draw(parent, tag, attributes = {}, text) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        set(el, attributes);
+        if (text !== undefined) el.textContent = text;
+        parent.append(el);
+        return el;
+      }
+      function fade(el, k) {
+        el.style.opacity = k;
+        el.style.visibility = k > 0 ? "inherit" : "hidden";
+      }
+      function rise(el, k) {
+        fade(el, k);
+        el.style.transform = `translateY(${(1 - k) * 4}vmin)`;
+      }
+      // Seconds when item i shows: on its phrase, else one after the other.
+      const when = (item, i, scene) => item.at ?? scene.start + 0.25 + i * 0.35;
+      function chart(box) {
+        const { clientWidth: w, clientHeight: h } = box;
+        return { svg: draw(box, "svg", { viewBox: `0 0 ${w} ${h}` }), w, h };
+      }
+      const polyline = (points) =>
+        points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
+
+      // "The *problem*": the starred words take the accent.
+      function rich(parent, tag, cls, text) {
+        const el = add(parent, tag, cls);
+        text.split(/\*([^*]+)\*/).forEach((part, i) => {
+          if (part) add(el, i % 2 ? "em" : "span", "", part);
+        });
+        return el;
+      }
+      const ICONS = {
+        alert: "M12 3 2 20h20zM12 10v4M12 17v.1",
+        bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
+        box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+        chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+        check: "M4 12l6 6L20 6",
+        clock: "M12 3a9 9 0 1 0 .1 0M12 7v5l3 3",
+        code: "M8 6l-6 6 6 6M16 6l6 6-6 6",
+        cross: "M5 5l14 14M19 5L5 19",
+        download: "M12 3v12M7 11l5 5 5-5M4 21h16",
+        eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 .1 0",
+        file: "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7",
+        gear: "M12 8a4 4 0 1 0 .1 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+        heart: "M12 21C2 14 3 5 8 5q3 0 4 3 1-3 4-3c5 0 6 9-4 16",
+        home: "M3 11l9-8 9 8M6 9v12h12V9M10 21v-6h4v6",
+        idea: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11",
+        laptop: "M5 5h14v10H5zM2 19h20",
+        link: "M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1",
+        lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+        money: "M12 3a9 9 0 1 0 .1 0M15 9q-3-2-5 0t2 3 2 3-5 0M12 6v12",
+        people:
+          "M9 4a3.5 3.5 0 1 0 .1 0M2 20c0-9 14-9 14 0M16 5a3 3 0 0 1 0 6M18 14q4 1 4 6",
+        person: "M12 3a4 4 0 1 0 .1 0M4 21c0-10 16-10 16 0",
+        search: "M10 3a7 7 0 1 0 .1 0M15 15l6 6",
+        server: "M3 4h18v7H3zM3 13h18v7H3zM7 7.5v.1M7 16.5v.1",
+        star: "M12 2l3 7 7 .6-5.3 4.7 1.6 7L12 17.6 5.7 21.3l1.6-7L2 9.6 9 9z",
+      };
+      // A name of ICONS, or a picture file.
+      function icon(parent, name, cls = "") {
+        if (name.includes("/")) {
+          const img = add(parent, "img", "icon");
+          img.src = name;
+          if (cls) img.classList.add(cls);
+          return img;
+        }
+        if (!ICONS[name]) {
+          throw new Error(
+            `unknown icon "${name}": ${Object.keys(ICONS).join(", ")}, or a file`,
+          );
+        }
+        const svg = draw(parent, "svg", { viewBox: "0 0 24 24" });
+        svg.setAttribute("class", `icon ${cls}`);
+        draw(svg, "path", {
+          ...{ d: ICONS[name], fill: "none", stroke: "currentColor" },
+          ...{ "stroke-width": 2.4, "stroke-linecap": "round" },
+          "stroke-linejoin": "round",
+        });
+        return svg;
+      }
+      const TONES = { good: "var(--good)", bad: "var(--bad)" };
+      TONES.accent = "var(--accent)";
+      TONES.dark = "#15131a";
+
+      // Fills one box of a thread. Returns what moves inside it, if anything.
+      function fill(node, el, scene) {
+        const inner = { ...scene, start: node.at };
+        const { tone, title, text, items, value } = node;
+        if (node.stamp) {
+          el.classList.add("stamp");
+          el.textContent = node.stamp;
+          if (tone) el.style.color = el.style.borderColor = TONES[tone] ?? tone;
+          return null;
+        }
+        const pill = text !== undefined && !title && value === undefined;
+        el.classList.add(pill ? "pill" : "card");
+        if (tone) {
+          el.classList.add("toned");
+          el.style.setProperty("--tone", TONES[tone] ?? tone);
+          // White or black text: whichever reads best on this colour.
+          const light = getComputedStyle(el)
+            .backgroundColor.match(/[\d.]+/g)
+            .slice(0, 3)
+            .map((v) => (v / 255) ** 2.2)
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+          el.style.color = light > 0.18 ? "#15131a" : "#fff";
+        }
+        if (pill) {
+          if (node.icon) icon(el, node.icon);
+          rich(el, "div", "", text);
+          return null;
+        }
+        if (node.src) {
+          el.classList.add("shot");
+          if (node.frame === "phone") el.classList.add("phone");
+          else if (node.url) add(el, "div", "bar", node.url);
+          const img = add(el, "img");
+          img.src = node.src;
+          scene.loading.push(img.decode());
+          if (!node.tap) return null;
+          const tap = add(el, "div", "tap");
+          tap.style.left = `${node.tap[0]}%`;
+          tap.style.top = `${node.tap[1]}%`;
+          return (t) => {
+            const k = clamp((t - node.at - 0.9) / 0.7);
+            tap.style.opacity = k ? 1 - k * 0.75 : 0;
+            tap.style.transform = `scale(${mix(1.5, 0.6, out(k))})`;
+          };
+        }
+        if (value !== undefined) {
+          const big = add(el, "div", "figure");
+          if (!tone || TONES[tone])
+            big.style.color = tone ? "" : "var(--accent)";
+          const d = node.decimals ?? decimalsOf(value);
+          const show = (v) => {
+            big.textContent = withUnit(number(v, d), node.unit);
+          };
+          show(value);
+          const wide = big.offsetWidth / (66 * U);
+          if (wide > 1) big.style.fontSize = `${4.2 / wide}em`;
+          big.style.minWidth = `${big.offsetWidth}px`;
+          if (node.label) rich(el, "div", "under", node.label);
+          return (t) =>
+            show(mix(node.count ?? 0, value, out((t - node.at) / 1.1)));
+        }
+        if (node.icon) icon(el, node.icon, "lead");
+        if (title) rich(el, "div", items ? "" : "big", title);
+        if (text) rich(el, "div", "under", text);
+        if (node.show) {
+          const area = add(el, "div", "box");
+          area.style.width = `${66 * U}px`;
+          area.style.height = `${(node.height ?? 46) * U}px`;
+          area.style.marginTop = "0.6em";
+          const make = VISUALS[node.show.type];
+          if (!make) throw new Error(`unknown visual "${node.show.type}"`);
+          return make(node.show, area, inner);
+        }
+        if (!items) return null;
+        // The card grows with its lines: never a large empty box.
+        const list = add(el, "div", "list");
+        const rows = items.map((item, i) => {
+          const row = add(list, "div");
+          const mark = item.tone === "bad" ? "cross" : "check";
+          icon(row, item.icon ?? mark, item.tone);
+          rich(row, "div", "", item.text);
+          return { row, at: when(item, i, inner) };
+        });
+        // One pixel more: a rounded width would wrap the longest line.
+        list.style.width = `${list.offsetWidth + 1}px`;
+        const heights = rows.map(({ row }) => row.offsetHeight);
+        return (t) => {
+          let height = 0;
+          rows.forEach(({ row, at }, i) => {
+            height += heights[i] * out((t - at + 0.15) / 0.4);
+            fade(row, out((t - at) / 0.35));
+          });
+          list.style.height = `${height}px`;
+        };
+      }
+
+      // Each visual builds its elements once and returns what to do at time t.
+      const VISUALS = {
+        title({ title, kicker }, box, scene) {
+          const c = add(box, "div", "center");
+          const small = kicker && add(c, "div", "text quiet", kicker);
+          const big = add(c, "div", "title", title);
+          // The first frame of the film already shows its subject.
+          const start = scene.start === 0 ? -1 : scene.start;
+          return (t) => {
+            if (small) rise(small, out((t - start) / 0.6));
+            rise(big, out((t - start - 0.12) / 0.7));
+          };
+        },
+        number(show, box, scene) {
+          const { value, unit, from = 0, label = "", at } = show;
+          const c = add(box, "div", "center");
+          const big = add(c, "div", "huge");
+          const text = add(c, "div", "text", label);
+          const start = at ?? scene.start + 0.1;
+          const d = show.decimals ?? decimalsOf(value);
+          big.style.alignSelf = "flex-start";
+          big.textContent = withUnit(number(value, d), unit);
+          const room = box.clientWidth / big.offsetWidth;
+          if (room < 1) big.style.fontSize = `${26 * U * room * 0.97}px`;
+          return (t) => {
+            const k = out((t - start) / 1.1);
+            big.textContent = withUnit(number(mix(from, value, k), d), unit);
+            rise(big, out((t - start) / 0.3));
+            rise(text, out((t - start - 0.35) / 0.5));
+          };
+        },
+        bars({ items, unit, max }, box, scene) {
+          const { svg, w, h } = chart(box);
+          const top = max ?? Math.max(...items.map((item) => item.value));
+          const step = Math.min(h / items.length, (TALL ? 30 : 22) * U);
+          const y0 = (h - step * items.length) / 2;
+          const room = 6 * FONT;
+          const rows = items.map((item, i) => {
+            const y = y0 + i * step;
+            const bar = y + FONT * 1.45;
+            const label = draw(
+              svg,
+              "text",
+              { x: 0, y: y + FONT, "font-size": FONT },
+              item.label,
+            );
+            const track = draw(svg, "rect", {
+              ...{ x: 0, y: bar, height: step * 0.34 },
+              fill: item.color ?? (item.hot ? "var(--accent)" : "var(--muted)"),
+            });
+            const value = draw(svg, "text", {
+              ...{ y: bar + step * 0.17 + FONT * 0.36, "font-size": FONT },
+              "font-weight": 700,
+            });
+            const d = item.decimals ?? decimalsOf(item.value);
+            return { item, label, track, value, d, at: when(item, i, scene) };
+          });
+          return (t) => {
+            for (const { item, label, track, value, d, at } of rows) {
+              const k = out((t - at) / 0.9);
+              const width = ((w - room) * item.value * k) / top;
+              set(track, { width });
+              set(value, { x: width + FONT * 0.5 });
+              value.textContent = withUnit(number(item.value * k, d), unit);
+              // Names first: the eye knows what the bars will compare.
+              label.style.opacity = mix(0.45, 1, out((t - at) / 0.3));
+              fade(value, out((t - at) / 0.3));
+            }
+          };
+        },
+        line({ points, unit, marks = [], min = 0, max, at }, box, scene) {
+          const { svg, w, h } = chart(box);
+          const xs = points.map((p) => p[0]);
+          const top = max ?? Math.max(...points.map((p) => p[1])) * 1.12;
+          const x0 = Math.min(...xs);
+          const x1 = Math.max(...xs);
+          const left = FONT * 4.2;
+          const bottom = h - FONT * 1.8;
+          const X = (x) =>
+            left + ((x - x0) / (x1 - x0)) * (w - left - FONT * 2);
+          const Y = (y) => bottom - ((y - min) / (top - min)) * (bottom - FONT);
+          for (const k of [0, 0.5, 1]) {
+            const v = mix(min, top, k);
+            draw(svg, "line", {
+              ...{ x1: left, x2: w, y1: Y(v), y2: Y(v) },
+              ...{ stroke: "var(--line)", "stroke-width": 0.25 * U },
+            });
+            draw(
+              svg,
+              "text",
+              {
+                ...{ x: left - FONT * 0.5, y: Y(v) + FONT * 0.35 },
+                ...{ "text-anchor": "end", "font-size": FONT * 0.85 },
+                style: "fill: var(--muted)",
+              },
+              withUnit(number(v, top - min < 5 ? 1 : 0), unit),
+            );
+          }
+          for (const x of [x0, x1]) {
+            draw(
+              svg,
+              "text",
+              {
+                ...{ x: X(x), y: h - FONT * 0.3, "font-size": FONT },
+                "text-anchor": x === x1 ? "end" : "start",
+                style: "fill: var(--muted)",
+              },
+              String(x),
+            );
+          }
+          const path = draw(svg, "path", {
+            d: polyline(points.map(([x, y]) => [X(x), Y(y)])),
+            ...{ fill: "none", stroke: "var(--accent)" },
+            ...{ "stroke-width": 0.9 * U, "stroke-linejoin": "round" },
+            ...{ pathLength: 1, "stroke-dasharray": "1 1" },
+          });
+          const dot = draw(svg, "circle", { r: 1.5 * U, fill: "var(--ink)" });
+          const total = path.getTotalLength();
+          const start = at ?? scene.start + 0.2;
+          const seconds = Math.min(2.4, (scene.end - start) * 0.55);
+          const tags = marks.map((mark) => {
+            const y = points.find((p) => p[0] === mark.x)?.[1];
+            if (y === undefined) throw new Error(`line: no point at ${mark.x}`);
+            const side = X(mark.x) > w * 0.6 ? -1 : 1;
+            const g = draw(svg, "g");
+            draw(g, "circle", {
+              ...{ cx: X(mark.x), cy: Y(y), r: 1.3 * U, fill: "var(--ink)" },
+            });
+            draw(
+              g,
+              "text",
+              {
+                x: X(mark.x) + side * 2.4 * U,
+                y: Y(y) + (mark.below || Y(y) < FONT * 3 ? 1.9 : -0.9) * FONT,
+                "text-anchor": side < 0 ? "end" : "start",
+                ...{ "font-size": FONT, "font-weight": 700 },
+              },
+              mark.label,
+            );
+            return { g, at: mark.at ?? start + seconds };
+          });
+          return (t) => {
+            const k = soft((t - start) / seconds);
+            set(path, { "stroke-dashoffset": 1 - k });
+            path.style.visibility = k > 0 ? "inherit" : "hidden";
+            const p = path.getPointAtLength(total * k);
+            set(dot, { cx: p.x, cy: p.y });
+            for (const tag of tags) fade(tag.g, out((t - tag.at) / 0.4));
+          };
+        },
+        share({ count, of = 100, label, at }, box, scene) {
+          const { svg, w, h } = chart(box);
+          const area = label ? h - FONT * 4 : h;
+          // Rows of 10 or 20 can be counted at a glance.
+          const columns = of <= 10 ? of : area > w * 0.8 ? 10 : 20;
+          const rows = Math.ceil(of / columns);
+          const cell = Math.min(w / columns, area / rows);
+          const dots = Array.from({ length: of }, (_, i) =>
+            draw(svg, "circle", {
+              cx: ((i % columns) + 0.5) * cell,
+              cy: (Math.floor(i / columns) + 0.5) * cell,
+              r: cell * 0.36,
+            }),
+          );
+          if (label) {
+            draw(
+              svg,
+              "text",
+              {
+                ...{ x: 0, y: rows * cell + FONT * 2.2 },
+                ...{ "font-size": FONT * 1.25, "font-weight": 700 },
+              },
+              label,
+            );
+          }
+          const start = at ?? scene.start + 0.5;
+          return (t) => {
+            dots.forEach((dot, i) => {
+              const k = i < count ? (t - start - (i / count) * 0.9) / 0.35 : 0;
+              dot.style.fill = tint(out(k));
+            });
+          };
+        },
+        steps({ items }, box, scene) {
+          const c = add(box, "div", "center");
+          const rows = items.map((item, i) => {
+            const row = add(c, "div", "row");
+            add(row, "span", "tag", item.tag ?? String(i + 1));
+            add(row, "span", "", item.text);
+            return row;
+          });
+          const times = items.map((item, i) => when(item, i, scene));
+          return (t) =>
+            rows.forEach((row, i) => {
+              rise(row, out((t - times[i]) / 0.45));
+              // The step being told stays bright, the others step back.
+              const past = out((t - (times[i + 1] ?? Infinity)) / 0.4);
+              if (past > 0) row.style.opacity = mix(1, 0.62, past);
+            });
+        },
+        timeline({ items }, box, scene) {
+          const c = add(box, "div", "center");
+          c.style.cssText = "position:relative;gap:4vmin;padding-left:5vmin";
+          const rail = add(c, "div", "rail");
+          const rows = items.map((item) => {
+            const row = add(c, "div");
+            add(row, "div", "text tag", item.date);
+            add(row, "div", "text", item.text);
+            return row;
+          });
+          const top = rows[0].offsetTop;
+          const last = rows.at(-1);
+          rail.style.top = `${top}px`;
+          rail.style.height = `${last.offsetTop + last.offsetHeight - top}px`;
+          return (t) => {
+            let reached = 0;
+            rows.forEach((row, i) => {
+              const k = out((t - when(items[i], i, scene)) / 0.5);
+              rise(row, k);
+              reached += k / rows.length;
+            });
+            rail.style.transform = `scaleY(${reached})`;
+          };
+        },
+        compare({ sides }, box, scene) {
+          const c = add(box, "div", "sides");
+          const cards = sides.map((side) => {
+            const card = add(c, "div", "side");
+            add(card, "div", "text quiet", side.label);
+            const value = add(card, "div", "title", side.value);
+            const color = side.color ?? (side.hot ? "var(--accent)" : "");
+            value.style.color = color;
+            card.style.borderColor = color;
+            if (side.text) add(card, "div", "text", side.text);
+            return card;
+          });
+          return (t) =>
+            cards.forEach((card, i) => {
+              rise(card, out((t - when(sides[i], i, scene)) / 0.5));
+            });
+        },
+        // A quoted passage: the page comes closer, the words that matter light up.
+        document({ title, text, highlight, at }, box, scene) {
+          const c = add(box, "div", "center");
+          const paper = add(c, "div", "paper");
+          add(paper, "h3", "", title);
+          const p = add(paper, "p", "", text);
+          const i = text.indexOf(highlight);
+          if (i < 0) {
+            throw new Error(`document: "${highlight}" is not in the text`);
+          }
+          // One coloured band per line of the passage, behind the text.
+          const range = document.createRange();
+          range.setStart(p.firstChild, i);
+          range.setEnd(p.firstChild, i + highlight.length);
+          const page = p.getBoundingClientRect();
+          const bands = [...range.getClientRects()].map((line) => {
+            const band = add(p, "span", "ink");
+            band.style.left = `${line.left - page.left}px`;
+            band.style.top = `${line.top - page.top}px`;
+            band.style.width = `${line.width}px`;
+            band.style.height = `${line.height}px`;
+            return band;
+          });
+          const start = at ?? scene.start + 1;
+          return (t) => {
+            const k = out((t - scene.start) / 0.8);
+            const near = soft((t - start + 0.3) / 1.4);
+            paper.style.opacity = k;
+            paper.style.transform = `translateY(${(1 - k) * 8}vmin) rotate(${mix(-1.6, -0.4, near)}deg) scale(${mix(0.94, 1, near)})`;
+            bands.forEach((band, n) => {
+              band.style.transform = `scaleX(${soft((t - start) / 0.45 - n)})`;
+            });
+          };
+        },
+        // GeoJSON inlined by the tool. bbox: [west, south, east, north].
+        map({ geo, bbox, highlight = [], places = [], route }, box, scene) {
+          const { svg, w, h } = chart(box);
+          const rad = Math.PI / 180;
+          const merc = (lat) => {
+            const safe = Math.max(-80, Math.min(80, lat));
+            return Math.log(Math.tan(Math.PI / 4 + (safe * rad) / 2));
+          };
+          const [west, south, east, north] = bbox;
+          const scale = Math.min(
+            w / ((east - west) * rad),
+            h / (merc(north) - merc(south)),
+          );
+          const at = ([lon, lat]) => [
+            w / 2 + (lon - (west + east) / 2) * rad * scale,
+            h / 2 - (merc(lat) - (merc(north) + merc(south)) / 2) * scale,
+          ];
+          const world = draw(svg, "g");
+          const hot = [];
+          for (const { geometry, properties, id } of geo.features) {
+            const polygons =
+              geometry?.type === "Polygon"
+                ? [geometry.coordinates]
+                : geometry?.type === "MultiPolygon"
+                  ? geometry.coordinates
+                  : [];
+            const el = draw(world, "path", {
+              d: polygons
+                .flat()
+                .map((ring) => `${polyline(ring.map(at))}Z`)
+                .join(""),
+              ...{ "fill-rule": "evenodd", fill: "var(--line)" },
+              ...{ stroke: "var(--bg)", "stroke-width": 0.2 * U },
+            });
+            const names = [id, ...Object.values(properties ?? {})];
+            const item = highlight.find(({ name }) => names.includes(name));
+            if (item) hot.push({ el, item, i: highlight.indexOf(item) });
+          }
+          for (const item of highlight) {
+            if (!hot.some((shape) => shape.item === item)) {
+              throw new Error(`map: no shape named "${item.name}"`);
+            }
+          }
+          const path =
+            route &&
+            draw(world, "path", {
+              d: polyline(route.points.map(at)),
+              ...{ fill: "none", stroke: "var(--ink)" },
+              ...{ "stroke-width": 0.7 * U, "stroke-linejoin": "round" },
+              ...{ pathLength: 1, "stroke-dasharray": "1 1" },
+            });
+          const pins = places.map((place) => {
+            const g = draw(world, "g");
+            const [x, y] = at([place.lon, place.lat]);
+            const side = x > w * 0.7 ? -1 : 1;
+            draw(g, "circle", {
+              ...{ cx: x, cy: y, r: 1.2 * U, fill: "var(--ink)" },
+              ...{ stroke: "var(--bg)", "stroke-width": 0.4 * U },
+            });
+            draw(
+              g,
+              "text",
+              {
+                ...{ x: x + side * 2 * U, y: y - 1.4 * U },
+                "text-anchor": side < 0 ? "end" : "start",
+                ...{ "font-size": FONT, "font-weight": 700 },
+                ...{ stroke: "var(--bg)", "stroke-width": 0.8 * U },
+                "paint-order": "stroke",
+              },
+              place.label,
+            );
+            return g;
+          });
+          return (t) => {
+            const k = (t - scene.start) / Math.max(4, scene.end - scene.start);
+            const zoom = mix(0.96, 1.04, soft(k));
+            set(world, {
+              transform: `translate(${(w / 2) * (1 - zoom)} ${(h / 2) * (1 - zoom)}) scale(${zoom})`,
+            });
+            for (const { el, item, i } of hot) {
+              el.style.fill = tint(out((t - when(item, i, scene)) / 0.6));
+            }
+            pins.forEach((g, i) => {
+              fade(g, out((t - when(places[i], i, scene)) / 0.4));
+            });
+            if (path) {
+              const start = route.at ?? scene.start + 0.5;
+              set(path, { "stroke-dashoffset": 1 - soft((t - start) / 1.6) });
+            }
+          };
+        },
+        // Slow travel on a picture. focus: where to go, in % of the frame.
+        image({ src, focus = [50, 50], zoom = 1.12 }, box, scene) {
+          const img = new Image();
+          img.className = "fill";
+          img.src = src;
+          img.style.transformOrigin = `${focus[0]}% ${focus[1]}%`;
+          box.closest(".scene").prepend(img);
+          scene.ready = img.decode();
+          return (t) => {
+            const k = clamp((t - scene.start) / (scene.end - scene.start));
+            img.style.transform = `scale(${mix(1, zoom, k)})`;
+          };
+        },
+        // Pictures from voice_track.mjs --frames: footage or a filmed presenter.
+        clip({ frames, fps, count, from = 0 }, box, scene) {
+          const img = new Image();
+          img.className = "fill";
+          box.closest(".scene").prepend(img);
+          return async (t) => {
+            const n = Math.floor((t - scene.start + from) * fps + 1e-6) + 1;
+            const file = String(Math.min(count, Math.max(1, n)));
+            const src = `${frames}/${file.padStart(4, "0")}.jpg`;
+            if (img.getAttribute("src") === src) return;
+            img.src = src;
+            await img.decode();
+          };
+        },
+        // One map: a line runs from box to box and the camera follows it, down on
+        // a vertical video, to the right on a horizontal one.
+        thread({ nodes, notes }, box, scene) {
+          const down = TALL;
+          const view = add(scene.root, "div", "thread");
+          const world = add(view, "div", "world");
+          const svg = draw(world, "svg", { width: 1, height: 1 });
+          scene.loading = [];
+          const rows = nodes.map((row) => [row].flat());
+          const cells = rows.map((row, r) =>
+            row.map((node, i) => {
+              const el = add(world, "div", "node");
+              if (row.length > 1) {
+                el.classList.add("row-of-many");
+                if (down) {
+                  const share = (76 - 4 * (row.length - 1)) / row.length;
+                  el.style.width = `${share * U}px`;
+                }
+              }
+              // The first box of the film is there at once: it is the thumbnail.
+              const at = !r && !i && scene.start === 0 ? -1 : node.at;
+              const move = fill({ ...node, at }, el, scene);
+              return { node, el, at, move };
+            }),
+          );
+          const ready = Promise.all(scene.loading).then(place);
+          scene.ready = ready;
+
+          // Positions need the size of the pictures. m: along the line, c: across.
+          const shots = [];
+          function place() {
+            let m = 0;
+            cells.forEach((row, r) => {
+              const sizes = row.map(({ el }) => {
+                const [w, h] = [el.offsetWidth, el.offsetHeight];
+                return down ? { m: h, c: w } : { m: w, c: h };
+              });
+              const gap = 4 * U;
+              const across =
+                sizes.reduce((sum, size) => sum + size.c, 0) +
+                gap * (row.length - 1);
+              const along = Math.max(...sizes.map((size) => size.m));
+              // Small boxes step aside, so that the line has a curve to draw.
+              const room = Math.max(0, (76 * U - across) / 2);
+              const side = [0, 1, -0.8, 0.6, -1][r % 5] * Math.min(room, 9 * U);
+              let c = side - across / 2;
+              row.forEach((cell, i) => {
+                const size = sizes[i];
+                Object.assign(cell, { m, c: c + size.c / 2, size });
+                const left = down ? c : m;
+                const top = down ? m : c;
+                cell.el.style.left = `${left}px`;
+                cell.el.style.top = `${top}px`;
+                c += size.c + gap;
+              });
+              const [w, h] = down ? [across, along] : [along, across];
+              // The camera only follows part of a step aside, and a stamp leans.
+              const lean = row[0].node.stamp ? 8 * U : 0;
+              const zoom = Math.min(
+                1.35,
+                ((down ? 76 : 112) * U) /
+                  (w + lean + (down ? Math.abs(side) : 0)),
+                ((down ? 84 : 66) * U) / h,
+              );
+              const at = row[0].at;
+              shots.push({ at, m: m + along / 2, c: side * 0.5, zoom });
+              if (r) join(r);
+              m += along + 13 * U;
+            });
+          }
+
+          const links = [];
+          function join(r) {
+            const from = rows[r][0].from;
+            const parents = from ? [cells[r - 1][from - 1]] : cells[r - 1];
+            for (const child of cells[r]) {
+              for (const parent of parents) {
+                const a = [parent.c, parent.m + parent.size.m];
+                const b = [child.c, child.m];
+                const half = (a[1] + b[1]) / 2;
+                const p = ([c, m]) => (down ? `${c} ${m}` : `${m} ${c}`);
+                const path = draw(svg, "path", {
+                  d: `M${p(a)}C${p([a[0], half])} ${p([b[0], half])} ${p(b)}`,
+                  ...{ fill: "none", stroke: "var(--accent)" },
+                  ...{ "stroke-width": 0.75 * U, "stroke-linecap": "round" },
+                  ...{ pathLength: 1, "stroke-dasharray": "1 1" },
+                });
+                const dot = draw(svg, "circle", {
+                  ...{ r: 1.1 * U, fill: "var(--accent)" },
+                });
+                links.push({
+                  path,
+                  dot,
+                  at: child.at,
+                  length: path.getTotalLength(),
+                });
+              }
+            }
+          }
+
+          const labels = notes.map(({ at, text }) => ({
+            at,
+            el: text && add(scene.root, "div", "note", text),
+          }));
+          scene.checks = cells.map((_, r) => {
+            const next = cells[r + 1]?.[0].at ?? scene.end;
+            return next - (cells[r + 1] ? 0.5 : 0.05);
+          });
+          const focus = down
+            ? { m: innerHeight * 0.41, c: innerWidth * 0.46 }
+            : { m: innerWidth * 0.52, c: innerHeight * 0.44 };
+          return (t) => {
+            // Each move adds to the ones before: no jump when words come fast.
+            const eye = { ...shots[0] };
+            let row = 0;
+            shots.forEach((shot, r) => {
+              if (!r) return;
+              const k = soft((t - shot.at + 0.45) / 0.95);
+              for (const key of ["m", "c", "zoom"]) {
+                eye[key] += (shot[key] - shots[r - 1][key]) * k;
+              }
+              if (t >= shot.at - 0.45) row = r;
+            });
+            const m = focus.m - eye.m * eye.zoom;
+            const c = focus.c - eye.c * eye.zoom;
+            const [x, y] = down ? [c, m] : [m, c];
+            world.style.transform = `translate(${x}px, ${y}px) scale(${eye.zoom})`;
+            view.style.backgroundPosition = `${x * 0.6}px ${y * 0.6}px`;
+            cells.forEach((cellRow, r) =>
+              cellRow.forEach(({ node, el, at, move }) => {
+                const k = out((t - at) / 0.5);
+                fade(el, k);
+                el.toggleAttribute("data-leaving", r < row);
+                const from = node.stamp ? 1.7 : 0.86;
+                const turn = node.stamp ? " rotate(-5deg)" : "";
+                el.style.transform = `scale(${mix(from, 1, k)})${turn}`;
+                el.style.filter = k < 1 ? `blur(${(1 - k) * 1.4 * U}px)` : "";
+                if (k > 0) move?.(t);
+              }),
+            );
+            for (const { path, dot, at, length } of links) {
+              const k = soft((t - at + 0.4) / 0.5);
+              set(path, { "stroke-dashoffset": 1 - k });
+              path.style.visibility = k > 0 ? "inherit" : "hidden";
+              const tip = path.getPointAtLength(length * k);
+              set(dot, { cx: tip.x, cy: tip.y });
+              dot.style.visibility = k > 0 && k < 1 ? "inherit" : "hidden";
+            }
+            const shown = labels.findLastIndex(({ at }) => t >= at);
+            labels.forEach(({ el, at }, i) => {
+              if (el) fade(el, i === shown ? out((t - at - 0.1) / 0.4) : 0);
+            });
+          };
+        },
+        // Add your own: name(show, box, scene) { …; return (t) => { … }; }
+      };
+
+      const scenes = FILM.scenes.map((scene) => {
+        const { show } = scene;
+        const root = add(stage, "section", "scene");
+        if (["image", "clip"].includes(show.type)) add(root, "div", "scrim");
+        const safe = add(root, "div", "safe");
+        const head = show.heading && add(safe, "h2", "head", show.heading);
+        const box = add(safe, "div", "box");
+        const note = scene.note && add(root, "div", "note", scene.note);
+        const make = VISUALS[show.type];
+        if (!make) throw new Error(`unknown visual "${show.type}"`);
+        const live = { ...scene, root, head, note };
+        live.update = make(show, box, live);
+        return live;
+      });
+
+      const caption = document.getElementById("caption");
+      const phrases = [];
+      for (const word of FILM.words) {
+        const last = phrases.at(-1);
+        const text = [...(last ?? []), word].map((w) => w.word).join(" ");
+        const full =
+          !last ||
+          last.length > 2 ||
+          text.length > 20 ||
+          /[.!?…:,;]$/.test(last.at(-1).word);
+        if (full) phrases.push([word]);
+        else last.push(word);
+      }
+      function showCaption(t) {
+        const phrase = phrases.findLast((words) => t >= words[0].start - 0.04);
+        const on = FILM.captions && phrase && t < phrase.at(-1).end + 0.5;
+        caption.style.visibility = on ? "visible" : "hidden";
+        if (!on) return;
+        const said = phrase.findLastIndex((w) => t >= w.start - 0.04);
+        caption.replaceChildren(
+          ...phrase.flatMap((w, i) => {
+            const span = document.createElement("span");
+            span.textContent = w.word;
+            if (i === said) span.className = "now";
+            return i ? [" ", span] : [span];
+          }),
+        );
+      }
+
+      // How a scene replaces the one before. Default: a straight cut.
+      const ENTER = {
+        push(next, last, k) {
+          next.style.transform = `translateX(${(1 - k) * 100}%)`;
+          last.style.transform = `translateX(${-k * 100}%)`;
+        },
+        rise(next, last, k) {
+          next.style.transform = `translateY(${(1 - k) * 100}%)`;
+          last.style.transform = `scale(${1 - 0.06 * k})`;
+        },
+        fade(next, last, k) {
+          next.style.opacity = k;
+        },
+        zoom(next, last, k) {
+          next.style.opacity = k;
+          next.style.transform = `scale(${mix(1.25, 1, k)})`;
+          last.style.transform = `scale(${mix(1, 0.9, k)})`;
+        },
+      };
+
+      window.__videoDraft = FILM.draft;
+      // Every visual lives in the markup: the renderer skips still frames.
+      window.__videoMarkupOnly = true;
+      window.__setVideoTime = async (ms) => {
+        const t = Math.min(ms / 1000, FILM.duration);
+        const now = Math.max(
+          0,
+          scenes.findLastIndex((scene) => t >= scene.start - 1e-4),
+        );
+        const scene = scenes[now];
+        const age = t - scene.start;
+        const k = now && ENTER[scene.enter] ? soft(age / 0.45) : 1;
+        scenes.forEach(({ root }, i) => {
+          const leaving = i === now - 1 && k < 1;
+          root.style.visibility = i === now || leaving ? "visible" : "hidden";
+          root.style.transform = root.style.opacity = "";
+        });
+        if (k < 1) ENTER[scene.enter](scene.root, scenes[now - 1].root, k);
+        await scene.ready;
+        // The very first frame already carries its heading: it is the thumbnail.
+        if (scene.head) rise(scene.head, now ? out((age + 0.1) / 0.5) : 1);
+        if (scene.note) fade(scene.note, out((age - 0.3) / 0.5));
+        await scene.update(t);
+        showCaption(t);
+      };
+      // Lint each scene just before it ends, when everything is shown.
+      window.__videoCheckTimes = scenes.flatMap(({ end, checks }) =>
+        (checks ?? [end - 0.05]).map((t) => 1000 * t),
+      );
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>

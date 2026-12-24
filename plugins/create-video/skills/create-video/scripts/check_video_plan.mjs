@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const VALID_DESTINATIONS = new Set([
@@ -66,6 +66,14 @@ const STANDARD_DELIVERY_DESTINATIONS = new Set([
   "linkedin",
   "metoz-article",
 ]);
+const REQUIRED_DECISIONS = [
+  "duration",
+  "story",
+  "characters",
+  "imageStyle",
+  "audio",
+];
+const DECISION_MAKERS = new Set(["user", "brief", "assumed"]);
 const REQUIRED_VIRAL_ROLES = ["hook", "problem", "solution", "cta"];
 
 const VALID_FORMATS = new Set(["mp4", "webm"]);
@@ -182,11 +190,24 @@ function usesGenerativeEngine(plan) {
   );
 }
 
+// The plan flag covers scenes on the plan's engine; a scene that names its own
+// generative engine may be external, so it must carry its own flag.
+function isFullyAgentNative(plan) {
+  if (GENERATIVE_ENGINES.has(plan.engine) && plan.agentNative !== true) {
+    return false;
+  }
+  const scenes = Array.isArray(plan.scenes) ? plan.scenes : [];
+  return scenes.every(
+    (scene) =>
+      !GENERATIVE_ENGINES.has(scene?.engine) || scene.agentNative === true,
+  );
+}
+
 function validateBudgetAndApproval(plan, errors, warnings) {
   const isGenerative = usesGenerativeEngine(plan);
   if (isGenerative && plan.estimatedCostUsd === undefined) {
     errors.push(
-      "generative engine requires estimatedCostUsd (use 0 for local GPU)",
+      "generative engine requires estimatedCostUsd (use 0 for local GPU or an unmetered agent-native tool)",
     );
   }
   if (
@@ -197,10 +218,11 @@ function validateBudgetAndApproval(plan, errors, warnings) {
     return;
   }
   const cost = plan.estimatedCostUsd ?? ZERO;
-  const usesExternalApi = isGenerative && plan.localOnly !== true;
+  const usesExternalApi =
+    isGenerative && plan.localOnly !== true && !isFullyAgentNative(plan);
   if ((cost > ZERO || usesExternalApi) && plan.apiApproved !== true) {
     errors.push(
-      "paid or external API plans require explicit apiApproved: true (or localOnly: true for local GPU)",
+      "paid or external API plans require explicit apiApproved: true (or localOnly: true for local GPU, agentNative: true for the host agent's built-in tool, repeated on each scene that sets its own generative engine; both at zero cost)",
     );
   }
   if (isGenerative && !isNonEmptyString(plan.styleAnchor)) {
@@ -335,6 +357,36 @@ function validateScenes(plan, errors, warnings) {
   validateSceneCollectionSummary(plan, totalDuration, errors, warnings);
 }
 
+function validateDecisions(plan, errors, warnings) {
+  const { decisions } = plan;
+  if (decisions === undefined) {
+    return;
+  }
+  if (!decisions || typeof decisions !== "object" || Array.isArray(decisions)) {
+    errors.push("decisions must be an object");
+    return;
+  }
+  for (const key of REQUIRED_DECISIONS) {
+    if (!isNonEmptyString(decisions[key]?.value)) {
+      errors.push(`decisions.${key}.value must be a non-empty string`);
+    }
+    requireSetValue(
+      decisions[key]?.by,
+      DECISION_MAKERS,
+      `decisions.${key}.by`,
+      errors,
+    );
+  }
+  const assumed = Object.keys(decisions).filter(
+    (key) => decisions[key]?.by === "assumed",
+  );
+  if (assumed.length > ZERO) {
+    warnings.push(
+      `the user did not choose: ${assumed.join(", ")}; ask before the full render, or list these choices in the final answer if the user delegated them`,
+    );
+  }
+}
+
 export function validateVideoPlan(plan) {
   const errors = [];
   const warnings = [];
@@ -345,6 +397,7 @@ export function validateVideoPlan(plan) {
   validateDestinationConstraints(plan, errors, warnings);
   validateBudgetAndApproval(plan, errors, warnings);
   validateScenes(plan, errors, warnings);
+  validateDecisions(plan, errors, warnings);
   return { valid: errors.length === ZERO, errors, warnings };
 }
 
@@ -480,7 +533,8 @@ export function runCli(argv) {
 
 if (
   process.argv[ARGV_SCRIPT_INDEX] &&
-  import.meta.url === pathToFileURL(process.argv[ARGV_SCRIPT_INDEX]).href
+  import.meta.url ===
+    pathToFileURL(realpathSync(process.argv[ARGV_SCRIPT_INDEX])).href
 ) {
   process.exit(runCli(process.argv.slice(CLI_ARGS_START)));
 }

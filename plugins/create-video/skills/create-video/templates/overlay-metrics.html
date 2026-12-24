@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Transparent Metrics Overlay Starter</title>
+    <style>
+      :root {
+        --ink: #ffffff;
+        --accent: #ffb13d;
+        --panel: rgb(10 14 22 / 84%);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        /* Keep it transparent: the footage plays underneath. */
+        background: transparent;
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      #card {
+        position: absolute;
+        left: 8vw;
+        /* Above the captions of a vertical video. */
+        bottom: 34vh;
+        width: min(74vw, 96vh);
+        padding: 4vmin 5vmin;
+        border-radius: 2.4vmin;
+        background: var(--panel);
+      }
+      @media (orientation: landscape) {
+        #card {
+          bottom: 14vh;
+          width: 52vw;
+        }
+      }
+      #label {
+        font-size: 4.4vmin;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+      #value {
+        font-size: 17vmin;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 24% 1fr max-content;
+        align-items: center;
+        gap: 2vmin;
+        margin-top: 1.6vmin;
+        font-size: 4.2vmin;
+        line-height: 1.35;
+      }
+      .bar i {
+        display: block;
+        height: 3vmin;
+        border-radius: 1vmin;
+        background: #8d97a8;
+        transform-origin: left;
+      }
+      .bar.key i {
+        background: var(--accent);
+      }
+      .bar b {
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      #source {
+        margin-top: 2.4vmin;
+        font-size: 4.2vmin;
+        line-height: 1.35;
+        color: #c6ccd6;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="card">
+      <div id="label"></div>
+      <div id="value"></div>
+      <div id="bars"></div>
+      <div id="source"></div>
+    </div>
+    <script>
+      // ========================== EDIT THIS PART ==========================
+      // Every number needs a source, or the word "illustrative".
+      const METRIC = {
+        label: "Time to publish",
+        from: 60,
+        to: 15,
+        decimals: 0,
+        prefix: "",
+        suffix: " min",
+        // Bars share one zero-based scale. Leave the list empty for a number only.
+        bars: [
+          { name: "Before", value: 60 },
+          { name: "After", value: 15, key: true },
+        ],
+        source: "Illustrative values",
+        locale: "en",
+        duration: 4, // same as --duration
+      };
+      // ====================================================================
+      const $ = (id) => document.getElementById(id);
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const out = (x) => 1 - (1 - clamp(x)) ** 4;
+      const show = (value) =>
+        METRIC.prefix +
+        value.toLocaleString(METRIC.locale, {
+          minimumFractionDigits: METRIC.decimals,
+          maximumFractionDigits: METRIC.decimals,
+        }) +
+        METRIC.suffix;
+      $("label").textContent = METRIC.label;
+      $("source").textContent = METRIC.source;
+      const largest = Math.max(...METRIC.bars.map((bar) => bar.value));
+      const rows = METRIC.bars.map((bar) => {
+        const row = document.createElement("div");
+        row.className = bar.key ? "bar key" : "bar";
+        const name = document.createElement("span");
+        name.textContent = bar.name;
+        const track = document.createElement("div");
+        const fill = document.createElement("i");
+        fill.style.width = `${(100 * bar.value) / largest}%`;
+        track.append(fill);
+        const value = document.createElement("b");
+        value.textContent = show(bar.value);
+        row.append(name, track, value);
+        $("bars").append(row);
+        return fill;
+      });
+      window.__setVideoTime = (ms) => {
+        const t = ms / 1000;
+        const enter = out(t / 0.45);
+        const leave = clamp((t - (METRIC.duration - 0.35)) / 0.3);
+        $("card").style.opacity = enter * (1 - leave);
+        $("card").style.transform = `translateY(${(1 - enter) * 5}vmin)`;
+        const count = out((t - 0.3) / 1.1);
+        $("value").textContent = show(
+          METRIC.from + (METRIC.to - METRIC.from) * count,
+        );
+        rows.forEach((fill, i) => {
+          fill.style.transform = `scaleX(${out((t - 0.5 - i * 0.18) / 0.8)})`;
+        });
+      };
+      window.__videoCheckTimes = [600, 1500, 1000 * METRIC.duration - 500];
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>

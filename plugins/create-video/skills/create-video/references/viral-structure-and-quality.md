@@ -11,7 +11,7 @@
 
 ## 1. Opt-In Viral Video Blueprint
 
-Offer this retention-focused structure during invocation questions for social shorts, Reels, TikTok, YouTube explainers, and product launches (skip for pure technical edits or internal bug demos unless requested):
+A viral or popular-science **explainer** follows [`explainer-video.md`](./explainer-video.md) (hooks, payoff, `film.json`). For the other social shorts and product launches, offer this structure in the first questions (never for technical edits or bug demos):
 
 | Beat                                 | Timing (30–60 s short) | Role in `video-plan.json` | Goal & Execution Rules                                                                                                                                                              |
 | :----------------------------------- | :--------------------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,8 +23,8 @@ Offer this retention-focused structure during invocation questions for social sh
 
 ### Retention & Pacing Discipline
 
-- **Pattern interrupts every 2–3 seconds**: alternate camera punch-ins (`1.12×`), B-roll cutaways, animated callouts, layout shifts, or subtle SFX accents (`whoosh`, `pop`, music drop) to reset attention.
-- **Narration pace**: keep spoken copy ≤ `3.2 words/second` (validated automatically by `scripts/check_video_plan.mjs`).
+- **A visible change every 1.5 to 3 seconds**: alternate camera punch-ins (`1.12×`), B-roll cutaways, animated callouts, layout shifts, or subtle SFX accents (`whoosh`, `pop`, music drop) to reset attention.
+- **Narration pace**: aim at 2.3 to 2.8 words per second; `3.2` is the limit (validated automatically by `scripts/check_video_plan.mjs`).
 - **Plan validation**: set `"structure": "viral"` and `"role"` on each scene in `video-plan.json` so `check_video_plan.mjs` verifies that `hook`, `problem`, `solution`, and `cta` are present.
 
 ---
@@ -38,7 +38,7 @@ Viewers swipe away immediately when automated shorts feel stitched together or c
 3. **Calm, readable captions (2–4 words per phrase)**: Sync captions tightly to speech cadence using a single bold sans-serif font with dark outline/scrim (`scripts/whisper_to_ass.mjs`). Avoid frantic flashing rainbow/neon words, typos, or mid-word breaks.
 4. **Strict safe zones**: Keep every title, badge, and caption inside platform margins (never hidden behind TikTok/Reels/Shorts UI icons).
 5. **0-second hook & tight cuts**: Start mid-action or with a bold visual claim on frame 0 (no "Hey guys", no logo sting, no dead air or breaths).
-6. **Balanced, clear audio**: Normalize voice to `-14 LUFS`, duck background music `-20` to `-25 dB` under speech, eliminate volume jumps between clips, and avoid flat robotic TTS delivery when expressive voice matters.
+6. **Balanced, clear audio**: Normalize voice to `-14 LUFS`, keep the music at least `18 dB` under speech, and ducked, eliminate volume jumps between clips, and avoid flat robotic TTS delivery when expressive voice matters.
 7. **Play to the engine's strengths**: Never force diffusion AI into hyper-realistic human acting ("zombie stare" / warping hands) or readable body text; use deterministic HTML/Remotion/3D for graphics, data, and stylized visuals.
 8. **Zero "slot-machine" B-roll**: Every visual must directly illustrate the exact sentence being spoken — cut generic filler.
 
@@ -61,7 +61,7 @@ Never bake unverified statistics, fabricated chart values, or misleading visual 
 Every HTML/WebGL scene must pass both **automated DOM linting** and **visual contact-sheet inspection** before full rendering:
 
 ```bash
-node scripts/render_html_video.mjs scene.html --lint --contact-sheet sheet.png --preset shorts --duration 6
+node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --preset shorts --duration 6
 ```
 
 `--lint` automatically checks sampled keyframes for clipped/overflowing text, overlapping text boxes, font sizes below resolution minimums, safe-zone violations, and **font-family drift (> 2 non-monospace families across scenes)**.

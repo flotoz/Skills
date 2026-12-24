@@ -21,3 +21,30 @@ verified 2026-12-22):
 - `https://github.com/LuoJiangYong/muse-video-skill` (MIT) — multi-role review gates
 - `https://github.com/OpenMontageInc/OpenMontage` (AGPL-3.0) — high-level pipeline concept only; zero code reused
 - `https://github.com/langfuse/skills` (MIT) — progressive disclosure reference layout and optional tracing note
+
+Official documentation behind [`native-generation.md`](./native-generation.md)
+(read 2026-12-23):
+
+- `https://learn.chatgpt.com/docs/image-generation` and `https://github.com/openai/skills` (`imagegen` system skill) — Codex image tool, local references, output folder, no automatic paid fallback
+- `https://antigravity.google/docs/sdk/tools/` — Antigravity built-in tools: image generation, no video tool listed
+- `https://platform.claude.com/docs/en/build-with-claude/vision` — Claude reads images and does not generate them
+
+Explainer practice behind [`explainer-video.md`](./explainer-video.md)
+(ideas studied 2026-12-24, no code copied):
+
+- `https://kurzgesagt.org/youtube/` — primary sources, experts, published source sheet
+- `https://support.google.com/youtube/answer/9314415`, `/9884579`, `/12340300` — retention report, chapters, titles and thumbnails
+- `https://ads.tiktok.com/help/article/creative-best-practices` — hook early, sound, safe zone (written for advertisers)
+- `https://github.com/Jakeschincariol/youtube-agent-skill` (MIT) — hooks scored, one loss and one change from a retention curve
+- `https://github.com/manoletre/explainer-video` and `https://github.com/baskb/explainer-video` (MIT) — script reviewed before the build
+- `https://github.com/iqbalatvideogen-png/johnny-harris-style` (MIT) — maps, documents and labels as evidence
+- `https://github.com/Vincentwei1021/anything2explainer` (licence unclear) — one spine, situation before definition
+
+Editing practice behind [`raw-footage-editing.md`](./raw-footage-editing.md)
+(ideas studied 2026-12-24, no code copied):
+
+- `https://github.com/browser-use/video-use` (MIT) — transcript first, plan approved before cutting, captions last, checks at each cut
+- `https://github.com/petergyang/video-short` and `https://github.com/louisedesadeleer/cut-video` (MIT) — last complete take, short inserts over the voice, proxy first
+- `https://github.com/Prateekiiitg56/video-editing-skills` (MIT) and `https://github.com/vidmoat/skills` (Apache-2.0) — range of kinds of video
+- `https://support.google.com/youtube/answer/15424877` — length and shape of YouTube Shorts
+- `https://www.pexels.com/api/documentation/` — Pexels API, link and credit guidelines

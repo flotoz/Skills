@@ -51,7 +51,8 @@ Key `bpy` setup checklist:
 
 ### Browser / React 3D (`Three.js`, WebGL2 & `@remotion/three`)
 
-- Start from [`templates/style-3d-pbr.html`](../templates/style-3d-pbr.html) for an offline, zero-dependency deterministic WebGL2 3D PBR scene (3-point + rim lighting, ACES filmic tone curve, eased anticipation motion, locked typography).
+- For a finished film, start from [`templates/style-studio-film.html`](../templates/style-studio-film.html) (depth of field, soft shadows, reflections, motion blur; see [`professional-motion.md`](./professional-motion.md)).
+- For a quick test of one rotating object, use [`templates/style-3d-pbr.html`](../templates/style-3d-pbr.html): an offline, zero-dependency deterministic WebGL2 3D PBR scene (3-point + rim lighting, ACES filmic tone curve, eased anticipation motion, locked typography).
 - Drive every rotation, camera spline, and shader uniform from `elapsedMs` (`window.__setVideoTime`) or `useCurrentFrame()` — never `Date.now()` or `requestAnimationFrame` delta.
 - In Three.js, enable `ACESFilmicToneMapping`, soft PCF shadows, and an environment map (`PMREMGenerator`) so metallic and glass surfaces look grounded.
 
@@ -85,7 +86,7 @@ Generate a multi-direction sheet (4 directions: Front, Left, Right, Back; or **8
 Use the bundled headless script [`scripts/render_turnaround_bpy.py`](../scripts/render_turnaround_bpy.py) directly:
 
 ```bash
-blender --background character.blend --python scripts/render_turnaround_bpy.py -- \
+blender --background character.blend --python "<skill-dir>/scripts/render_turnaround_bpy.py" -- \
   --directions 8 --elevation 35 --size 512 --frame-start 1 --frame-end 1 --out-dir ./turnaround
 ffmpeg -y -pattern_type glob -i "./turnaround/*.png" -vf "tile=8x1" turnaround-sheet.png
 ```
@@ -94,7 +95,8 @@ It configures an **Orthographic Camera** (`ORTHO`), adds 3-point lighting if the
 
 ### Method B — Unified 2D AI Turnaround Sheet (Fast Concept / Pre-3D)
 
-Generate **all views in one single image** (never separate per-angle prompts, which cause asymmetric drift):
+Default when the host agent has a built-in image tool and exact angles or a mesh
+are not required. Generate **all views in one single image** (never separate per-angle prompts, which cause asymmetric drift):
 
 - Lock a neutral A-pose or T-pose, flat uniform background, orthographic side-by-side layout, and horizontal alignment guide lines (head, shoulders, waist, knees, feet).
 - Prompt for **Front, 3/4 Front, Side (Left/Right), Back** (or 8-direction compass views) plus optional expression insets.

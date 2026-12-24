@@ -140,26 +140,26 @@ Apply look treatments deterministically in post-production instead of re-renderi
 
 ## 6. Audio Mastering
 
-- **Web / YouTube / LinkedIn target**: `-14 LUFS`, true peak `-1.0 dBTP`, LRA `11`.
-- **Mobile / Podcast target**: `-16 LUFS`, true peak `-1.5 dBTP`, LRA `11`.
+- **Web / YouTube / LinkedIn target**: `-14 LUFS`, true peak `-1.5 dBTP`, LRA `11`.
+- **Podcast target**: `-16 LUFS`, true peak `-1.5 dBTP`, LRA `11`.
 
 **Single-pass loudnorm (fast) — use two-pass for final release:**
 
 ```bash
-ffmpeg -i input.mp4 -c:v copy -af "highpass=f=80,loudnorm=I=-14:TP=-1:LRA=11" -c:a aac -b:a 192k normalized.mp4
+ffmpeg -i input.mp4 -c:v copy -af "highpass=f=80,loudnorm=I=-14:TP=-1.5:LRA=11" -c:a aac -b:a 192k normalized.mp4
 ```
 
 **Duck background music under voiceover:**
 
 ```bash
-ffmpeg -i voice.wav -i music.mp3 -filter_complex "[1:a]volume=0.22[bg];[bg][0:a]sidechaincompress=threshold=0.03:ratio=6:attack=25:release=300[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1:LRA=11[a]" -map "[a]" -c:a aac -b:a 192k mix.m4a
+ffmpeg -i voice.wav -i music.mp3 -filter_complex "[0:a]aformat=channel_layouts=stereo,asplit[v][k];[1:a]volume=0.22[bg];[bg][k]sidechaincompress=threshold=0.03:ratio=6:attack=25:release=300[ducked];[v][ducked]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[a]" -map "[a]" -c:a aac -b:a 192k mix.m4a
 ```
 
 ---
 
 ## 7. Subtitles (SRT / WebVTT / Dynamic Word-Highlight ASS)
 
-Prefer sidecar `.vtt` / `.srt` tracks for web accessibility (`<track kind="captions">`). Burn in captions only when the destination forces muted autoplay without reliable sidecar support.
+Prefer sidecar `.vtt` / `.srt` tracks for web accessibility (`<track kind="captions">`). Burn in captions when the user wants animated ones, or when the destination plays without sound and without reliable sidecar support.
 
 ```bash
 ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,MarginV=48'" -c:a copy subtitled.mp4
@@ -172,13 +172,17 @@ ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,Font
 3. **Generate locked-font, safe-zone `.ass` captions** (2–4 word phrases, active-word accent highlight, zero font/color chaos):
 
    ```bash
-   node scripts/whisper_to_ass.mjs clip-transcript.json captions.ass --preset shorts --font Inter --max-words 3
+   node "<skill-dir>/scripts/whisper_to_ass.mjs" clip-transcript.json captions.ass --preset shorts --font Inter --max-words 3
    ```
+
+   `--style`: `highlight` (default, spoken word coloured), `pop` (each phrase jumps in), `word` (one large
+   word at a time, short bursts only), `clean` (no colour, serious films). `--key free,"40%"` keeps the key
+   words coloured. One style per video. In a language that a viewer may not follow by ear, prefer `clean`.
 
 4. **Reframe to `9:16`, burn `.ass`, and master to `-14 LUFS`**:
 
    ```bash
-   ffmpeg -i clip-tight.mp4 -vf "crop=ih*9/16:ih,scale=1080:1920,ass=captions.ass" -af "highpass=f=80,loudnorm=I=-14:TP=-1:LRA=11" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k short-final.mp4
+   ffmpeg -i clip-tight.mp4 -vf "crop=ih*9/16:ih,scale=1080:1920,ass=captions.ass" -af "highpass=f=80,loudnorm=I=-14:TP=-1.5:LRA=11" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k short-final.mp4
    ```
 
 ---

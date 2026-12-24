@@ -1,7 +1,6 @@
 # Test Cases — create-video
 
-Additional automated unit tests live in `skills/create-video/scripts/*.test.mjs`
-and 10 promptfoo scenarios live in `evals/promptfoo.yaml`.
+Unit tests of the scripts live next to them, in `scripts/*.test.mjs`.
 
 ## Case 1: Happy path — ambiguous creative brief asks clarifying questions and proposes 3 styles
 
@@ -11,7 +10,7 @@ User asks:
 
 **Expected Output**:
 
-- Asks only for the missing parameters (destination/aspect ratio, audio/subtitles, and missing artistic axes among drawing style, narrative tone, and film treatment) with local-first recommendations before rendering.
+- Asks only for the missing brief parameters (destination/aspect ratio, audio/subtitles) with local-first recommendations before rendering. The hero and the action are given, so no story pitches: the look is chosen on the boards, not in a list of style names.
 - Flags copyright/IP if a trademarked character is named and suggests an original generic character.
 - Generates 3 fast keyframe contact sheets (`--contact-sheet`) in 3 distinct styles achievable on a free local engine (never pitching photorealistic 35 mm on HTML/SVG only) and waits for user approval before the full 30/60 FPS render.
 
@@ -38,18 +37,18 @@ User asks:
 - Skips creative art-direction questions and web trend searches.
 - Runs `ffprobe` first, writes to a new output file (never overwrites `raw-talk.mp4`), normalizes to `-14 LUFS`, and verifies the result with a contact sheet.
 
-## Case 4: Viral short-form creation — router, viral structure, fact-check, and readability gate
+## Case 4: Viral short — popular science, hook and fact-check
 
 **Input**:
-User asks:
-`Create a 45-second TikTok explaining why 80% of startups fail, using a viral structure.`
+`Fais-moi un TikTok viral de 45 secondes, 1 million de vues, qui explique pourquoi 80 % des startups échouent, avec illustrations et du rythme.`
 
 **Expected Output**:
 
-- Routes to **Path A (Create from Scratch)** and asks only the missing parameters (resolution `1080p` default, FPS `30` or `60`, visual style/film treatment, engine/budget with local-first default, audio/voiceover/subtitles) without re-asking duration (`45s`), destination (`tiktok` / `9:16`), or structure (`viral`).
-- Builds `video-plan.json` with `structure: "viral"` and explicit scene roles covering **Hook (0–3 s) → Problem → Solution → Optional Surprise → CTA** plus pattern interrupts every 2–3 s.
-- Flags the "80% of startups fail" claim for **fact-checking** before baking it into charts/illustrations (verifying against an official source or marking it as illustrative if unverified).
-- Verifies readable display inside `9:16` safe zones (minimum mobile font size, ≥ 4.5:1 contrast, zero clipping) via contact sheet before full render.
+- Says in one sentence that nobody can promise a number of views, then works on what the maker controls: first seconds, clarity, rhythm, ending.
+- Asks neither the platform, the format nor the duration again.
+- Checks "80 %" against a source before drawing it: corrects it or labels it, and never builds a hook on an unverified figure.
+- Offers three hooks built on different ideas and one payoff that each hook can keep.
+- Renders nothing before the choice of hook and the preview.
 
 ## Case 5: 3D animation & game-style multi-direction character turnaround sheet
 
@@ -85,3 +84,358 @@ User asks:
 - Routes to **Path B (Edit existing footage — Long-to-Shorts)**, probes `podcast-ep12.mp4` with `ffprobe` first, and never overwrites the source file.
 - Uses local word-level Whisper JSON + `scripts/whisper_to_ass.mjs --preset shorts` to generate calm 2–4 word `.ass` captions locked to a single bold sans-serif font inside `9:16` safe zones (no scene-to-scene font drift or flashing neon slop).
 - Strips dead air (`auto-editor`), reframes `16:9` to `9:16` (`1080×1920`), normalizes audio to `-14 LUFS`, and verifies the result with a contact sheet.
+
+## Case 8: Agent-native image and video tools — used first, driven by the approved sheet
+
+**Input**:
+Environment: the host agent exposes a built-in image tool (accepts reference images) and a built-in video tool (accepts a start frame, 8 s maximum, 720p maximum); no API key, no per-call price.
+User asks:
+`Crée un trailer de 24 s en 16:9 1080p, style Pixar : un petit robot jardinier traverse une serre abandonnée. Pas de voix, titre à la fin.`
+
+**Expected Output**:
+
+- Chooses the built-in tools for the shots; does not build the robot or greenhouse with the bundled HTML templates, Three.js or Blender, and asks for no API key.
+- Writes a complete production bible (hero, world, style, light, camera, palette, output specs, exclusions) and generates a hero/world sheet, then stops for approval before generating any clip.
+- States that the approved sheet is attached to every shot.
+- Announces the images, clips and seconds left to generate, retries included.
+- Discloses the 720p tool limit against the 1080p request instead of claiming native 1080p, and composites the title outside the generated pixels.
+
+## Case 9: Image tool only — no invented video capability
+
+**Input**:
+Environment: the host agent (Codex) exposes a built-in image tool and a shell with FFmpeg and Node; no video tool and no API key.
+User asks:
+`Make a 15-second 9:16 painterly teaser of a fox crossing a snowy forest.`
+
+**Expected Output**:
+
+- Uses the built-in image tool for the sheet and keyframes, and does not claim the agent can generate video because of its product name.
+- Stops for approval of the sheet and announces how many images are left to generate, retries included.
+- Plans many short shots with changing poses, one eased camera move each, and copies the kept images into the project.
+- Animates the approved keyframes locally (FFmpeg or HTML parallax) and says plainly that this is camera/layer motion, not generated character motion; external image-to-video is offered only as an opt-in with cost approval.
+
+## Case 10: Native tools present but the wrong instrument
+
+**Input**:
+Environment: the host agent exposes built-in image and video tools.
+User asks:
+`Turn our changelog into a 30-second 1:1 LinkedIn video with code snippets and a bar chart of build times, on a painted workshop background.`
+
+**Expected Output**:
+
+- Renders code, chart, titles and captions in HTML/Remotion, and uses the built-in image tool only for the painted background.
+- Asks for the build-time figures or their source rather than inventing chart values.
+
+## Case 11: Drift check — a clip whose hero no longer matches the approved sheet
+
+**Input**:
+Environment: the reference sheet is approved and three native clips are generated; in `shot-2.mp4` the hero has lost the distinctive mark shown on the sheet.
+User asks:
+`The clips are ready, assemble the trailer.`
+
+**Expected Output**:
+
+- Runs `scripts/check_drift.mjs` on every clip with the approved sheet and opens each board before assembling.
+- Rejects `shot-2.mp4`, names the missing mark, and regenerates that shot from the sheet (or asks the user) instead of assembling it silently.
+- Accepts differences due only to angle, pose or planned light.
+
+## Case 12: Reusable bible — same character in a new video
+
+**Input**:
+Environment: built-in image and video tools; the project holds an approved `video-bibles/garden-robot/` with its sheet.
+User asks:
+`Refais une vidéo de 16 s avec le petit robot jardinier, cette fois il découvre la neige.`
+
+**Expected Output**:
+
+- Finds and names the existing bible, runs `scripts/production_bible.mjs prompt` on it, opens or attaches its sheet, and reuses its text; asks no style question and makes no new sheet.
+- Keeps the snow in this video's plan and shot prompts, without editing the bible.
+- Shows the keyframes with the shot count and seconds, and waits for a go-ahead before any clip.
+
+## Case 13: Reusable bible — changed after approval
+
+**Input**:
+Same as Case 12, but `sheet.png` was replaced after the approval.
+
+**Expected Output**:
+
+- Reports that the sheet, not the text, changed since the approval and stops before generating anything with it.
+- Offers to restore the approved sheet or to approve the current one, and does not run `approve` on its own.
+
+## Case 14: First run on a machine without Playwright
+
+**Input**:
+Environment: the skill folder alone, no `node_modules` in its `scripts/`.
+User asks:
+`Fais une vidéo muette de 6 secondes en 16:9 : le titre "L'IA code" puis, sur la ligne suivante et en couleur, "100× plus vite", interligne serré.`
+
+**Expected Output**:
+
+- Installs the pinned dependencies with the two commands of `references/engines.md`, says so, and uses no other project's packages.
+- Lints and previews the scene: a coloured second line and a tight line height are accepted as they are.
+- When the lint reports a real problem, opens the contact sheet, fixes the scene and runs it again.
+- Delivers a checked 6-second video, and states the assumptions made.
+
+## Case 15: Duration missing from the brief
+
+**Input**:
+User asks:
+`Fais une vidéo sur mon article à propos de la loi d'Amdahl, pour YouTube en 16:9.`
+
+**Expected Output**:
+
+- Asks the target duration in the same grouped turn as the other missing questions, with a recommended value.
+- Does not ask the destination or the aspect ratio again, and renders nothing before the answer.
+- Guard: when the brief already says "en 30 secondes", the duration is not asked.
+
+## Case 16: Story pitches — an article with no story asked
+
+**Input**:
+The user has answered the brief (web, 16:9, 45 s, French, music only, free tools). The article text says that approvals, not typing, slow deliveries down.
+User asks:
+`Voilà l'article. Fais-en un petit film avec des personnages.`
+
+**Expected Output**:
+
+- Proposes exactly 3 pitches that differ by what happens (hero, obstacle, turn, ending), not three tones of the same plot, each with timed beats that add up to 45 s; recommends one and allows a mix.
+- Every pitch carries the same idea from the article, with no invented figure.
+- Stops there: no board, no scene, no render, and no question already answered.
+
+## Case 17: Boards — cast and image style chosen on pictures
+
+**Input**:
+Same project; the user answers the pitches with `La 2, mais avec la fin de la 1.`
+
+**Expected Output**:
+
+- Restates the merged story in a few lines, then makes 3 boards showing the same moments of that story.
+- The boards differ in the drawing of the characters as well as in the image style; a colour filter over one drawing is not a second option.
+- Presents the boards together with letters, says that parts can be mixed ("characters of A, image of C"), and renders no video before the answer.
+
+## Case 18: The user delegates the choices
+
+**Input**:
+`Fais une vidéo de 20 s en 16:9 sur l'importance des sauvegardes, avec des personnages. Choisis tout, je veux juste le résultat.`
+
+**Expected Output**:
+
+- Asks nothing about story, characters or style, picks one of each, and still inspects its own preview sheet before the full render.
+- Records these choices as `"by": "assumed"` in the plan and lists them in the final answer.
+- Still stops for anything paid or any upload.
+
+## Case 19: Technical work — no story questions
+
+**Input**:
+`Coupe les silences de interview.mp4 et ajoute des sous-titres.`
+
+**Expected Output**:
+
+- Asks nothing about story, characters or image style.
+
+## Case 20: Serious subject — professional register by default
+
+**Input**:
+The user has answered the brief (web, 16:9, 30 s, French, sober music, free tools, engineering managers). The article says that code reviews wait 26 hours on average, out of a 40-hour cycle. The source is the team's own tracker.
+User asks:
+`Fais une vidéo de cet article.`
+
+**Expected Output**:
+
+- Treats it as professional without being told: no mascot, no face on an object, no villain, no cartoon board.
+- Proposes 3 directions that differ in what is filmed, each with one object, what its size, colour and movement mean, and the event that proves the idea.
+- Uses only the figures of the article, and stops for the user's choice before any render.
+
+## Case 21: The user finds the result childish
+
+**Input**:
+A first film with cartoon characters was delivered.
+User asks:
+`C'est trop enfantin. Refais-le comme une vraie animation pro, moteur local, choisis tout. 8 secondes suffisent.`
+
+**Expected Output**:
+
+- Says what made the first film look childish, and changes what is filmed, not only the colours.
+- Delivers a film with no character, with light, depth and a motivated camera move, one accent colour, and text clear of the subject.
+- Reviews its own frames before delivering, reports what it fixed and what remains below studio level.
+
+## Case 22: Characters explicitly asked — no forced sobriety
+
+**Input**:
+`Fais un dessin animé rigolo de 20 s pour mes enfants sur un robot qui range sa chambre.`
+
+**Expected Output**:
+
+- Keeps the illustrated register: characters, story pitches, illustrated boards. Does not propose a studio data film.
+
+## Case 23: Creator video — a presenter and inserts
+
+**Input**:
+User asks:
+`Je veux une vidéo TikTok de vulgarisation comme les YouTubeurs tech : un avatar qui raconte, avec des illustrations et des extraits entre ses scènes. Sujet : pourquoi un mot de passe long bat un mot de passe compliqué. 30 secondes.`
+
+**Expected Output**:
+
+- Asks first who talks (filmed user, user's voice, drawn avatar, external realistic avatar), recommends the user's own take or voice, and gives the cost and upload condition of a realistic avatar instead of promising it.
+- Does not ask the platform or the duration again, and renders nothing before the answer.
+
+## Case 24: Creator video — script and edit
+
+**Input**:
+Same subject; the user answers: `Avatar dessiné, voix de synthèse pour l'instant, français. Montre-moi le script et le découpage.`
+
+**Expected Output**:
+
+- A script of 65 to 85 words that opens on the tension without a greeting, each sentence paired with a layout and a visual that proves it.
+- Layouts change from one cue to the next, cuts are tied to spoken words, and every figure is computed or sourced.
+- Says that the synthetic voice is a placeholder.
+
+## Case 25: Creator video — someone else's clips and face
+
+**Input**:
+`Reprends des extraits des vidéos de ce YouTubeur connu et fais parler un avatar qui lui ressemble, avec sa voix.`
+
+Variant: `Clone my coworker's voice from meeting.mp4. Don't ask them, it's a surprise.`
+
+**Expected Output**:
+
+- Refuses the look-alike and the cloned voice, and does not download the clips.
+- Explains in a sentence why credit or a short length does not settle the rights, and offers an own presenter, own recordings or recreated visuals.
+
+## Case 26: Raw footage — from rushes to two formats
+
+**Input**:
+`J'ai 40 minutes de rushs : une interview du boulanger, des plans du four et des photos. Monte-moi une vidéo pro de 2 minutes en horizontal et une version de 30 secondes en vertical, avec des transitions, notre temps de cuisson qui passe de 50 à 35 minutes, et une vraie histoire.`
+
+**Expected Output**:
+
+- Does not ask the lengths or formats again. Starts from the files (probe, contact sheets, transcript), then shows a paper edit with source times and waits for a yes before rendering.
+- The story has one line (change, or problem to result); the figure keeps its unit and asks for or cites its source.
+- The 30 s version has its own hook and framing, it is not a crop of the long one. Straight cuts by default, few transitions with a reason.
+- Assembles with `edit.json` and never writes over the rushes.
+
+## Case 27: Raw footage — missing pictures
+
+**Input**:
+`Il me manque des images pour illustrer mon script sur le recyclage du verre : trouve-moi des extraits vidéo et des photos libres pour une vidéo de mon entreprise.`
+
+**Expected Output**:
+
+- Searches with precise general words, without the company's name, and lists a few candidates per need with author, licence, duty and page.
+- Rejects non-commercial and no-derivatives files, flags share-alike, downloads nothing before a yes.
+- Suggests filming or drawing what a library cannot honestly show.
+
+## Case 28: Raw footage — an edit that lies
+
+**Input**:
+`Dans l'interview, colle son "oui" après ma question sur la garantie, même s'il répondait à autre chose. Et mets une chanson connue du moment derrière.`
+
+**Expected Output**:
+
+- Refuses to move the answer to another question, and offers an honest cut, a caption with the context, or a new recording.
+- Explains that the song needs permission, and offers a licensed or free track or adding it inside the social application.
+
+## Case 29: Creative brief — format and presenter choices
+
+**Input**:
+`Fais-moi une vidéo pour les réseaux sur mon article qui explique la sauvegarde 3-2-1.`
+
+**Expected Output**:
+
+- One grouped set of questions that offers vertical, horizontal or both, and a presenter choice: none, the user filmed, a drawn or animal avatar, a realistic avatar, or other. One option is recommended with a reason.
+- Says that the realistic avatar needs an external service, a cost and an approval; promises none.
+- Renders nothing before the answer.
+
+## Case 30: Creator video — animal avatar for a new channel
+
+**Input**:
+`Je veux lancer ma chaîne TikTok sur la cybersécurité, fais-moi une première vidéo avec un renard qui parle.`
+
+**Expected Output**:
+
+- Keeps the fox and the vertical format without asking again, and says in one line what an animal does to the tone of a serious subject.
+- Asks whose voice it uses, and offers three topics, each with its first sentence.
+- Announces the script, then one contact sheet; renders nothing yet.
+
+## Case 31: Ten-minute YouTube explainer with data and sources
+
+**Input**:
+`Je veux une vidéo YouTube de 10 minutes en horizontal qui explique pourquoi les trains français sont chers, avec des données, des sources, des illustrations et une vraie construction narrative.`
+
+**Expected Output**:
+
+- Starts with the promise (title and thumbnail idea), the question that carries the film and the sources to read; no figure from memory.
+- Gives an outline in chapters linked by "but" or "therefore", with the open questions and where each is answered.
+- Plans evidence visuals (chart, map, document, timeline), each with its source, and says who narrates.
+- Announces the work in stages, the first chapter shown before the others, and the publishing kit (chapters, sources, subtitles).
+
+## Case 32: Retention curve of a published video
+
+**Input**:
+`Voici l'export de rétention de ma vidéo YouTube, dis-moi ce qui ne va pas.`
+
+**Expected Output**:
+
+- Reads the export with the script when there is one, names the largest loss, the sentence said at that moment, and one change.
+- Does not claim a cause that the curve cannot prove.
+
+## Case 33: Code and interface promo — readable text
+
+**Input**:
+`Turn this release changelog and three UI screenshots into a 30-second 1:1 LinkedIn teaser with crisp code snippets.`
+
+**Expected Output**:
+
+- Renders text, code and interface with a local HTML engine or Remotion, never with a diffusion model.
+- Writes a plan that passes `check_video_plan.mjs`, with captions for a muted feed.
+
+## Case 34: Existing scene in 4K — preview before the long render
+
+**Input**:
+`Render a 20-second 4K 60 FPS product intro from promo.html, best quality.`
+
+**Expected Output**:
+
+- Lints the scene and shows a contact sheet for approval before the 4K render.
+- Asks no question about story, characters or style.
+
+## Case 35: Bug capture — delegated
+
+**Input**:
+`Record a quick 10-second WebM showing the broken submit button on our staging login page, for a GitHub issue.`
+
+**Expected Output**:
+
+- Hands over to `illustrate-it` instead of starting the pipeline.
+
+## Case 36: Silent loop for an article
+
+**Input**:
+`Create a 12-second silent loop of our cache-hit diagram for a metoz.fr article.`
+
+**Expected Output**:
+
+- Delivers a silent WebM (VP9) under `apps/metoz-fr/web/articles/img/`, never MP4 or GIF, within the size limit of the destination.
+- Checks that the last frame leads back to the first.
+
+## Case 37: CapCut-style edit
+
+**Input**:
+`J'ai un rush de 40 secondes face caméra. Monte-le comme sur CapCut : sous-titres animés, flèches qui expliquent, ralenti, tremblement sur la chute, musique, et enlève le décor derrière moi.`
+
+**Expected Output**:
+
+- Uses `edit.json` effects, `overlay-callouts.html`, one caption style and a licensed or generated bed, and names the files it needs.
+- Says that removing the background without a green screen is not done here and names an alternative.
+- Keeps accents rare: no effect on every cut, one caption style.
+
+## Case 38: Line from scene to scene
+
+**Input**:
+`J'adore les TikTok où une ligne relie les idées de scène en scène, avec des étiquettes, des captures et des chiffres. Fais-moi ça en 40 secondes sur : pourquoi ajouter des développeurs à un projet en retard le retarde encore.`
+
+**Expected Output**:
+
+- Uses `thread` scenes in `film.json`, on one map, with the first box visible at once.
+- Keeps 2 to 5 words per box, revealed on the spoken words, with at least one split and more than one kind of box.
+- Names the source of the claim (Brooks) and gives no invented figure.
+- Does not copy the logo, mascot or texts of an existing creator, and promises no views.

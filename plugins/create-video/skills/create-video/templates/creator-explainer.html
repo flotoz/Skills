@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Creator Explainer Starter</title>
+    <style>
+      :root {
+        --ink: #f3efe6;
+        --accent: #ffa23a;
+        --night: #0c0e13;
+        --panel: #232836;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--night);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      #stage,
+      #presenter,
+      #visuals,
+      .visual,
+      .fill {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #presenter {
+        background:
+          radial-gradient(
+            34% 30% at 12% 30%,
+            rgb(255 162 58 / 34%),
+            transparent
+          ),
+          radial-gradient(
+            40% 46% at 92% 22%,
+            rgb(96 132 190 / 34%),
+            transparent
+          ),
+          radial-gradient(90% 70% at 50% 45%, #252a37, var(--night));
+      }
+      #presenter svg,
+      .fill {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .visual {
+        visibility: hidden;
+        background:
+          radial-gradient(80% 60% at 50% 40%, #1d2230 0, transparent 100%),
+          var(--night);
+      }
+      .content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3vmin;
+        padding: 9vmin 18vmin 9vmin 12vmin;
+      }
+      @media (orientation: landscape) {
+        .content {
+          padding-bottom: 26vh;
+        }
+      }
+      /* Vertical: keep clear of the platform buttons and of the caption. */
+      @media (orientation: portrait) {
+        .content {
+          padding-top: 12vh;
+          padding-bottom: 5vh;
+        }
+        .full .content {
+          padding-bottom: 36vh;
+        }
+      }
+      .huge {
+        font-size: 28vmin;
+        line-height: 1.1;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        color: var(--accent);
+      }
+      .headline {
+        font-size: 9vmin;
+        line-height: 1.2;
+        font-weight: 700;
+      }
+      .note {
+        font-size: 4.4vmin;
+        line-height: 1.35;
+        color: #b9b6ae;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 3vmin;
+        padding: 3vmin 4vmin;
+        border-radius: 2.4vmin;
+        background: var(--panel);
+        font-size: 6.2vmin;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      .row::before {
+        content: "";
+        width: 3vmin;
+        height: 3vmin;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      #caption {
+        position: absolute;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.2vmin 3vmin;
+        border-radius: 2vmin;
+        background: rgb(8 9 12 / 86%);
+        font-size: 6.4vmin;
+        line-height: 1.3;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      #caption .now {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="visuals">
+        <!-- One block per visual. data-say reveals an element on a spoken word. -->
+        <section class="visual" id="list">
+          <div class="content">
+            <div class="row" data-say="draw">Draw it</div>
+            <div class="row" data-say="cut">Cut it</div>
+            <div class="row" data-say="check">Check it</div>
+          </div>
+        </section>
+        <section class="visual" id="figure">
+          <div class="content">
+            <div class="note">The method</div>
+            <div class="huge" data-say="three">3</div>
+            <div class="headline" data-say="steps">steps, no more</div>
+          </div>
+        </section>
+      </div>
+      <div id="presenter">
+        <svg viewBox="0 0 1080 1080">
+          <defs>
+            <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#39404f" />
+              <stop offset="1" stop-color="#1a1e28" />
+            </linearGradient>
+            <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0.6">
+              <stop offset="0" stop-color="#596173" />
+              <stop offset="1" stop-color="#2b303d" />
+            </linearGradient>
+          </defs>
+          <g
+            stroke="#f3efe6"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <g id="torso">
+              <path
+                d="M60 1700 L110 1040 C130 880 250 800 430 760 L650 760 C830 800 950 880 970 1040 L1020 1700 Z"
+                fill="url(#body)"
+              />
+              <path
+                d="M112 1030 C132 880 252 802 430 762"
+                fill="none"
+                stroke="#ffa23a"
+              />
+              <path d="M430 760 L540 860 L650 760" fill="#12151c" />
+            </g>
+            <g id="head">
+              <path
+                d="M468 640 L468 772 Q540 838 612 772 L612 640 Z"
+                fill="url(#skin)"
+              />
+              <path
+                d="M382 440 C382 300 450 250 540 250 C630 250 698 300 698 440 C698 540 684 604 648 652 C616 694 582 712 540 712 C498 712 464 694 432 652 C396 604 382 540 382 440 Z"
+                fill="url(#skin)"
+              />
+              <path
+                d="M376 428 C350 270 440 196 552 200 C668 204 730 290 704 428 C690 372 664 344 620 336 C540 352 450 340 414 352 C392 372 384 396 376 428 Z"
+                fill="#12151c"
+              />
+              <g id="brows" fill="none">
+                <path d="M426 416 Q466 398 508 414" />
+                <path d="M572 414 Q614 398 654 416" />
+              </g>
+              <g id="eyes" fill="#f3efe6" stroke="none">
+                <ellipse cx="470" cy="482" rx="9" ry="12" />
+                <ellipse cx="610" cy="482" rx="9" ry="12" />
+              </g>
+              <g stroke-width="6">
+                <rect
+                  x="412"
+                  y="436"
+                  width="112"
+                  height="92"
+                  rx="40"
+                  fill="#8fb4e8"
+                  fill-opacity="0.13"
+                />
+                <rect
+                  x="556"
+                  y="436"
+                  width="112"
+                  height="92"
+                  rx="40"
+                  fill="#8fb4e8"
+                  fill-opacity="0.13"
+                />
+                <path d="M524 474 Q540 464 556 474" fill="none" />
+                <path
+                  d="M432 470 L452 450 M576 470 L596 450"
+                  stroke-opacity="0.55"
+                />
+              </g>
+              <path
+                d="M542 520 L530 566 L550 568"
+                fill="none"
+                stroke-width="5"
+              />
+              <path id="mouth" fill="#0c0e13" stroke-width="6" />
+              <g stroke="#ffa23a">
+                <path
+                  d="M372 440 C360 150 720 150 708 440"
+                  fill="none"
+                  stroke-width="16"
+                />
+                <rect
+                  x="346"
+                  y="420"
+                  width="46"
+                  height="112"
+                  rx="22"
+                  fill="#ffa23a"
+                />
+                <rect
+                  x="688"
+                  y="420"
+                  width="46"
+                  height="112"
+                  rx="22"
+                  fill="#ffa23a"
+                />
+              </g>
+            </g>
+            <g id="mic">
+              <path
+                d="M1000 1090 L860 930 L716 868"
+                fill="none"
+                stroke="#6d7587"
+                stroke-width="16"
+              />
+              <rect
+                x="612"
+                y="800"
+                width="150"
+                height="78"
+                rx="36"
+                fill="#12151c"
+                transform="rotate(20 687 839)"
+              />
+            </g>
+          </g>
+        </svg>
+        <img id="take" class="fill" alt="" hidden />
+      </div>
+      <div id="caption"></div>
+    </div>
+
+    <!-- Written by scripts/voice_track.mjs. Without it, DRAFT plays. -->
+    <script src="voice.js"></script>
+    <script>
+      // ========================== EDIT THIS PART ==========================
+      // A real take beats the drawn presenter: run voice_track.mjs with
+      // --frames, it exports the pictures and fills VOICE.take.
+      const TAKE = window.VOICE?.take ?? null;
+
+      // Each cut starts on a spoken phrase, so a new recording keeps the edit.
+      // layout: "presenter" (face), "split" (visual + face), "visual" (full frame)
+      // show: id of a .visual block, or a clip { frames, fps, count }
+      const CUES = [
+        { say: "Every", layout: "presenter" },
+        { say: "It takes three", layout: "split", show: "figure" },
+        { say: "draw it", layout: "visual", show: "list" },
+        { say: "That", layout: "presenter", zoom: 1.18 },
+      ];
+      // Move the parts of a drawing: id of the block -> (element, seconds since
+      // the cue started, said), where said("word") is the seconds since that word.
+      const DRAW = {
+        // battery: (el, age, said) => { el.querySelector("rect").style.width = … },
+      };
+      const WORDS_PER_CAPTION = 3;
+      const CAPTION_CHARS = 20;
+      // The script, for a preview with estimated times before any recording.
+      const DRAFT =
+        "Every good explainer starts the same way. It takes three steps, draw it, cut it, check it. That is the whole job.";
+      // ====================================================================
+
+      // Rough speech times: longer words last longer, punctuation is a pause.
+      function draftVoice(text) {
+        const fps = 30;
+        let t = 0;
+        const words = text
+          .trim()
+          .replace(/\s+([?!:;»])/g, "\u00a0$1")
+          .replace(/«\s+/g, "«\u00a0")
+          .split(/[ \n]+/)
+          .map((word) => {
+            const start = t;
+            const end = start + 0.12 + 0.042 * word.length;
+            t =
+              end +
+              (/[.!?]$/.test(word) ? 0.3 : /[,:;]$/.test(word) ? 0.15 : 0);
+            return { word, start, end };
+          });
+        const levels = Array.from({ length: Math.ceil(t * fps) }, (_, i) => {
+          const now = i / fps;
+          const said = words.find((w) => now >= w.start && now < w.end);
+          return said ? Math.abs(Math.sin((now - said.start) * 16)) * 0.7 : 0;
+        });
+        return { duration: t, fps, ranges: [[0, t]], words, levels };
+      }
+      const VOICE = window.VOICE ?? draftVoice(DRAFT);
+      window.__videoDraft = !window.VOICE;
+
+      const $ = (id) => document.getElementById(id);
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const out = (x) => 1 - (1 - clamp(x)) ** 4;
+      const plain = (text) =>
+        text
+          .toLowerCase()
+          .replace(/’/g, "'")
+          .replace(/[^\p{L}\p{N}' ]/gu, "")
+          .trim();
+
+      // First time the phrase is said at or after `from` (a word index).
+      function find(phrase, from) {
+        const wanted = plain(phrase).split(/\s+/);
+        const said = VOICE.words.map((w) => plain(w.word));
+        for (let i = from; i <= said.length - wanted.length; i += 1) {
+          if (wanted.every((w, k) => said[i + k] === w)) return i;
+        }
+        throw new Error(`"${phrase}" is not said after word ${from}`);
+      }
+
+      let from = 0;
+      const cues = CUES.map((cue, i) => {
+        from = find(cue.say, from);
+        const start = i === 0 ? 0 : VOICE.words[from].start - 0.06;
+        return { ...cue, index: from++, start };
+      });
+      const reveals = [];
+      cues.forEach((cue, i) => {
+        if (typeof cue.show !== "string") return;
+        for (const el of $(cue.show).querySelectorAll("[data-say]")) {
+          const word = find(el.dataset.say, cue.index);
+          if (word >= (cues[i + 1]?.index ?? VOICE.words.length)) {
+            throw new Error(
+              `"${el.dataset.say}" of #${cue.show} is said after the cue "${cue.say}" ends`,
+            );
+          }
+          reveals.push({ el, cue: i, at: VOICE.words[word].start - 0.08 });
+        }
+      });
+
+      const phrases = [];
+      for (const word of VOICE.words) {
+        const last = phrases.at(-1);
+        const full =
+          !last ||
+          last.length >= WORDS_PER_CAPTION ||
+          [...last, word].map((w) => w.word).join(" ").length > CAPTION_CHARS ||
+          /[.!?:,;]$/.test(last.at(-1).word);
+        if (full) phrases.push([word]);
+        else last.push(word);
+      }
+
+      // Time in the original recording, before the pauses were cut.
+      function sourceTime(t) {
+        let left = t;
+        for (const [a, b] of VOICE.ranges) {
+          if (left <= b - a) return a + left;
+          left -= b - a;
+        }
+        return VOICE.ranges.at(-1)[1];
+      }
+
+      async function setFrame(img, clip, seconds) {
+        const n = Math.min(
+          clip.count,
+          Math.floor(seconds * clip.fps + 1e-6) + 1,
+        );
+        const src = `${clip.frames}/${String(n).padStart(4, "0")}.jpg`;
+        if (img.getAttribute("src") !== src) {
+          img.src = src;
+          await img.decode().catch(() => {
+            img.removeAttribute("src");
+            throw new Error(`missing picture: ${src}`);
+          });
+        }
+      }
+      cues.forEach((cue) => {
+        if (!cue.show || typeof cue.show === "string") return;
+        const box = document.createElement("section");
+        box.className = "visual";
+        cue.img = new Image();
+        cue.img.className = "fill";
+        box.append(cue.img);
+        $("visuals").append(box);
+        cue.box = box;
+      });
+      if (TAKE) {
+        $("take").hidden = false;
+        document.querySelector("#presenter svg").remove();
+      }
+
+      const wide = innerWidth > innerHeight;
+      // Boxes as [left, top, width, height] in % of the frame, then caption height.
+      const LAYOUTS = {
+        presenter: {
+          face: [0, 0, 100, 100],
+          visual: null,
+          caption: wide ? 82 : 70,
+        },
+        split: wide
+          ? { visual: [0, 0, 62, 100], face: [62, 0, 38, 100], caption: 82 }
+          : { visual: [0, 0, 100, 58], face: [0, 58, 100, 42], caption: 58 },
+        visual: {
+          visual: [0, 0, 100, 100],
+          face: null,
+          caption: wide ? 82 : 70,
+        },
+      };
+      function place(el, box) {
+        el.style.visibility = box ? "visible" : "hidden";
+        if (!box) return;
+        ["left", "top", "width", "height"].forEach((side, i) => {
+          el.style[side] = `${box[i]}%`;
+        });
+        el.style.right = el.style.bottom = "auto";
+      }
+
+      function drawPresenter(t, talk) {
+        const sway = Math.sin(t * 1.1) + 0.5 * Math.sin(t * 2.3 + 1);
+        const nod = talk * 7;
+        $("head").setAttribute(
+          "transform",
+          `translate(${sway * 5} ${nod}) rotate(${sway * 1.6} 540 740)`,
+        );
+        $("torso").setAttribute(
+          "transform",
+          `translate(${sway * 2} ${Math.sin(t * 1.7) * 3})`,
+        );
+        const blink = Math.min(1, Math.abs(((t + 0.7) % 3.4) - 0.1) / 0.09);
+        $("eyes").setAttribute(
+          "transform",
+          `translate(0 ${482 * (1 - blink)}) scale(1 ${blink})`,
+        );
+        $("brows").setAttribute("transform", `translate(0 ${-10 * talk})`);
+        const open = 2 + Math.sqrt(talk) * 42;
+        const half = 40 - talk * 8;
+        $("mouth").setAttribute(
+          "d",
+          `M${540 - half} 616 Q540 ${616 - open * 0.3} ${540 + half} 616 Q540 ${622 + open} ${540 - half} 616 Z`,
+        );
+      }
+
+      window.__setVideoTime = async (ms) => {
+        const t = Math.min(ms / 1000, VOICE.duration);
+        const now = cues.findLastIndex((cue) => t >= cue.start);
+        const cue = cues[now];
+        const layout = LAYOUTS[cue.layout];
+        const age = t - cue.start;
+
+        place($("visuals"), layout.visual);
+        place($("presenter"), layout.face);
+        $("visuals").classList.toggle("full", cue.layout === "visual");
+        for (const el of document.querySelectorAll(".visual")) {
+          el.style.visibility = "hidden";
+        }
+        if (layout.visual) {
+          const box = cue.box ?? $(cue.show);
+          box.style.visibility = "visible";
+          DRAW[cue.show]?.(box, age, (word) => {
+            return t - VOICE.words[find(word, cue.index)].start;
+          });
+          if (cue.box) {
+            box.style.transform = `scale(${1 + 0.02 * age})`;
+            await setFrame(cue.img, cue.show, age);
+          }
+        }
+        for (const { el, cue: owner, at } of reveals) {
+          if (owner !== now) continue;
+          const k = out((t - at) / 0.35);
+          el.style.visibility = k > 0 ? "inherit" : "hidden";
+          el.style.opacity = k;
+          el.style.transform = `translateY(${(1 - k) * 5}vmin)`;
+        }
+
+        if (layout.face) {
+          const zoom = (cue.zoom ?? 1) * (1 + 0.012 * age);
+          const face = $("presenter").firstElementChild;
+          face.style.transform = `scale(${zoom})`;
+          face.style.transformOrigin = "50% 42%";
+          if (TAKE) await setFrame($("take"), TAKE, sourceTime(t));
+          else {
+            const f = Math.floor(t * VOICE.fps);
+            const near = [f - 1, f, f + 1].map((i) => VOICE.levels[i] ?? 0);
+            const [, , w, h] = layout.face;
+            const aspect = (w * innerWidth) / (h * innerHeight);
+            const tall = aspect > 1 ? 930 : 1330;
+            face.setAttribute(
+              "viewBox",
+              `${540 - (tall * aspect) / 2} ${aspect > 1 ? 130 : -90} ${tall * aspect} ${tall}`,
+            );
+            drawPresenter(t, (near[0] + 2 * near[1] + near[2]) / 4);
+          }
+        }
+
+        const caption = $("caption");
+        const phrase = phrases.findLast((words) => t >= words[0].start - 0.04);
+        const hidden = !phrase || t > phrase.at(-1).end + 0.5;
+        caption.style.visibility = hidden ? "hidden" : "visible";
+        caption.style.top = `${layout.caption}%`;
+        if (!hidden) {
+          const said = phrase.findLastIndex((w) => t >= w.start - 0.04);
+          caption.replaceChildren(
+            ...phrase.flatMap((w, i) => {
+              const span = document.createElement("span");
+              span.textContent = w.word;
+              if (i === said) span.className = "now";
+              return i ? [" ", span] : [span];
+            }),
+          );
+        }
+      };
+      // Lint each cue just before it ends, when all its lines are visible.
+      window.__videoCheckTimes = cues.map(
+        (_, i) => 1000 * ((cues[i + 1]?.start ?? VOICE.duration) - 0.04),
+      );
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>
