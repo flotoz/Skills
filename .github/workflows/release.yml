@@ -29,6 +29,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      # The release commit runs the Git hooks, which call these scanners.
+      - name: Install the pinned scanners
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
       - name: Install the build tooling
         run: npm run setup
 
