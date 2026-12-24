@@ -282,6 +282,8 @@ locally with `npm run build:skills`, preview the next release with
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)
+│   ├── audit-skills.mjs                # reviewed behaviour of skill scripts (npm run audit:skills)
+│   ├── lint-files.mjs / lint-powershell.ps1 # linters without a recursive mode
 │   ├── validate-plugins.mjs            # claude plugin validate (npm run verify:plugins)
 │   ├── link-agents.mjs                 # links .claude → .agents (npm run setup)
 │   ├── build-skills.mjs                # compiles dist/<plugin>/<skill>.zip

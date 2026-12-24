@@ -1,0 +1,10 @@
+# Python linting: errors, likely bugs and security. No reformatting.
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "S"]
+# S603, S607: every call to a program, safe or not. B905: zip() without strict=.
+ignore = ["S603", "S607", "B905"]
+
+[lint.per-file-ignores]
+"plugins/*/evals/*" = ["S101"]

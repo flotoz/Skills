@@ -6,7 +6,7 @@
 // 1. Node.js matches .nvmrc.
 // 2. Tooling installed at the exact versions of package-lock.json, Claude Code
 //    CLI included (local, no global install).
-// 3. Security scanners installed by mise at the versions of mise.toml.
+// 3. Security scanners and linters installed by mise at the versions of mise.toml.
 // 4. Git hooks active (lefthook: pre-commit, commit-msg).
 // 5. The repository passes its own checks, `claude plugin validate` included.
 //
@@ -62,7 +62,7 @@ if (!claudeVersion)
   stop("Claude Code CLI missing from node_modules: re-run npm ci.");
 ok(`installed from package-lock.json (claude ${claudeVersion.split(" ")[0]})`);
 
-title("Security scanners (betterleaks, Trivy, zizmor)");
+title("Security scanners and linters (mise.toml)");
 if (!output("mise --version"))
   stop(
     "mise is missing: https://mise.jdx.dev/getting-started.html, e.g.\n" +
@@ -93,7 +93,7 @@ if (commitlint.status === 0)
     "commitlint accepted a bad message: the commit-msg hook would not protect you.",
   );
 ok(
-  "pre-commit (format, repository rules, security) and commit-msg (Conventional Commits) active",
+  "pre-commit (format, repository rules, linters, security) and commit-msg (Conventional Commits) active",
 );
 
 title("Repository checks");

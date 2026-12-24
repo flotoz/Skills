@@ -1,0 +1,138 @@
+{
+  "audit-agent-readiness | runs text as code": {
+    "why": "Pattern that detects this in other skills; nothing is run.",
+    "files": [
+      "agent-readiness/skills/audit-agent-readiness/scripts/audit-readiness.mjs"
+    ]
+  },
+  "audit-security | changes the agent's own rules or permissions": {
+    "why": "Lists the settings files to audit; writes none.",
+    "files": [
+      "security-audit/skills/audit-security/references/ai-agents.md",
+      "security-audit/skills/audit-security/scripts/scan.mjs"
+    ]
+  },
+  "audit-security | decodes hidden content": {
+    "why": "Pattern that detects this in other skills; nothing is decoded.",
+    "files": ["security-audit/skills/audit-security/scripts/scan.mjs"]
+  },
+  "audit-security | fetches a package at run time": {
+    "why": "Names the commands to look for; fetches nothing.",
+    "files": [
+      "security-audit/skills/audit-security/references/ai-agents.md",
+      "security-audit/skills/audit-security/scripts/scan.mjs"
+    ]
+  },
+  "audit-security | package without a fixed version": {
+    "why": "Prose that names the npx command.",
+    "files": ["security-audit/skills/audit-security/references/ai-agents.md"]
+  },
+  "audit-security | reads credentials or a personal store": {
+    "why": "Names of files to look for in the audited repository; reads none of the user's.",
+    "files": [
+      "security-audit/skills/audit-security/references/scanners.md",
+      "security-audit/skills/audit-security/references/supply-chain-and-ci.md",
+      "security-audit/skills/audit-security/scripts/scan.mjs"
+    ]
+  },
+  "audit-security | runs text as code": {
+    "why": "Lists dangerous calls to search for; runs none.",
+    "files": [
+      "security-audit/skills/audit-security/references/languages.md",
+      "security-audit/skills/audit-security/scripts/scan.mjs"
+    ]
+  },
+  "audit-security | sends or receives over the network": {
+    "why": "Lists calls to search for; the script opens no connection itself.",
+    "files": ["security-audit/skills/audit-security/references/languages.md"]
+  },
+  "audit-security | starts a process": {
+    "why": "Starts the installed scanners, with fixed options and never from the audited repository.",
+    "files": [
+      "security-audit/skills/audit-security/references/languages.md",
+      "security-audit/skills/audit-security/scripts/scan.mjs"
+    ]
+  },
+  "audit-security | stays after the task (startup, hook, schedule)": {
+    "why": "Pattern that detects this in other skills; installs nothing.",
+    "files": ["security-audit/skills/audit-security/scripts/scan.mjs"]
+  },
+  "audit-security | takes the whole environment": {
+    "why": "Pattern that detects this. The script removes credentials from what scanners receive.",
+    "files": ["security-audit/skills/audit-security/scripts/scan.mjs"]
+  },
+  "coach-my-finances | changes the agent's own rules or permissions": {
+    "why": "Tells the user where to declare the official Finary connector.",
+    "files": [
+      "finary-coach/skills/coach-my-finances/references/connect-finary-mcp.md"
+    ]
+  },
+  "create-pr | hidden comment in the instructions": {
+    "why": "Guidance inside the pull request template, removed when it is filled in.",
+    "files": ["create-pr/skills/create-pr/references/pr-template.md"]
+  },
+  "create-pr | starts a process": {
+    "why": "Runs git diff on the user's branch.",
+    "files": ["create-pr/skills/create-pr/scripts/debt_score.py"]
+  },
+  "create-presentation | starts a process": {
+    "why": "Runs the local Chrome to print the deck, and git to know whether the folder is tracked.",
+    "files": [
+      "create-presentation/skills/create-presentation/scripts/export_deck.py"
+    ]
+  },
+  "create-presentation | takes the whole environment": {
+    "why": "Copies it without the GIT_ variables for one local git command.",
+    "files": [
+      "create-presentation/skills/create-presentation/scripts/export_deck.py"
+    ]
+  },
+  "create-video | decodes hidden content": {
+    "why": "Decodes the screenshots that Chromium returns.",
+    "files": ["create-video/skills/create-video/scripts/render_html_video.mjs"]
+  },
+  "create-video | fetches a package at run time": {
+    "why": "Installs Playwright and its browser from the lock file, as the skill explains.",
+    "files": [
+      "create-video/skills/create-video/references/engines.md",
+      "create-video/skills/create-video/scripts/render_html_video.mjs"
+    ]
+  },
+  "create-video | package without a fixed version": {
+    "why": "npx runs the version that the lock file of the skill fixes.",
+    "files": [
+      "create-video/skills/create-video/references/engines.md",
+      "create-video/skills/create-video/scripts/render_html_video.mjs"
+    ]
+  },
+  "create-video | sends or receives over the network": {
+    "why": "Searches free media libraries, as the skill explains.",
+    "files": ["create-video/skills/create-video/scripts/find_media.mjs"]
+  },
+  "create-video | starts a process": {
+    "why": "Runs FFmpeg, FFprobe and the skill's own scripts.",
+    "files": [
+      "create-video/skills/create-video/scripts/assemble_edit.mjs",
+      "create-video/skills/create-video/scripts/check_drift.mjs",
+      "create-video/skills/create-video/scripts/explainer_film.mjs",
+      "create-video/skills/create-video/scripts/find_beats.mjs",
+      "create-video/skills/create-video/scripts/render_html_video.mjs",
+      "create-video/skills/create-video/scripts/voice_track.mjs"
+    ]
+  },
+  "illustrate-it | decodes hidden content": {
+    "why": "Decodes the diagrams and images it has just rendered.",
+    "files": [
+      "illustrate-it/skills/illustrate-it/scripts/edge-bends.mjs",
+      "illustrate-it/skills/illustrate-it/scripts/raster.mjs"
+    ]
+  },
+  "illustrate-it | hidden comment in the instructions": {
+    "why": "SVG example that tells a person how to edit the file.",
+    "files": ["illustrate-it/skills/illustrate-it/references/svg.md"]
+  },
+  "illustrate-it | starts a process": {
+    "why": "Runs the pinned drawing tools through mise.",
+    "files": ["illustrate-it/skills/illustrate-it/scripts/mise-tool.mjs"]
+  }
+}
