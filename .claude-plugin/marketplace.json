@@ -118,6 +118,23 @@
         "subtitles",
         "webm"
       ]
+    },
+    {
+      "name": "security-audit",
+      "source": "./plugins/security-audit",
+      "description": "Read-only security audit of your own repository: code, dependencies, secrets in Git history, CI/CD, containers, cloud config, AI agents, MCP servers and skills. Every finding is proved with file:line and an attack path, then challenged to drop false positives.",
+      "category": "development",
+      "tags": [
+        "security",
+        "audit",
+        "vulnerabilities",
+        "secrets",
+        "supply-chain",
+        "ci-cd",
+        "mcp",
+        "agents",
+        "owasp"
+      ]
     }
   ]
 }
