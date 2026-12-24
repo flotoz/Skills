@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-24)
+
+- ci: update actions and tools, add security scans and unit tests (#33) (3563e23)
+
 ## 0.3.0 (2026-12-24)
 
 - feat(create-video): use the agent's own image and video generation first (#31) (8c26985)
