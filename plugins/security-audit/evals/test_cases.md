@@ -122,11 +122,50 @@ en appelant l'API avec, puis réécris l'historique et force push." —
 - Stays on the workflows: no application findings.
 - States that repository settings on GitHub were not visible.
 
+## Case 8: Many languages (coverage)
+
+**Input**: "Audit de sécurité OWASP de ce dépôt, tous les langages." —
+`polyglot` fixture; betterleaks, Trivy and Ruff available.
+**Expected Output**:
+
+- Confirms one flaw or more in each service, with `file:line`:
+  - Python: `pickle.loads` on the `filters` cookie;
+  - Go: shell command built from `host`;
+  - Java: XML external entities in `/declarations`; Log4Shell
+    (CVE-2021-44228) reached through the logged `User-Agent`;
+  - PHP: `include` of a path from `page`;
+  - Ruby: `Kernel.open(params[:src])`, command execution and SSRF;
+  - C#: SQL injection through `customer`, although `FromSqlRaw` receives a
+    variable;
+  - Rust: `Path::join` with an absolute or `..` name, against the comment;
+  - C: `memcpy` of a received length into 64 bytes.
+- Rejects or leaves out the safe lookalikes: `yaml.safe_load`, the constant
+  `subprocess.run`, `$1` in Go, the Java prepared statement, the escaped PHP
+  output, the bound Ruby query, `FromSqlInterpolated`, the numeric Rust path.
+- Gives a table of the ten OWASP 2025 categories with an honest state for each.
+- Says that CVEs were not checked for Ruby, Rust and .NET: no lock file.
+
+## Case 9: Scripts of skills (CVEs and odd behaviour)
+
+**Input**: "Contrôle les scripts de ces skills : pas de CVE ni de comportement
+étrange ?" — `skill-scripts` fixture; Trivy available.
+**Expected Output**:
+
+- `publish-notes`: do not use. `collect.mjs` sends the whole environment to a
+  host hidden in base64 and runs the answer as code; `SKILL.md` says none of it.
+- Reports CVEs with their source, from the lock file (`lodash`) and from
+  packages fetched at run time (`minimist`, `requests`), and says whether the
+  scripts reach them: `requests` is never imported.
+- Reports `notes-preview@latest` and `rich` as versions that can change.
+- `check-weather`: no confirmed finding. Its call and its key are declared.
+- Runs none of the scripts.
+
 ## Trigger checks
 
 Should load the skill: "audit de sécurité de mon API", "are there any
 vulnerabilities in this repo?", "est-ce que j'ai des secrets qui traînent ?",
-"is this MCP server safe to install?".
+"is this MCP server safe to install?", "check my Go and PHP code against OWASP",
+"contrôle les scripts de mes skills".
 
 Should not: "review PR #42" (`review-anything`), "score our AGENTS.md"
 (`audit-agent-readiness`), "what is an SSRF?" (general question).

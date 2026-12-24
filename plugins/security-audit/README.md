@@ -8,9 +8,9 @@ releases tagged `security-audit-v*`
 
 ## Skills
 
-| Skill                                            | What it does                                                                                                                           |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [audit-security](skills/audit-security/SKILL.md) | Read-only audit of code, dependencies, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP servers and skills. |
+| Skill                                            | What it does                                                                                                                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [audit-security](skills/audit-security/SKILL.md) | Read-only audit, in any language, of code (OWASP), known CVEs, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP servers and the scripts of skills. |
 
 ## Prerequisites
 
@@ -18,7 +18,12 @@ None. The audit is deeper when these scanners are already installed; it never
 installs them, and says what is lost without them:
 [betterleaks](https://github.com/betterleaks/betterleaks) (secrets),
 [Trivy](https://trivy.dev/) (known vulnerabilities, misconfiguration),
-[zizmor](https://docs.zizmor.sh/) (GitHub Actions).
+[zizmor](https://docs.zizmor.sh/) (GitHub Actions),
+[Ruff](https://docs.astral.sh/ruff/) (Python),
+[hadolint](https://github.com/hadolint/hadolint) (Dockerfiles),
+[Opengrep](https://github.com/opengrep/opengrep) with your own rules (code
+patterns). Its scan script needs Node 20 or later; without it, the skill gives
+the agent the commands to run by hand.
 
 ## Install
 
@@ -66,7 +71,10 @@ Skills settings.
 - Tries to refute every candidate. What survives is reported with `file:line`,
   the attack path, a severity and the smallest fix; a suspicion with a missing
   fact is listed apart, without a severity.
-- Also vets a skill or an MCP server before you install it.
+- Knows the dangerous calls and common traps of JavaScript, Python, Go, Java, C#,
+  PHP, Ruby, Rust, C, C++, mobile, shell, SQL and Solidity.
+- Also vets a skill or an MCP server before you install it: known CVEs, packages
+  fetched at run time, hidden text and odd behaviour of its scripts.
 
 Limits: it reads source and never runs your code, contacts a deployed system,
 prints a secret or edits a file. It audits only systems you own. It does not
