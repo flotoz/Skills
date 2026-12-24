@@ -119,8 +119,8 @@ and motion blur enabled ([`3d-animation-and-sheets.md`](./3d-animation-and-sheet
 - Reveal lines from behind a mask in 0.6 to 0.8 s; no typewriter, no bounce. Leave
   each text on screen for its reading time (about 3 words per second) plus 1 s.
 - Sound: a low, sparse bed, and one precise sound per visible event, on its frame.
-  Without a licensed track, synthesise pads, sub hits and ticks into a WAV file
-  with a short script. No jingle. The renderer writes silent video, so add the sound after:
+  Without a licensed track, `scripts/make_sound.mjs` makes a plain bed and single
+  effects. No jingle. The renderer writes silent video, so add the sound after:
 
   ```bash
   ffmpeg -i silent.mp4 -i sound.wav -c:v copy -af loudnorm=I=-14:TP=-1.5 -ar 48000 -c:a aac -b:a 192k -shortest final.mp4

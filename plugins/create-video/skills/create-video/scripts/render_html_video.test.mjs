@@ -18,6 +18,7 @@ import {
   resolveFfmpegBinary,
   resolveRenderMode,
   validateOptions,
+  pipeFrames,
 } from "./render_html_video.mjs";
 
 describe("encoded colours", () => {
@@ -462,5 +463,44 @@ describe("sheetTimes", () => {
     const long = sheetTimes(6, 30000, cues(200));
     assert.equal(long.length, 48);
     assert.ok(long.at(-1) > 19000);
+  });
+});
+
+describe("pipeFrames", () => {
+  const limits = { totalFrames: 5, fps: 1, limitMs: 40 };
+  const fake = (freezeAt) => {
+    const log = { opened: 0, closed: 0, grabbed: 0, written: [] };
+    const open = async () => {
+      log.opened += 1;
+      let at;
+      return {
+        show: async (ms) => {
+          at = ms / 1000;
+          return at < 2 ? "still" : `moving ${at}`;
+        },
+        grab: () => {
+          log.grabbed += 1;
+          return freezeAt(at, log.opened)
+            ? new Promise(() => {})
+            : Promise.resolve(`frame ${at}`);
+        },
+        close: async () => (log.closed += 1),
+      };
+    };
+    return { log, open, write: async (png) => log.written.push(png) };
+  };
+
+  it("captures a still picture once and goes on after a frozen browser", async () => {
+    const { log, open, write } = fake((at, opened) => at === 3 && opened === 1);
+    await pipeFrames(open, write, limits);
+    assert.deepEqual(log.written, [
+      ...["frame 0", "frame 0", "frame 2", "frame 3", "frame 4"],
+    ]);
+    assert.deepEqual([log.opened, log.closed], [2, 2]);
+  });
+
+  it("gives up on a frame that always freezes", async () => {
+    const { open, write } = fake((at) => at === 1.5 || at === 2);
+    await assert.rejects(pipeFrames(open, write, limits), /stopped answering/);
   });
 });

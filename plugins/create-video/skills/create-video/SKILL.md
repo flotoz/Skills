@@ -10,7 +10,7 @@ description: >-
   clips and images with their licence. Use when the user asks to create,
   generate, edit raw footage (rushes), cut, clip, animate in 3D, build a turnaround sheet, or
   subtitle a video, trailer, reel, short, promo, or storyboard, or a YouTuber or
-  TikTok style explainer with an avatar (vidéo, montage, sous-titres,
+  TikTok style explainer, viral short or long documentary (vidéo, montage, sous-titres,
   planche personnage, vulgarisation, avatar). Not for single-flow UI bug captures (use
   illustrate-it).
 version: "0.2.0"
@@ -33,25 +33,24 @@ sheet with the user (they may delegate the creative choices, never the cost).
 `<skill-dir>` in the commands is the folder holding this file
 (`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's project.
 
-> **Simple UI bug capture?** Delegate single-flow WebM bug recordings to `illustrate-it`.
-
 ## 0. Mode Router (Aiguilleur) & Missing Questions
 
 Classify the request first, then ask **only the missing questions** for that
 path in **one grouped turn** (recommendation first; skip anything already
-stated in the prompt or repo context). A creative brief takes two more turns:
-3 story pitches, then 3 boards ([`references/story-and-boards.md`](./references/story-and-boards.md)).
+stated in the prompt or repo context). A creative brief takes two more turns, unless a path below
+replaces them: 3 story pitches, then 3 boards ([`references/story-and-boards.md`](./references/story-and-boards.md)).
 
 - **Path A — Create from scratch** (prompt, script, slides, HTML/Remotion, 3D,
   turnaround sheet, or GenAI)
-- **Path B — Edit existing footage** (cut, silence removal, scene split,
-  reframe, color grade/film filters, audio mastering, subtitles) — _skip
-  creative art-direction and viral script questions unless requested_
+- **Path B — Edit existing footage** (cut, scene split, reframe, film filters,
+  audio, subtitles) — _no art-direction or viral script questions unless requested_
 - **Path C — Hybrid** (existing footage + motion graphics / 3D / GenAI B-roll)
 - **Rushes to a finished video** (B or C): follow [`references/raw-footage-editing.md`](./references/raw-footage-editing.md);
   its paper edit replaces the pitches and boards. Missing clip, image or music: [`references/media-sources.md`](./references/media-sources.md)
-- **Creator video** (a presenter or avatar talks, illustrations and clips between): read
-  [`references/creator-video.md`](./references/creator-video.md); it replaces the pitches and boards
+- **Creator video** (a script told by a presenter or avatar, not yet shot): [`references/creator-video.md`](./references/creator-video.md).
+  **Explainer** (popular science, viral short, 3 to 20 min YouTube film with data and sources):
+  [`references/explainer-video.md`](./references/explainer-video.md). Both replace the pitches and boards.
+  Retention curve to read: section 9 of the explainer guide, no pipeline
 
 Check these dimensions and ask only what is unspecified:
 
@@ -63,8 +62,8 @@ Check these dimensions and ask only what is unspecified:
    (`480p` to `4K`, default `1080p`) and FPS (`24` cinema, `30` default, `60` action;
    challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,
    see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
-3. **Presenter _(Path A/C)_**: offer none, the user filmed, a drawn or animal avatar, a realistic
-   avatar, or other ([choices and costs](./references/creator-video.md)). **Message**: audience, one idea, and explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
+3. **Presenter _(Path A/C)_**: offer none, a voice alone, the user filmed, a drawn or animal avatar,
+   a realistic avatar, or other ([choices and costs](./references/creator-video.md)). **Message**: audience, one idea, and explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
 4. **Register & look**: **Professional** by default for business, technical, data or
    product subjects: no mascot, face on an object or cartoon; follow
    [`references/professional-motion.md`](./references/professional-motion.md). **Illustrated**
@@ -73,7 +72,7 @@ Check these dimensions and ask only what is unspecified:
 5. **Engine & budget**: Agent-native generation when available (section 1),
    else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
    Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (video, voice or music provider).
-6. **Audio & language**: Voiceover (human, local TTS, cloud TTS), music/SFX,
+6. **Audio & language**: whose voice, if the presenter choice has one; music/SFX,
    muted autoplay captions, and locale (`fr-FR`, `en-US`, bilingual).
 
 If invoked headlessly with no user present, refuse paid API calls and state every
@@ -97,17 +96,18 @@ Local engines keep: readable text/code/UI/charts, equations, exact geometry
 local/offline work. Without a native tool, use the table; see
 [`references/engines.md`](./references/engines.md) for setup and trade-offs.
 
-| Request                                   | Primary Engine                                                           | Why                                                                   |
-| :---------------------------------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| Text, code, UI, KPIs, slides → video      | **HTML + Playwright → FFmpeg** or **HyperFrames**                        | Crisp typography, deterministic, zero AI text hallucination.          |
-| React motion graphics / templates         | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.             |
-| Serious film: data, process, product      | **Studio template** (`templates/style-studio-film.html`) or **Blender**  | Real light, depth of field, motion blur; no cartoon.                  |
-| Creator video: avatar or face + inserts   | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                |
-| Studio 3D animation & 8-dir sprite sheets | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.    |
-| Math, algorithms, 3Blue1Brown explainers  | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                    |
-| Rushes → story, transitions, figures      | **`scripts/assemble_edit.mjs`** (`edit.json`)                            | One readable edit file for every length and format.                   |
-| One operation on footage (cut, silence…)  | **FFmpeg** + **Auto-Editor** / **PySceneDetect** / **MLT** / **Whisper** | Lossless/local, deterministic, zero cloud cost.                       |
-| Photorealistic B-roll / animate stills    | **External GenAI I2V/T2V** (or FFmpeg Ken Burns)                         | Locked 3×3 keyframe grid; never render body text in diffusion pixels. |
+| Request                                     | Primary Engine                                                           | Why                                                                    |
+| :------------------------------------------ | :----------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| Text, code, UI, KPIs, slides → video        | **HTML + Playwright → FFmpeg** or **HyperFrames**                        | Crisp typography, deterministic, zero AI text hallucination.           |
+| React motion graphics / templates           | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.              |
+| Serious film: data, process, product        | **Studio template** (`templates/style-studio-film.html`) or **Blender**  | Real light, depth of field, motion blur; no cartoon.                   |
+| Creator video: avatar or face + inserts     | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                 |
+| Studio 3D animation & 8-dir sprite sheets   | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.     |
+| Explainer with data and sources, any length | **`scripts/explainer_film.mjs`** (`film.json`)                           | Script, evidence and sources in one checked file, rendered by chapter. |
+| Math, algorithms, 3Blue1Brown explainers    | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                     |
+| Rushes → story, transitions, figures        | **`scripts/assemble_edit.mjs`** (`edit.json`)                            | One readable edit file for every length and format.                    |
+| One operation on footage (cut, silence…)    | **FFmpeg** + **Auto-Editor** / **PySceneDetect** / **MLT** / **Whisper** | Lossless/local, deterministic, zero cloud cost.                        |
+| Photorealistic B-roll / animate stills      | **External GenAI I2V/T2V** (or FFmpeg Ken Burns)                         | Locked 3×3 keyframe grid; never render body text in diffusion pixels.  |
 
 **Hard rules:**
 
@@ -122,10 +122,9 @@ local/offline work. Without a native tool, use the table; see
 
 1. **Probe** _(Path B/C)_: Inspect every input with `ffprobe` (codec, W×H, FPS,
    duration, audio, VFR vs. CFR). Never guess stream geometry.
-2. **Plan & Fact-Check**: Write `video-plan.json` (`title`, `destination`,
-   `aspectRatio`, `format`, `fps`, `targetDurationSec`, `engine`, optional
-   `structure: "viral"`, `factChecked: true`, `scenes`, audio, `estimatedCostUsd`,
-   and for a creative brief `decisions`: who chose the story, characters and style).
+2. **Plan & Fact-Check**: Write `video-plan.json`, or `film.json` alone for an explainer
+   (`title`, `destination`, `aspectRatio`, `format`, `fps`, `targetDurationSec`, `engine`, optional `structure: "viral"`,
+   `factChecked: true`, `scenes`, audio, `estimatedCostUsd`, and for a creative brief `decisions`: who chose the story, characters and style).
    - **Fact-check gate**: Verify every stat, chart, quote, code snippet, and
      illustration against a source before rendering, or label it explicitly as
      synthetic/illustrative ([`references/viral-structure-and-quality.md`](./references/viral-structure-and-quality.md)).
@@ -152,7 +151,7 @@ local/offline work. Without a native tool, use the table; see
 
    - **No locked style on a creative brief?** Make **3 boards** of the chosen story
      that differ in how the subject is filmed, or in character design and image style (starters in `templates/`),
-     and ask the user to pick or mix A/B/C. Delegated choices or creator video: one board.
+     and ask the user to pick or mix A/B/C. Delegated choices, creator video or explainer: one.
    - **Agent-native visuals**: the approved reference sheet is this gate; no clip
      is generated before it. Propose the 3 styles as native images.
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
@@ -177,10 +176,10 @@ local/offline work. Without a native tool, use the table; see
      across all scenes), min font size for target resolution, contrast ≥ 4.5:1
      (text) / ≥ 3:1 (graphics), zero clipped or overlapping text, safe zones
      respected.
-   - **Hook & pacing**: crisp hook within 3 s, pattern interrupts every 2–3 s on
-     viral shorts, no rapid flashing (> 3 flashes/s).
+   - **Hook & pacing**: crisp hook within 3 s, a visible change every 1.5–3 s on
+     shorts, no rapid flashing (> 3 flashes/s).
    - **Studio review** _(professional register)_: the seven questions of `professional-motion.md`.
-   - **Audio & captions**: `-14 LUFS` (web/YouTube) or `-16 LUFS` (mobile),
+   - **Audio & captions**: `-14 LUFS` (`-16` for a podcast),
      music ducked under VO, `SRT`/`WebVTT` or burnt-in captions provided.
 
 ## 3. Security, Privacy & Licensing

@@ -27,13 +27,14 @@ attached: ask for their folder and the questions of step 2 in the same message.
 
 1. **Log.** `ffprobe` every file. One contact sheet per clip, word-level transcript of
    every voice. Write a list: file, time, what happens, quality, usable or not. Look at
-   the pictures before judging a clip by its name.
+   the pictures before judging a clip by its name. No transcription tool: ask before installing one, and
+   mark every time of the plan as provisional.
 2. **Ask**, from what you saw: goal and audience, kind of video, length and format,
    moments to keep or remove, people who must not appear, brand, music.
 3. **Paper edit.** The story as a table: beat, exact words or action, file and times,
    picture over it, reason. Show it and wait for a yes; when the user
    delegated the choices, show it with the preview instead. Say which beat has no footage,
-   and offer to film it, find it or illustrate it.
+   and offer to film it, find it or illustrate it. One short clip: put this draft in the message of step 2.
 4. **Rough cut.** Only the voice, or only the action, in order. Judge it as a radio
    piece: is it clear with no picture?
 5. **Fine cut.** Word-precise cuts, pictures over the voice, sound overlaps, figures.
@@ -106,23 +107,24 @@ compete, keep the one that is true, even with a small defect.
 
 The straight cut is the default. An effect needs a reason: time, place, or idea changes.
 
-| Technique            | Use it to                                            | In `edit.json`                                                       |
-| :------------------- | :--------------------------------------------------- | :------------------------------------------------------------------- |
-| Straight cut         | Continue                                             | nothing                                                              |
-| J-cut                | Hear the next scene before seeing it                 | `audioLead: 0.4`                                                     |
-| L-cut                | Keep a voice over the next picture                   | `audioTail: 0.6`                                                     |
-| Cutaway (B-roll)     | Prove, or hide a cut in the voice                    | full-frame `overlays`, the voice continues                           |
-| Punch-in             | Stress a sentence, hide a jump cut                   | `zoom: [1.15, 1.15]`                                                 |
-| Slow push            | Build attention on a face or photo                   | `zoom: [1, 1.08]`                                                    |
-| Match cut            | Link two shapes, gestures or positions               | choose `in`/`out` and `focus` so that both subjects sit at one place |
-| Speed change         | Shorten waiting (x2 to x8), stretch a gesture (x0.5) | `speed`; film at 60 fps or more for slow motion                      |
-| Speed ramp           | Arrive on a gesture                                  | three clips in a row, for example x4, x1, x0.5                       |
-| Freeze frame         | Name a person, explain a detail                      | a still of the frame as an image clip                                |
-| Dissolve             | Time passes, memory                                  | `{"type": "fade", "duration": 0.6}`                                  |
-| Dip to black / white | Chapter ends / flash to a memory                     | `fadeblack` / `fadewhite`                                            |
-| Slide, wipe, push    | Lists, before and after, playful tone                | `slideleft`, `wipeleft`, `smoothleft`                                |
-| Blur or zoom         | Energy, social montage                               | `hblur`, `zoomin`, 0.2-0.3 s                                         |
-| Split screen, inset  | Compare, or react                                    | `overlays` with `box`                                                |
+| Technique            | Use it to                                            | In `edit.json`                                                                          |
+| :------------------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| Straight cut         | Continue                                             | nothing                                                                                 |
+| J-cut                | Hear the next scene before seeing it                 | `audioLead: 0.4`                                                                        |
+| L-cut                | Keep a voice over the next picture                   | `audioTail: 0.6`                                                                        |
+| Cutaway (B-roll)     | Prove, or hide a cut in the voice                    | full-frame `overlays`, the voice continues                                              |
+| Punch-in             | Stress a sentence, hide a jump cut                   | `zoom: [1.15, 1.15]`                                                                    |
+| Slow push            | Build attention on a face or photo                   | `zoom: [1, 1.08]`                                                                       |
+| Match cut            | Link two shapes, gestures or positions               | choose `in`/`out` and `focus` so that both subjects sit at one place                    |
+| Speed change         | Shorten waiting (x2 to x8), stretch a gesture (x0.5) | `speed`; film at 60 fps or more, or add `"smooth": true` to invent the missing pictures |
+| Speed ramp           | Arrive on a gesture                                  | `ramp: [4, 1]`, without the sound                                                       |
+| Freeze frame         | Name a person, explain a detail                      | `hold: 1.5` on the last frame                                                           |
+| Dissolve             | Time passes, memory                                  | `{"type": "fade", "duration": 0.6}`                                                     |
+| Dip to black / white | Chapter ends / flash to a memory                     | `fadeblack` / `fadewhite`                                                               |
+| Slide, wipe, push    | Lists, before and after, playful tone                | `slideleft`, `wipeleft`, `smoothleft`                                                   |
+| Blur or zoom         | Energy, social montage                               | `hblur`, `zoomin`, 0.2-0.3 s                                                            |
+| Accent on one moment | A beat, a surprise, a mistake                        | `effects`: `punch`, `shake`, `flash`, `glitch`                                          |
+| Split screen, inset  | Compare, or react                                    | `overlays` with `box`                                                                   |
 
 One family of effects per video, one direction of movement, and most cuts without effect.
 Every `type` is a transition of FFmpeg `xfade`; try a new one in a preview.
@@ -142,7 +144,10 @@ sentence. Remove false starts and repeated takes, keep the last complete one.
   node "<skill-dir>/scripts/render_html_video.mjs" metric.html metric.mov --preset shorts --fps 30 --duration 4
   ```
 
-- Lower thirds, arrows, quotes and highlighted documents use the same route. A figure that
+- [`templates/overlay-callouts.html`](../templates/overlay-callouts.html) explains what is on the picture: circle,
+  box, underline, arrow, label, lower third, spotlight on one area, and `hide` for private data. Take the
+  positions from a still of the final framing. They do not follow a moving subject: hold the frame, or keep them short.
+- Quotes and highlighted documents use the same route. A figure that
   carries the video deserves its own full-frame scene ([`professional-motion.md`](./professional-motion.md)).
 
 ## 7. Assemble with `edit.json`
@@ -202,6 +207,14 @@ node "<skill-dir>/scripts/assemble_edit.mjs" edit.json final.mp4
   sounds: leave silence as long as the transition after the last word.
 - `fit`: `crop` (default), `contain`, `blur`. `focus`: the point to keep, from 0 to 1. `filter`: any
   FFmpeg video filter, to match a shot. `format`: `youtube`, `shorts`, `portrait`, `square`, `cinema`.
+- `--check` needs every file to exist: render the overlays first, or leave them out of a draft.
+- A voice stays, slower or faster, between x0.5 and x2 and is dropped outside: keep slow motion away from speech.
+- `effects`: `[{ "type": "punch", "at": 0.6, "duration": 0.4, "amount": 1 }]`, `at` in seconds from the start of the
+  shot. One accent on the moment that deserves it, with its sound; never more than 3 flashes per second.
+- `stabilize: true` calms a shaky shot (it crops a little). `denoise: true` lowers a steady noise such as a fan.
+- An overlay takes `enter` (`left`, `right`, `top`, `bottom`) and, over a green or blue screen, `key: "#00ff00"`: read
+  the colour on the picture, no two screens are the same green. A speaker filmed on green: the new set is the
+  clip, the speaker is a keyed overlay, and the same file in `sfx` gives the voice.
 - `overlays` and `sfx`: with `"clip": 3`, `at` counts from the start of the third clip and follows it when the
   edit changes. Without `clip`, `at` is a time in the final video.
 - An overlay is silent: to hear the oven of a cutaway, add the same file to `sfx` with `in` and `duration`.
@@ -217,6 +230,11 @@ node "<skill-dir>/scripts/assemble_edit.mjs" edit.json final.mp4
   a transparent caption page rendered as `.mov`.
 - Phone footage in HDR gives a warning: convert it to SDR first, or the colours look flat.
 - The sound is mixed in memory: assemble a film longer than about 20 minutes in chapters.
+- Not done here: removing a background without a green screen, following a face or an object, text behind a
+  person, retouching. Say so, and name an editor that does it (CapCut, DaVinci Resolve): on the whole take
+  **before** the edit, so that the times stay true. Music from the CapCut
+  library is licensed for limited uses: read [its terms](https://www.capcut.com/clause/material-license-agreement)
+  before a video leaves CapCut or TikTok.
 - For a user who wants to go on in Premiere, Resolve or CapCut, hand over the edit file, the
   separate overlays and the printed timeline. No project file for these editors is exported.
 

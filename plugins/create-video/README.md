@@ -9,9 +9,9 @@ releases tagged `create-video-v*`
 
 ## Skills
 
-| Skill                                        | What it does                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [create-video](skills/create-video/SKILL.md) | Edits raw footage from an edit file (story, transitions, figures, music, every format), finds free media with its licence, and routes creation across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
+| Skill                                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [create-video](skills/create-video/SKILL.md) | Explains a subject in a short or a ten-minute film with checked sources, edits raw footage from an edit file (story, transitions, effects, callouts, figures, music, every format), finds free media with its licence, and routes creation across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
 
 ## Prerequisites
 
@@ -67,6 +67,8 @@ npx skills add flotoz/Skills --skill create-video -g
 /create-video Turn this article into a 30-second film with characters
 /create-video Make a TikTok explainer: an avatar tells it, with illustrations and clips in between
 /create-video Edit these rushes into a 45-second vertical and a 3-minute horizontal video, with our figures on screen
+/create-video Explain this subject in a 10-minute YouTube film with data and sources, then in a 45-second TikTok
+/create-video Here is the retention export of my video: what should I change?
 /create-video Find free clips to illustrate this script, with their licences
 /create-video Turn these figures into a serious, studio-quality film, no cartoon
 ```

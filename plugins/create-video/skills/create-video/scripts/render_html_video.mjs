@@ -32,6 +32,9 @@ async function loadPlaywright() {
   }
 }
 
+const STALL_LIMIT_MS = 45000; // far above the slowest honest frame
+const CLOSE_LIMIT_MS = 5000;
+const MAX_RESTARTS = 3;
 export const GPU_BASE_ARGS = [
   "--ignore-gpu-blocklist",
   "--enable-gpu-rasterization",
@@ -585,20 +588,89 @@ async function warnIfDraft(page) {
   }
 }
 
-async function pipeFrames(page, ffmpeg, totalFrames, fps, omitBackground) {
-  for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
-    const elapsedMs = (frame / fps) * MS_PER_SECOND;
-    await page.evaluate((ms) => window.__setVideoTime(ms), elapsedMs);
-    const png = await page.screenshot({ type: "png", omitBackground });
-    await writeFrame(ffmpeg, png);
+// PNG either way; the DevTools call trades file size for a faster encoder,
+// but it cannot return a transparent background.
+async function frameGrabber(page, omitBackground) {
+  if (omitBackground) {
+    return () => page.screenshot({ type: "png", omitBackground });
+  }
+  const session = await page.context().newCDPSession(page);
+  return async () => {
+    const { data } = await session.send("Page.captureScreenshot", {
+      format: "png",
+      optimizeForSpeed: true,
+    });
+    return Buffer.from(data, "base64");
+  };
+}
+
+// Runs one step of the browser, or fails when it no longer answers.
+export async function withLimit(step, limitMs) {
+  let timer;
+  try {
+    return await Promise.race([
+      step(),
+      new Promise((_, fail) => {
+        timer = setTimeout(
+          () => fail(new Error("the browser stopped answering")),
+          limitMs,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-async function renderViaFfmpeg(options, binary) {
-  const { chromium } = await loadPlaywright();
-  const totalFrames = Math.ceil(options.durationSec * options.fps);
+// A page draws any instant from its time alone, so a browser that freezes in a
+// long render is replaced and the film goes on from the same frame.
+export async function pipeFrames(
+  open,
+  write,
+  { totalFrames, fps, limitMs = STALL_LIMIT_MS },
+) {
+  let session = await open();
+  let restarts = 0;
+  // A page whose whole picture is in its markup (no canvas, no video, no CSS
+  // animation) says so: a frame with the same markup is not captured again.
+  let markup;
+  let png;
+  const step = async (elapsedMs) => {
+    const now = await session.show(elapsedMs);
+    if (!png || now === null || now !== markup) {
+      png = await session.grab();
+      markup = now;
+    }
+  };
+  try {
+    for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
+      const elapsedMs = (frame / fps) * MS_PER_SECOND;
+      try {
+        await withLimit(() => step(elapsedMs), limitMs);
+      } catch (error) {
+        restarts += 1;
+        if (restarts > MAX_RESTARTS) {
+          throw error;
+        }
+        console.warn(
+          `WARN  frame ${frame}: ${error.message}; browser restarted`,
+        );
+        await session.close();
+        session = await open();
+        png = undefined;
+        await withLimit(() => step(elapsedMs), limitMs);
+      }
+      await write(png);
+    }
+  } finally {
+    await session.close();
+  }
+}
+
+async function openForFrames(options, chromium) {
   const browser = await chromium.launch({ args: GPU_LAUNCH_ARGS });
-  let encoder;
+  const close = () =>
+    withLimit(() => browser.close(), CLOSE_LIMIT_MS).catch(() => {});
   try {
     const context = await browser.newContext({
       viewport: { width: options.width, height: options.height },
@@ -606,13 +678,44 @@ async function renderViaFfmpeg(options, binary) {
     });
     const page = await context.newPage();
     await preparePage(page, options.inputPath);
-    await warnIfDraft(page);
-    encoder = startFfmpeg(options, binary);
     const alpha = extname(options.outputPath).toLowerCase() === ALPHA_EXTENSION;
-    await pipeFrames(page, encoder.ffmpeg, totalFrames, options.fps, alpha);
+    return {
+      page,
+      close,
+      grab: await frameGrabber(page, alpha),
+      show: (ms) =>
+        page.evaluate(async (time) => {
+          await window.__setVideoTime(time);
+          return window.__videoMarkupOnly === true
+            ? document.documentElement.outerHTML
+            : null;
+        }, ms),
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+async function renderViaFfmpeg(options, binary) {
+  const { chromium } = await loadPlaywright();
+  const totalFrames = Math.ceil(options.durationSec * options.fps);
+  let encoder;
+  const open = async () => {
+    const session = await openForFrames(options, chromium);
+    if (!encoder) {
+      await warnIfDraft(session.page);
+      encoder = startFfmpeg(options, binary);
+    }
+    return session;
+  };
+  try {
+    await pipeFrames(open, (png) => writeFrame(encoder.ffmpeg, png), {
+      totalFrames,
+      fps: options.fps,
+    });
     encoder.ffmpeg.stdin.end();
     await encoder.done;
-    await context.close();
     return { frames: totalFrames, mode: "ffmpeg" };
   } catch (error) {
     if (encoder) {
@@ -621,8 +724,6 @@ async function renderViaFfmpeg(options, binary) {
     }
     const details = encoder ? encoder.readStderr() : "";
     throw new Error(details ? `${error.message}\n${details}` : error.message);
-  } finally {
-    await browser.close();
   }
 }
 

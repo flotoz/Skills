@@ -29,6 +29,17 @@ Official documentation behind [`native-generation.md`](./native-generation.md)
 - `https://antigravity.google/docs/sdk/tools/` — Antigravity built-in tools: image generation, no video tool listed
 - `https://platform.claude.com/docs/en/build-with-claude/vision` — Claude reads images and does not generate them
 
+Explainer practice behind [`explainer-video.md`](./explainer-video.md)
+(ideas studied 2026-12-24, no code copied):
+
+- `https://kurzgesagt.org/youtube/` — primary sources, experts, published source sheet
+- `https://support.google.com/youtube/answer/9314415`, `/9884579`, `/12340300` — retention report, chapters, titles and thumbnails
+- `https://ads.tiktok.com/help/article/creative-best-practices` — hook early, sound, safe zone (written for advertisers)
+- `https://github.com/Jakeschincariol/youtube-agent-skill` (MIT) — hooks scored, one loss and one change from a retention curve
+- `https://github.com/manoletre/explainer-video` and `https://github.com/baskb/explainer-video` (MIT) — script reviewed before the build
+- `https://github.com/iqbalatvideogen-png/johnny-harris-style` (MIT) — maps, documents and labels as evidence
+- `https://github.com/Vincentwei1021/anything2explainer` (licence unclear) — one spine, situation before definition
+
 Editing practice behind [`raw-footage-editing.md`](./raw-footage-editing.md)
 (ideas studied 2026-12-24, no code copied):
 

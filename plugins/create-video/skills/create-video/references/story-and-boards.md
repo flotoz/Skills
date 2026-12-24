@@ -75,7 +75,7 @@ A. <Title> (<story engine>, <tone>)
 - A process or a wait can be the opponent: give it a body. Never blame a person that
   the source does not blame.
 - Recommend one pitch and say why in a sentence.
-- For a social short, map the chosen story on the hook, problem, solution, CTA
+- Only if the user chose the viral structure, map the story on the hook, problem, solution, CTA
   roles of [`viral-structure-and-quality.md`](./viral-structure-and-quality.md).
 
 ## 3. Boards

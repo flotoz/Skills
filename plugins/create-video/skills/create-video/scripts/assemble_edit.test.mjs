@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
   duck,
+  effectFilter,
+  entrance,
   fitFilter,
   groupRuns,
   place,
@@ -49,6 +51,22 @@ describe("planTimeline", () => {
     ]);
     assert.equal(clips[1].end, 120);
     assert.equal(clips[1].out, 7);
+  });
+
+  it("counts a ramp by its mean speed and adds the frozen picture", () => {
+    const { clips, warnings } = plan([
+      { src: "a.mp4", in: 0, out: 4, ramp: [1, 3] },
+      { src: "b.mp4", in: 1, out: 2, hold: 1 },
+    ]);
+    assert.equal(clips[0].frames, 60);
+    assert.equal(clips[0].audible, false);
+    assert.match(warnings.join(), /1 to 3/);
+    assert.equal(clips[1].frames, 60);
+    assert.equal(clips[1].out, 2);
+    assert.throws(
+      () => plan([{ src: "a.mp4", in: 0, until: 1, hold: 1 }]),
+      /before the hold/,
+    );
   });
 
   it("refuses what the source cannot give", () => {
@@ -110,6 +128,17 @@ describe("assemble_edit parts", () => {
       groupRuns(clips).map((run) => run.items),
       [[0, 1], [2]],
     );
+  });
+
+  it("rejects an unknown effect or edge", () => {
+    const size = [1080, 1920];
+    assert.match(
+      effectFilter({ type: "flash", at: 1 }, size, 30),
+      /gte\(t,1\)/,
+    );
+    assert.throws(() => effectFilter({ type: "boom" }, size, 30), /punch/);
+    assert.throws(() => entrance({ src: "a", enter: "up" }, 0, 0), /bottom/);
+    assert.equal(entrance({ src: "a" }, 4, 6), "'4':'6'");
   });
 
   it("rejects an unknown fit", () => {
@@ -205,6 +234,37 @@ describe("assemble_edit on real files", { skip: !hasTools }, () => {
     const pcm = new Float32Array(new Uint8Array(stdout).buffer);
     const first = pcm.findIndex((v) => Math.abs(v) > 0.05) / 8000;
     assert.ok(Math.abs(first - 1.5) < 0.08, String(first));
+  });
+
+  it("renders ramps, holds, effects and a green screen", () => {
+    const film = at("fx.mp4");
+    const edit = at("fx.json");
+    spawnSync("ffmpeg", [
+      ...["-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=4"],
+      at("fx-source.mp4"),
+    ]);
+    const effects = ["flash", "shake", "punch", "glitch"].map((type, i) => ({
+      type,
+      at: i * 0.1,
+    }));
+    writeFileSync(
+      edit,
+      JSON.stringify({
+        format: "square",
+        clips: [
+          { src: "fx-source.mp4", in: 0, out: 2, ramp: [1, 3] },
+          { src: "fx-source.mp4", in: 2, out: 2.5, hold: 0.5, effects },
+        ],
+        overlays: [
+          {
+            ...{ src: "fx-source.mp4", at: 0.5, duration: 1 },
+            ...{ key: "#00ff00", enter: "left", box: [0, 0, 0.5, 0.5] },
+          },
+        ],
+      }),
+    );
+    assert.equal(runCli([edit, film, "--preview"]), 0);
+    assert.ok(Math.abs(probe(film).duration - 2) < 0.05);
   });
 
   it("never writes over a source", () => {

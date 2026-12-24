@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Transparent Callouts Overlay Starter</title>
+    <style>
+      :root {
+        --ink: #ffffff;
+        --accent: #ffb13d;
+        --panel: rgb(10 14 22 / 88%);
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        /* Keep it transparent: the footage plays underneath. */
+        background: transparent;
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .label,
+      .lower {
+        position: absolute;
+        padding: 1.6vmin 2.6vmin;
+        background: var(--panel);
+        font-size: 4.6vmin;
+        font-weight: 700;
+        line-height: 1.2;
+        max-width: 56vw;
+        text-wrap: balance;
+      }
+      .lower {
+        border-left: 0.9vmin solid var(--accent);
+      }
+      .lower small {
+        display: block;
+        font-size: 4.2vmin;
+        font-weight: 400;
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      id="ink"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    ></svg>
+    <script>
+      // ========================== EDIT THIS PART ==========================
+      // Positions and sizes go from 0 to 1 of the frame. at, until: seconds.
+      // circle, box, underline: x, y, w, h around the thing to show (centre x, y).
+      // arrow: from [x, y] to [x, y]. label, lower: left x, top y.
+      // spot: darkens everything except the area. hide: covers private data.
+      const CALLOUTS = [
+        { kind: "spot", x: 0.62, y: 0.4, w: 0.36, h: 0.2, at: 0.2, until: 3.8 },
+        { kind: "box", x: 0.62, y: 0.4, w: 0.36, h: 0.2, at: 0.4, until: 3.8 },
+        {
+          kind: "arrow",
+          from: [0.3, 0.62],
+          to: [0.44, 0.5],
+          at: 0.9,
+          until: 3.8,
+        },
+        {
+          kind: "label",
+          x: 0.1,
+          y: 0.63,
+          text: "The setting to change",
+          at: 1.1,
+          until: 3.8,
+        },
+      ];
+      // ====================================================================
+      const NS = "http://www.w3.org/2000/svg";
+      const W = innerWidth;
+      const H = innerHeight;
+      const U = Math.min(W, H) / 100;
+      const svg = document.getElementById("ink");
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const out = (x) => 1 - (1 - clamp(x)) ** 4;
+
+      function shape(tag, attributes) {
+        const el = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v);
+        svg.append(el);
+        return el;
+      }
+      // A stroke that is drawn, over a dark one that keeps it readable.
+      function stroke(d) {
+        const lines = [
+          { stroke: "rgb(0 0 0 / 55%)", "stroke-width": 1.7 * U },
+          { stroke: "var(--accent)", "stroke-width": 1 * U },
+        ].map((style) =>
+          shape("path", {
+            ...{ d, pathLength: 1, "stroke-dasharray": "1 1" },
+            ...style,
+          }),
+        );
+        return (k) => {
+          for (const line of lines) {
+            line.setAttribute("stroke-dashoffset", 1 - k);
+            line.style.visibility = k > 0 ? "visible" : "hidden";
+          }
+        };
+      }
+      const frame = ({ x, y, w, h }) => ({
+        l: (x - w / 2) * W,
+        t: (y - h / 2) * H,
+        r: (x + w / 2) * W,
+        b: (y + h / 2) * H,
+      });
+      function text({ kind, x, y, text, sub }) {
+        const el = document.createElement("div");
+        el.className = kind;
+        el.textContent = text;
+        if (sub) {
+          el.append(
+            Object.assign(document.createElement("small"), {
+              textContent: sub,
+            }),
+          );
+        }
+        el.style.left = `${x * 100}vw`;
+        el.style.top = `${y * 100}vh`;
+        document.body.append(el);
+        return (k) => {
+          el.style.opacity = k;
+          el.style.visibility = k > 0 ? "visible" : "hidden";
+          el.style.transform =
+            kind === "lower"
+              ? `translateX(${(k - 1) * 6}vmin)`
+              : `scale(${0.86 + 0.14 * k})`;
+        };
+      }
+      const KINDS = {
+        circle(c) {
+          const { l, t, r, b } = frame(c);
+          const [cx, cy, rx, ry] = [
+            (l + r) / 2,
+            (t + b) / 2,
+            (r - l) / 2,
+            (b - t) / 2,
+          ];
+          // A hand-made loop: it does not close exactly on its start.
+          const points = Array.from({ length: 73 }, (_, i) => {
+            const a = -2 + (i / 72) * 6.75;
+            const grow = 1 + 0.05 * (i / 72);
+            return `${cx + Math.cos(a) * rx * grow} ${cy + Math.sin(a) * ry * grow}`;
+          });
+          return stroke(`M${points.join("L")}`);
+        },
+        box(c) {
+          const { l, t, r, b } = frame(c);
+          return stroke(`M${l} ${t}H${r}V${b}H${l}Z`);
+        },
+        underline(c) {
+          const { l, r, b } = frame(c);
+          return stroke(
+            `M${l} ${b}Q${(l + r) / 2} ${b - 0.9 * U} ${r} ${b + 0.3 * U}`,
+          );
+        },
+        arrow({ from, to }) {
+          const [x0, y0, x1, y1] = [
+            from[0] * W,
+            from[1] * H,
+            to[0] * W,
+            to[1] * H,
+          ];
+          const [mx, my] = [
+            (x0 + x1) / 2 - (y1 - y0) * 0.18,
+            (y0 + y1) / 2 + (x1 - x0) * 0.18,
+          ];
+          const line = stroke(`M${x0} ${y0}Q${mx} ${my} ${x1} ${y1}`);
+          const a = Math.atan2(y1 - my, x1 - mx);
+          const wing = (s) =>
+            `${x1 - Math.cos(a + s) * 4.4 * U} ${y1 - Math.sin(a + s) * 4.4 * U}`;
+          const head = stroke(`M${wing(0.55)}L${x1} ${y1}L${wing(-0.55)}`);
+          return (k) => {
+            line(clamp(k / 0.75));
+            head(clamp((k - 0.7) / 0.3));
+          };
+        },
+        spot(c) {
+          const { l, t, r, b } = frame(c);
+          const el = shape("path", {
+            d: `M0 0H${W}V${H}H0ZM${l} ${t}V${b}H${r}V${t}Z`,
+            fill: "rgb(5 7 12 / 62%)",
+          });
+          return (k) => (el.style.opacity = k);
+        },
+        hide(c) {
+          const { l, t, r, b } = frame(c);
+          const el = shape("rect", {
+            ...{ x: l, y: t, width: r - l, height: b - t, fill: "#10141c" },
+          });
+          // Never faded: one readable frame is enough to leak a secret.
+          return (k) => (el.style.visibility = k > 0 ? "visible" : "hidden");
+        },
+        label: text,
+        lower: text,
+      };
+      const items = CALLOUTS.map((callout) => ({
+        ...callout,
+        set: KINDS[callout.kind](callout),
+      }));
+      window.__setVideoTime = (ms) => {
+        const t = ms / 1000;
+        for (const { kind, at = 0, until = Infinity, set } of items) {
+          const inside = t >= at && t < until;
+          const enter = out((t - at) / 0.55);
+          const leave = clamp((until - t) / 0.25);
+          if (kind === "hide") set(inside ? 1 : 0);
+          else set(inside ? Math.max(0.001, enter) * leave : 0);
+        }
+      };
+      window.__videoCheckTimes = items.map(
+        ({ at = 0, until }) =>
+          1000 * Math.min(at + 0.7, (until ?? Infinity) - 0.3),
+      );
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>

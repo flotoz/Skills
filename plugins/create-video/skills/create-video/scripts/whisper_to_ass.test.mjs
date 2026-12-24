@@ -37,11 +37,31 @@ describe("whisper_to_ass", () => {
     const ass = buildAssSubtitles(sample, { preset: "shorts", font: "Inter" });
     assert.match(ass, /PlayResX: 1080/);
     assert.match(ass, /PlayResY: 1920/);
-    assert.match(ass, /Style: Caption,Inter,64,.*90,170,420,1/);
+    assert.match(ass, /Style: Caption,Inter,72,.*90,170,420,1/);
     assert.match(
       ass,
       /\{\\c&H0000D4FF\}Stop\{\\c&H00FFFFFF\} changing fonts\./,
     );
+  });
+
+  it("keeps a phrase on screen between words, fits long words and colours keys", () => {
+    const words = [
+      { word: "Anticonstitutionnellement", start: 0, end: 0.4 },
+      { word: "secret", start: 0.8, end: 1 },
+    ];
+    const captions = buildAssSubtitles(
+      { segments: [{ words }] },
+      { style: "word", keyWords: ["Secret"] },
+    );
+    const [long, key] = captions.match(/^Dialogue.*$/gm);
+    assert.match(long, /\\fs\d+/);
+    assert.match(key, /\{\\c&H0000D4FF\}secret/);
+    const clean = buildAssSubtitles(
+      { segments: [{ words: words.slice(1) }] },
+      { style: "clean" },
+    );
+    assert.match(clean, /0:00:01\.35.*,,secret$/m);
+    assert.ok(parseCliArgs(["a", "b", "--style", "neon"]).error);
   });
 
   it("handles segment-only transcripts without word timestamps and runs CLI cleanly", () => {

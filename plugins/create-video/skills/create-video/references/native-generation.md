@@ -111,6 +111,9 @@ not in the bible. Copy the printed text to the plan's `styleAnchor`.
 
 ## 4. Approve the Sheet First
 
+Creator video or explainer: its contact sheet, with two or three native pictures in place, is the
+reference sheet. Ask for one approval, not two.
+
 1. Say how many images come before the approval, then generate **one reference
    sheet**: each character (front, 3/4, side, back, two expressions), the main set,
    and palette swatches. No labels in the pixels. A named style, even broad

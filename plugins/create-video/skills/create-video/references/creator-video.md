@@ -2,7 +2,8 @@
 
 Read this file for a YouTube or TikTok style explainer: someone talks, and pictures,
 interfaces or clips take over while the voice goes on. Also for "avatar qui raconte",
-"vidéo de vulgarisation", "style YouTubeur", faceless narration and talking-head edits.
+"style YouTubeur" and talking-head edits. Hooks, long films, data and sources, with or
+without a face: [`explainer-video.md`](./explainer-video.md).
 
 **Turns**, in place of the story pitches and the 3 boards:
 
@@ -59,13 +60,14 @@ Presenter?  A. None, no voice: pictures, text and music
 ```
 
 **Which one to recommend:** C or D when the user wants to be a creator, give an opinion or build a
-following; B for a lesson too long to read on screen; A in every other case, above all for data, products and
+following; B for an explainer or a lesson too long to read on screen; A in every other case, above all for data, products and
 feeds watched without sound. Skip the menu when the user already chose. An animal suits a light tone: on a
 serious subject, say so and let the user decide.
 
-**What follows:** B to E: this file (script, then one sheet). A:
+**What follows:** C to E: this file (script, then one sheet). B:
+[`explainer-video.md`](./explainer-video.md), also for an explainer without a voice. A:
 [`story-and-boards.md`](./story-and-boards.md), with the pictures of [`professional-motion.md`](./professional-motion.md)
-on a serious subject. Until the user answers, announce only the next step.
+on a serious subject. Until the user answers, announce only the next step (an explainer: its turns).
 
 **Format:** recommend vertical for "social networks" without more detail, horizontal for YouTube or a web
 page, `4:5` when LinkedIn is the main target. Both means two compositions, not one crop.

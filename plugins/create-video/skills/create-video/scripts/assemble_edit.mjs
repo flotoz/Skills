@@ -94,7 +94,14 @@ export function planTimeline(edit, info) {
     const name = `clip ${i + 1} (${clip.src})`;
     const image = isImage(clip.src);
     const source = info(clip.src);
-    const speed = clip.speed ?? 1;
+    const { ramp } = clip;
+    need(
+      !ramp || (ramp.length === 2 && ramp.every((v) => v > 0)),
+      `${name}: ramp is [start speed, end speed], above 0`,
+    );
+    const speed = ramp ? (ramp[0] + ramp[1]) / 2 : (clip.speed ?? 1);
+    const hold = Math.round((clip.hold ?? 0) * fps);
+    need(hold >= 0, `${name}: hold must be 0 or more`);
     const from = clip.in ?? 0;
     need(speed > 0, `${name}: speed must be above 0`);
     need(from >= 0, `${name}: in must be 0 or more`);
@@ -116,13 +123,14 @@ export function planTimeline(edit, info) {
     );
     const frames =
       clip.until === undefined
-        ? Math.round(((clip.out - from) / speed) * fps)
+        ? Math.round(((clip.out - from) / speed) * fps) + hold
         : Math.round(clip.until * fps) - start;
     need(frames > overlap, `${name}: shorter than its transition, or empty`);
     if (previous && previous.overlap + overlap > previous.frames) {
       throw new Error(`${name}: transition overlaps the one before`);
     }
-    const out = from + (frames / fps) * speed;
+    need(frames > hold, `${name}: nothing is left to play before the hold`);
+    const out = from + ((frames - hold) / fps) * speed;
     need(
       image || out <= source.duration + 1 / fps,
       `${name}: needs ${out.toFixed(2)}s of source, the file has ${source.duration.toFixed(2)}s`,
@@ -138,8 +146,11 @@ export function planTimeline(edit, info) {
       `${name}: no sound that early for audioLead ${lead}`,
     );
     const audible = !image && source.hasAudio && (clip.volume ?? 1) > 0;
-    if (audible && (speed < 0.5 || speed > 2)) {
-      warnings.push(`${name}: sound dropped at speed ${speed}`);
+    const keepsSound = !ramp && speed >= 0.5 && speed <= 2;
+    if (audible && !keepsSound) {
+      warnings.push(
+        `${name}: sound dropped at speed ${ramp?.join(" to ") ?? speed}`,
+      );
     }
     if (source.hdr) {
       warnings.push(
@@ -160,8 +171,8 @@ export function planTimeline(edit, info) {
     }
     clips.push({
       ...{ ...clip, image, speed, from, out, lead, tail, type, overlap },
-      ...{ start, frames, end: start + frames },
-      audible: audible && speed >= 0.5 && speed <= 2,
+      ...{ start, frames, hold, end: start + frames },
+      audible: audible && keepsSound,
     });
   });
 
@@ -220,14 +231,68 @@ export function fitFilter(fit, [w, h], focus = [0.5, 0.5]) {
   return `${cover},crop=${w}:${h}:(iw-ow)*${focus[0]}:(ih-oh)*${focus[1]}`;
 }
 
+// Seconds on screen of a source that goes from speed a to speed b.
+export function rampTime([a, b], length) {
+  if (Math.abs(b - a) < 1e-6) {
+    return `(PTS-STARTPTS)/${a}`;
+  }
+  const d = b - a;
+  return `((sqrt(${a * a}+${(2 * d) / length}*(PTS-STARTPTS)*TB)-${a})*${length / d})/TB`;
+}
+
+// Accents on one moment: "at" is in seconds from the start of the shot.
+const EFFECTS = {
+  flash: ({ at, amount }) =>
+    `eq=brightness='${0.55 * amount}*exp(-9*(t-${at}))*gte(t,${at})':eval=frame`,
+  glitch: ({ at, end, amount }) => {
+    const shift = Math.round(14 * amount);
+    return `rgbashift=rh=${shift}:bh=-${shift}:gv=${Math.round(shift / 3)}:enable='between(t,${at},${end})*lt(mod(t*11,2),1.2)'`;
+  },
+  shake: ({ at, end, amount }, [w, h]) => {
+    const [bigW, bigH] = [w, h].map((v) => Math.round((v * 1.06) / 2) * 2);
+    const fade = `${amount}*between(t,${at},${end})*(1-(t-${at})/${end - at})`;
+    return `scale=${bigW}:${bigH},crop=${w}:${h}:'(iw-ow)/2*(1+sin(t*71)*${fade})':'(ih-oh)/2*(1+cos(t*53)*${fade})'`;
+  },
+  punch: ({ at, amount }, [w, h], fps) =>
+    `scale=${w * 2}:${h * 2},zoompan=z='1+${0.16 * amount}*exp(-6*(on/${fps}-${at}))*gte(on/${fps},${at})':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s=${w}x${h}:fps=${fps}`,
+};
+
+export function effectFilter(effect, size, fps) {
+  const { type, at = 0, duration = 0.4, amount = 1 } = effect;
+  need(
+    EFFECTS[type],
+    `unknown effect "${type}": use ${Object.keys(EFFECTS).join(", ")}`,
+  );
+  need(
+    at >= 0 && duration > 0 && amount > 0 && amount <= 1,
+    `effect ${type}: at from 0, duration above 0, amount up to 1`,
+  );
+  return EFFECTS[type]({ at, end: at + duration, amount }, size, fps);
+}
+
 function clipFilter(clip, size, fps) {
   const [w, h] = size;
   const [fx, fy] = clip.focus ?? [0.5, 0.5];
+  const played = clip.frames - clip.hold;
   const steps = [
-    `setpts=(PTS-STARTPTS)/${clip.speed}`,
-    `fps=${fps}`,
+    ...(clip.stabilize
+      ? [`vidstabtransform=input=${clip.stabilize}:smoothing=15:optzoom=1`]
+      : []),
+    clip.ramp
+      ? `setpts='${rampTime(clip.ramp, played / fps)}'`
+      : `setpts=(PTS-STARTPTS)/${clip.speed}`,
+    // "smooth" invents the pictures that a slowed shot lacks.
+    clip.smooth
+      ? `minterpolate=fps=${fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1`
+      : `fps=${fps}`,
     fitFilter(clip.fit, size, [fx, fy]),
   ];
+  if (clip.hold) {
+    steps.push(
+      `trim=end_frame=${played}`,
+      `tpad=stop_mode=clone:stop_duration=${clip.hold / fps}`,
+    );
+  }
   if (clip.zoom) {
     const [a, b] = clip.zoom;
     need(a >= 1 && b >= 1, `${clip.src}: zoom values start at 1`);
@@ -236,11 +301,35 @@ function clipFilter(clip, size, fps) {
       `zoompan=z='${a}+(${b - a})*on/${clip.frames}':x='(iw-iw/zoom)*${fx}':y='(ih-ih/zoom)*${fy}':d=1:s=${w}x${h}:fps=${fps}`,
     );
   }
+  for (const effect of clip.effects ?? []) {
+    steps.push(effectFilter(effect, size, fps));
+  }
   if (clip.filter) {
     steps.push(clip.filter);
   }
   steps.push("tpad=stop_mode=clone:stop_duration=1", "setsar=1", BT709);
   return steps.join(",");
+}
+
+// First pass of the stabiliser: it writes the movements of the camera.
+function readMovement(clip, i, folder, path) {
+  const binary = bundledFfmpeg();
+  need(
+    binary,
+    "stabilize needs the pinned FFmpeg: run npm ci in the scripts folder of the skill",
+  );
+  const file = `motion${i}.trf`;
+  const length = String(clip.out - clip.from + 0.5);
+  ffmpeg(
+    [
+      ...["-ss", String(clip.from), "-t", length, "-i", path(clip.src)],
+      ...["-vf", `vidstabdetect=shakiness=6:result=${file}`],
+      ...["-f", "null", "-"],
+    ],
+    { cwd: folder },
+    binary,
+  );
+  return { file, binary };
 }
 
 function renderClips(plan, size, folder, preview, path) {
@@ -249,15 +338,23 @@ function renderClips(plan, size, folder, preview, path) {
     const input = clip.image
       ? ["-loop", "1", "-framerate", String(plan.fps)]
       : ["-ss", String(clip.from)];
+    const motion =
+      clip.stabilize && !clip.image
+        ? readMovement(clip, i, folder, path)
+        : undefined;
     ffmpeg(
       [
         ...[...input, "-i", path(clip.src), "-an", "-sn"],
-        ...["-filter_complex", clipFilter(clip, size, plan.fps)],
+        ...[
+          "-filter_complex",
+          clipFilter({ ...clip, stabilize: motion?.file }, size, plan.fps),
+        ],
         ...["-frames:v", String(clip.frames), "-c:v", "libx264"],
         ...["-crf", preview ? "23" : "10", "-preset", "veryfast"],
         file,
       ],
       { cwd: folder },
+      motion?.binary,
     );
     return file;
   });
@@ -278,6 +375,33 @@ export function groupRuns(clips) {
     runs.at(-1).items.push(i);
   });
   return runs;
+}
+
+// Green or blue screen of an overlay.
+function keyFilter({ src, key }) {
+  if (!key) {
+    return "";
+  }
+  need(/^#[0-9a-f]{6}$/i.test(key), `${src}: key is a colour such as #00ff00`);
+  const value = Number.parseInt(key.slice(1), 16);
+  const type = (value & 255) > ((value >> 8) & 255) ? "blue" : "green";
+  return `chromakey=0x${key.slice(1)}:0.17:0.06,despill=${type},`;
+}
+
+// Slides an overlay in from an edge, fast then slow.
+export function entrance({ src, enter, at }, x, y) {
+  const left = `pow(max(0,1-(t-${at})/0.4),3)`;
+  const paths = {
+    left: [`${x}-(${x}+w)*${left}`, y],
+    right: [`${x}+(W-${x})*${left}`, y],
+    top: [x, `${y}-(${y}+h)*${left}`],
+    bottom: [x, `${y}+(H-${y})*${left}`],
+  };
+  need(
+    !enter || paths[enter],
+    `${src}: enter is one of ${Object.keys(paths).join(", ")}`,
+  );
+  return (paths[enter] ?? [x, y]).map((v) => `'${v}'`).join(":");
 }
 
 function joinPicture(edit, plan, size, folder, files, preview, path) {
@@ -315,8 +439,8 @@ function joinPicture(edit, plan, size, folder, files, preview, path) {
       ? `,fade=t=in:d=${fade}:alpha=1,fade=t=out:st=${item.duration - fade}:d=${fade}:alpha=1`
       : "";
     graph.push(
-      `[${runs.length + i}:v]setpts=PTS-STARTPTS,fps=${fps},format=rgba,${fitFilter(item.fit, box, item.focus)}${fades},setpts=PTS+${item.at}/TB[o${i}]`,
-      `[${last}][o${i}]overlay=${Math.round(x * size[0])}:${Math.round(y * size[1])}:eof_action=pass[v${i}]`,
+      `[${runs.length + i}:v]setpts=PTS-STARTPTS,fps=${fps},${keyFilter(item)}format=rgba,${fitFilter(item.fit, box, item.focus)}${fades},setpts=PTS+${item.at}/TB[o${i}]`,
+      `[${last}][o${i}]overlay=${entrance(item, Math.round(x * size[0]), Math.round(y * size[1]))}:eof_action=pass[v${i}]`,
     );
     last = `v${i}`;
   });
@@ -424,7 +548,8 @@ function mixSound(edit, plan, folder, path) {
     if (!clip.audible) {
       return;
     }
-    const length = clip.frames / plan.fps + clip.lead + clip.tail;
+    const played = clip.frames - clip.hold;
+    const length = played / plan.fps + clip.lead + clip.tail;
     const next = plan.clips[i + 1];
     place(
       clip.ambience ? ambience : voice,
@@ -432,7 +557,7 @@ function mixSound(edit, plan, folder, path) {
         path(clip.src),
         clip.from - clip.lead * clip.speed,
         length * clip.speed,
-        `atempo=${clip.speed}`,
+        `${clip.denoise ? "highpass=f=80,afftdn=nr=12:nf=-35:tn=1," : ""}atempo=${clip.speed}`,
       ),
       clip.start / plan.fps - clip.lead,
       {
