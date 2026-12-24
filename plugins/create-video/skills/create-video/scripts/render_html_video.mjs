@@ -391,15 +391,27 @@ export function buildFfmpegArgs(
   const isMp4 = extname(outputPath).toLowerCase() === ".mp4";
   if (extname(outputPath).toLowerCase() === ALPHA_EXTENSION) {
     return [
-      ...["-y", "-f", "image2pipe", "-vcodec", "png", "-r", String(fps)],
-      ...[
-        "-i",
-        "-",
-        "-vf",
-        "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
-      ],
-      ...["-colorspace", "bt709", "-an", "-c:v", "prores_ks"],
-      ...["-profile:v", "4444", "-pix_fmt", "yuva444p10le", outputPath],
+      "-y",
+      "-f",
+      "image2pipe",
+      "-vcodec",
+      "png",
+      "-r",
+      String(fps),
+      "-i",
+      "-",
+      "-vf",
+      "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
+      "-colorspace",
+      "bt709",
+      "-an",
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "4444",
+      "-pix_fmt",
+      "yuva444p10le",
+      outputPath,
     ];
   }
   const baseArgs = [

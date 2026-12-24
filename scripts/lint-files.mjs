@@ -22,10 +22,7 @@ const run = (command, parameters) =>
   spawnSync(command, parameters, { cwd: ROOT, stdio: "inherit" });
 
 if (linter === "shellcheck") {
-  const { error, status } = run("mise", [
-    ...["exec", "--", "shellcheck"],
-    ...files,
-  ]);
+  const { error, status } = run("mise", ["exec", "--", "shellcheck", ...files]);
   if (error) console.error(`mise did not start shellcheck: ${error.message}`);
   process.exit(status ?? 1);
 }
@@ -33,7 +30,10 @@ if (linter === "shellcheck") {
 const script = join(ROOT, "scripts", "lint-powershell.ps1");
 for (const shell of ["pwsh", "powershell"]) {
   const { error, status } = run(shell, [
-    ...["-NoProfile", "-NonInteractive", "-File", script],
+    "-NoProfile",
+    "-NonInteractive",
+    "-File",
+    script,
     ...files,
   ]);
   if (error?.code === "ENOENT") continue;

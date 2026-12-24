@@ -319,7 +319,7 @@ def check_sources(slides: list[Slide], sections: list[str]) -> list[str]:
 
 
 def blend(rgb: list[int], alpha: float, under: tuple[float, float, float]) -> tuple[float, float, float]:
-    return tuple(alpha * top + (1 - alpha) * bottom for top, bottom in zip(rgb, under))
+    return tuple(alpha * top + (1 - alpha) * bottom for top, bottom in zip(rgb, under, strict=True))
 
 
 def luminance(rgb: tuple[float, float, float]) -> float:
@@ -382,9 +382,12 @@ def inside_git_work_tree(path: Path) -> bool:
     existing = next(p for p in (path.expanduser().resolve(), *path.expanduser().resolve().parents) if p.exists())
     if existing.is_file():
         existing = existing.parent
+    git = shutil.which("git")
+    if not git:
+        sys.exit("git not found on PATH: install it, it tells whether the deck folder is tracked.")
     clean = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     found = subprocess.run(
-        ["git", "-C", str(existing), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, env=clean
+        [git, "-C", str(existing), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, env=clean
     )
     return found.stdout.strip() == "true"
 

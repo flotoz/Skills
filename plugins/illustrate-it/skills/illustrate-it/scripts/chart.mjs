@@ -353,8 +353,10 @@ const flowColumns = (spec, nodes) => {
   for (let pass = 0; pass <= nodes.length; pass++) {
     let moved = false;
     for (const { source, target } of spec.links)
-      if (column.get(target) < column.get(source) + 1)
-        (column.set(target, column.get(source) + 1), (moved = true));
+      if (column.get(target) < column.get(source) + 1) {
+        column.set(target, column.get(source) + 1);
+        moved = true;
+      }
     if (!moved) return column;
   }
   return null; // still moving after |nodes| passes: a cycle

@@ -1,24 +1,4 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "categories": {
-    "correctness": "error",
-    "suspicious": "off"
-  },
-  "ignorePatterns": ["dist", "**/evals/out", "**/evals/results"],
-  "rules": {
-    "unicorn/no-useless-spread": "off",
-    "unicorn/prefer-string-starts-ends-with": "off",
-    "unicorn/no-new-array": "off"
-  },
-  "overrides": [
-    {
-      "files": ["plugins/illustrate-it/skills/illustrate-it/scripts/*.mjs"],
-      "rules": {
-        "no-unused-expressions": "off",
-        "no-unused-vars": "off",
-        "no-useless-escape": "off",
-        "unicorn/no-useless-fallback-in-spread": "off"
-      }
-    }
-  ]
+  "categories": { "correctness": "error" }
 }

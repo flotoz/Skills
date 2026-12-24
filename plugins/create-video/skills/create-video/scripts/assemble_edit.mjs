@@ -65,9 +65,13 @@ function bundledFfmpeg() {
 
 export function probe(path) {
   const { stdout } = run("ffprobe", [
-    ...["-v", "error", "-show_entries"],
+    "-v",
+    "error",
+    "-show_entries",
     "format=duration:stream=codec_type,color_transfer",
-    ...["-of", "json", path],
+    "-of",
+    "json",
+    path,
   ]);
   const { format, streams = [] } = JSON.parse(stdout);
   const video = streams.find((s) => s.codec_type === "video");
@@ -170,8 +174,19 @@ export function planTimeline(edit, info) {
       warnings.push(`${name}: under 0.25 s on screen`);
     }
     clips.push({
-      ...{ ...clip, image, speed, from, out, lead, tail, type, overlap },
-      ...{ start, frames, hold, end: start + frames },
+      ...clip,
+      image,
+      speed,
+      from,
+      out,
+      lead,
+      tail,
+      type,
+      overlap,
+      start,
+      frames,
+      hold,
+      end: start + frames,
       audible: audible && keepsSound,
     });
   });
@@ -322,9 +337,17 @@ function readMovement(clip, i, folder, path) {
   const length = String(clip.out - clip.from + 0.5);
   ffmpeg(
     [
-      ...["-ss", String(clip.from), "-t", length, "-i", path(clip.src)],
-      ...["-vf", `vidstabdetect=shakiness=6:result=${file}`],
-      ...["-f", "null", "-"],
+      "-ss",
+      String(clip.from),
+      "-t",
+      length,
+      "-i",
+      path(clip.src),
+      "-vf",
+      `vidstabdetect=shakiness=6:result=${file}`,
+      "-f",
+      "null",
+      "-",
     ],
     { cwd: folder },
     binary,
@@ -344,13 +367,21 @@ function renderClips(plan, size, folder, preview, path) {
         : undefined;
     ffmpeg(
       [
-        ...[...input, "-i", path(clip.src), "-an", "-sn"],
-        ...[
-          "-filter_complex",
-          clipFilter({ ...clip, stabilize: motion?.file }, size, plan.fps),
-        ],
-        ...["-frames:v", String(clip.frames), "-c:v", "libx264"],
-        ...["-crf", preview ? "23" : "10", "-preset", "veryfast"],
+        ...input,
+        "-i",
+        path(clip.src),
+        "-an",
+        "-sn",
+        "-filter_complex",
+        clipFilter({ ...clip, stabilize: motion?.file }, size, plan.fps),
+        "-frames:v",
+        String(clip.frames),
+        "-c:v",
+        "libx264",
+        "-crf",
+        preview ? "23" : "10",
+        "-preset",
+        "veryfast",
         file,
       ],
       { cwd: folder },
@@ -432,7 +463,10 @@ function joinPicture(edit, plan, size, folder, files, preview, path) {
       ...(isImage(item.src)
         ? ["-loop", "1", "-framerate", String(fps)]
         : ["-ss", String(item.in ?? 0)]),
-      ...["-t", String(item.duration), "-i", path(item.src)],
+      "-t",
+      String(item.duration),
+      "-i",
+      path(item.src),
     );
     const fade = Math.min(item.fade ?? 0, item.duration / 2);
     const fades = fade
@@ -455,10 +489,19 @@ function joinPicture(edit, plan, size, folder, files, preview, path) {
     ffmpeg(
       [
         ...args,
-        ...["-filter_complex", graph.join(";"), "-map", "[out]"],
-        ...["-frames:v", String(total), "-c:v", "libx264"],
-        ...["-crf", preview ? "27" : "18"],
-        ...["-preset", preview ? "ultrafast" : "medium", "picture.mp4"],
+        "-filter_complex",
+        graph.join(";"),
+        "-map",
+        "[out]",
+        "-frames:v",
+        String(total),
+        "-c:v",
+        "libx264",
+        "-crf",
+        preview ? "27" : "18",
+        "-preset",
+        preview ? "ultrafast" : "medium",
+        "picture.mp4",
       ],
       { cwd: folder },
       binary,
@@ -481,16 +524,22 @@ function joinPicture(edit, plan, size, folder, files, preview, path) {
 // Keeps the silence of a sound track that starts after the picture.
 function decode(path, from, duration, filter = "anull") {
   const { stdout } = ffmpeg([
-    ...["-ss", String(from), "-t", String(duration), "-i", path, "-vn"],
-    ...[
-      "-af",
-      `aresample=async=1:first_pts=0,${filter}`,
-      "-ac",
-      String(CHANNELS),
-      "-ar",
-      String(RATE),
-    ],
-    ...["-f", "f32le", "-"],
+    "-ss",
+    String(from),
+    "-t",
+    String(duration),
+    "-i",
+    path,
+    "-vn",
+    "-af",
+    `aresample=async=1:first_pts=0,${filter}`,
+    "-ac",
+    String(CHANNELS),
+    "-ar",
+    String(RATE),
+    "-f",
+    "f32le",
+    "-",
   ]);
   return new Float32Array(
     stdout.buffer.slice(
@@ -602,8 +651,16 @@ function mixSound(edit, plan, folder, path) {
   const { stderr } = run(
     "ffmpeg",
     [
-      ...["-hide_banner", "-nostats", ...raw, "-i", "-"],
-      ...["-af", `${target}:print_format=json`, "-f", "null", "-"],
+      "-hide_banner",
+      "-nostats",
+      ...raw,
+      "-i",
+      "-",
+      "-af",
+      `${target}:print_format=json`,
+      "-f",
+      "null",
+      "-",
     ],
     { input },
   );
@@ -693,10 +750,18 @@ export function runCli(argv) {
     joinPicture(edit, plan, size, folder, files, preview, path);
     const sound = mixSound(edit, plan, folder, path);
     ffmpeg([
-      ...["-i", join(folder, "picture.mp4")],
+      "-i",
+      join(folder, "picture.mp4"),
       ...(sound ? ["-i", join(folder, "sound.wav")] : []),
-      ...["-c:v", "copy", "-c:a", "aac", "-b:a", "192k"],
-      ...["-movflags", "+faststart", resolve(output)],
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "-movflags",
+      "+faststart",
+      resolve(output),
     ]);
     const made = probe(resolve(output)).duration;
     need(

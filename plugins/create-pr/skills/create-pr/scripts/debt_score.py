@@ -10,6 +10,7 @@ Usage: debt_score.py [base] [--accidental SCOPE[+irreversible] EVIDENCE]..., bas
 
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -320,7 +321,10 @@ def main(arguments: list[str]) -> None:
         judged = [judged_item(scope, evidence) for scope, evidence in options.accidental]
     except argparse.ArgumentTypeError as error:
         parser.error(str(error))
-    command = ["git", "diff", "-U0", f"{options.base}...HEAD", "--"]
+    git = shutil.which("git")
+    if not git:
+        parser.error("git not found on PATH")
+    command = [git, "diff", "-U0", f"{options.base}...HEAD", "--"]
     diff = subprocess.run(command, capture_output=True, text=True, check=True).stdout
     print(fold(score(diff, judged)))
 

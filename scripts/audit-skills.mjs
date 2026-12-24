@@ -59,7 +59,7 @@ for (const { tool, area, state, detail } of report.tools)
 
 // Evals and tests never ship or never run at a user's request.
 const ships = (file) =>
-  /^[^/]+\/skills\//.test(file) && !/\.test\.mjs$/.test(file);
+  /^[^/]+\/skills\//.test(file) && !file.endsWith(".test.mjs");
 const seen = new Map();
 const record = (signal, file, lines) => {
   if (!ships(file)) return;
@@ -98,7 +98,8 @@ for (const [key, { why, files }] of Object.entries(reviewed)) {
       errors.push(`${REVIEWED}: "${key}" no longer applies to ${file}`);
 }
 for (const { rule, where } of report.candidates)
-  if (/^fetched at run time:/.test(where)) errors.push(`${rule}: ${where}`);
+  if (where.startsWith("fetched at run time:"))
+    errors.push(`${rule}: ${where}`);
 
 if (errors.length) {
   console.error(

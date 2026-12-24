@@ -310,7 +310,7 @@ for (const file of files) {
     const at = `${show(file)}:${index + 1}`;
     collectPackages(line, at);
     // Python scripts can declare their packages in a comment (PEP 723).
-    if (/^# \/\/\/ script/.test(line)) inlineScript = true;
+    if (line.startsWith("# /// script")) inlineScript = true;
     else if (/^# \/\/\/\s*$/.test(line)) inlineScript = false;
     else if (inlineScript && !/requires-python/.test(line))
       for (const [, spec] of line.matchAll(/["']([^"']+)["']/g))
@@ -422,10 +422,19 @@ else {
         [
           mode,
           T,
-          ...["-c", join(OUT, "secrets.toml"), "-i", OUT],
-          ...["--ignore-gitleaks-allow", "--redact", "--no-banner"],
-          ...["--report-format", "json", "--report-path", join(OUT, report)],
-          ...["--exit-code", "0"],
+          "-c",
+          join(OUT, "secrets.toml"),
+          "-i",
+          OUT,
+          "--ignore-gitleaks-allow",
+          "--redact",
+          "--no-banner",
+          "--report-format",
+          "json",
+          "--report-path",
+          join(OUT, report),
+          "--exit-code",
+          "0",
         ],
         () => {
           const found = existsSync(join(OUT, report))
@@ -452,11 +461,24 @@ const trivyScan = (target, report, scanners, area, origin = "") =>
     area,
     trivy,
     [
-      ...["fs", "--scanners", scanners, "--include-dev-deps"],
-      ...["--config", "", "--ignorefile", "", "--offline-scan"],
-      ...["--disable-telemetry", "--skip-version-check", "--quiet"],
-      ...["--list-all-pkgs", "--format", "json"],
-      ...["-o", join(OUT, report), target],
+      "fs",
+      "--scanners",
+      scanners,
+      "--include-dev-deps",
+      "--config",
+      "",
+      "--ignorefile",
+      "",
+      "--offline-scan",
+      "--disable-telemetry",
+      "--skip-version-check",
+      "--quiet",
+      "--list-all-pkgs",
+      "--format",
+      "json",
+      "-o",
+      join(OUT, report),
+      target,
     ],
     () => {
       const found = json(report).Results ?? [];
@@ -581,9 +603,19 @@ if (counts.Python) {
         "Python patterns",
         ruff,
         [
-          ...["check", "--isolated", "--ignore-noqa", "--no-cache"],
-          ...["--no-respect-gitignore", "--select", "S", "--ignore", "S101"],
-          ...["--output-format", "json", "--exit-zero", T],
+          "check",
+          "--isolated",
+          "--ignore-noqa",
+          "--no-cache",
+          "--no-respect-gitignore",
+          "--select",
+          "S",
+          "--ignore",
+          "S101",
+          "--output-format",
+          "json",
+          "--exit-zero",
+          T,
         ],
         (stdout) => {
           writeFileSync(join(OUT, "ruff.json"), stdout);
@@ -617,8 +649,13 @@ if (dockerfiles.length) {
         "Dockerfiles",
         hadolint,
         [
-          ...["-c", join(OUT, "hadolint.yaml"), "--disable-ignore-pragma"],
-          ...["--no-fail", "-f", "json", ...dockerfiles],
+          "-c",
+          join(OUT, "hadolint.yaml"),
+          "--disable-ignore-pragma",
+          "--no-fail",
+          "-f",
+          "json",
+          ...dockerfiles,
         ],
         (stdout) => {
           writeFileSync(join(OUT, "hadolint.json"), stdout);
@@ -663,8 +700,15 @@ else {
       "code patterns, all languages",
       patterns,
       [
-        ...["scan", "--config", rules, "--json", "--quiet"],
-        ...["--disable-nosem", "--no-git-ignore", ...ignore, T],
+        "scan",
+        "--config",
+        rules,
+        "--json",
+        "--quiet",
+        "--disable-nosem",
+        "--no-git-ignore",
+        ...ignore,
+        T,
       ],
       (stdout) => {
         writeFileSync(join(OUT, `${tool}.json`), stdout);

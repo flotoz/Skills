@@ -156,8 +156,15 @@ describe("shipped templates", { skip: await missing() }, () => {
     const run = spawnSync(
       process.execPath,
       [
-        ...[SCRIPT, file, "--lint", "--frames", "3"],
-        ...["--duration", "8", "--preset", "480p"],
+        SCRIPT,
+        file,
+        "--lint",
+        "--frames",
+        "3",
+        "--duration",
+        "8",
+        "--preset",
+        "480p",
       ],
       { encoding: "utf8" },
     );

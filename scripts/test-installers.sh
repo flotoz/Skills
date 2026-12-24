@@ -19,8 +19,7 @@ check() {
   if "$@"; then echo "✅ $name"; else echo "❌ $name"; failures=$((failures + 1)); fi
 }
 
-# shellcheck disable=SC2012 # the names are skill names: letters, digits, hyphens
-skills_in() { ls "$1" 2>/dev/null | sort | tr '\n' ' '; }
+skills_in() { (cd "$1" 2>/dev/null && printf '%s\n' * | sort | tr '\n' ' '); }
 all_skills="$(for dir in "$ROOT"/plugins/*/skills/*/; do basename "$dir"; done | sort | tr '\n' ' ')"
 
 # run <home> <path> <args…>: runs the root installer, output in $out, status in $status.

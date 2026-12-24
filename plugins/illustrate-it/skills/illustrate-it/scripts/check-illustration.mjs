@@ -135,9 +135,10 @@ const extractDiagrams = (path, text) => {
   text.split("\n").forEach((line, index) => {
     if (!current && /^\s*```mermaid\s*$/.test(line))
       current = { start: index + 2, lines: [] };
-    else if (current && /^\s*```\s*$/.test(line))
-      (diagrams.push(current), (current = null));
-    else if (current) current.lines.push(line);
+    else if (current && /^\s*```\s*$/.test(line)) {
+      diagrams.push(current);
+      current = null;
+    } else if (current) current.lines.push(line);
   });
   return diagrams;
 };
@@ -422,7 +423,7 @@ const parseRules = (css) =>
 const themeRules = (lightRules, darkRules) => {
   const merged = new Map();
   for (const { selector, declarations } of [...lightRules, ...darkRules])
-    merged.set(selector, { ...(merged.get(selector) ?? {}), ...declarations });
+    merged.set(selector, { ...merged.get(selector), ...declarations });
   return merged;
 };
 

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "create-presentation" / "scripts"))
-import export_deck  # noqa: E402
+import export_deck
 
 
 class ExportDeckTests(unittest.TestCase):

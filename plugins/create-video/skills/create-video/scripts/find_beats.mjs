@@ -81,8 +81,18 @@ export function runCli(argv) {
   const made = spawnSync(
     "ffmpeg",
     [
-      ...["-loglevel", "error", "-i", music, "-vn", "-ac", "1"],
-      ...["-ar", String(RATE), "-f", "f32le", "-"],
+      "-loglevel",
+      "error",
+      "-i",
+      music,
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      String(RATE),
+      "-f",
+      "f32le",
+      "-",
     ],
     { maxBuffer: 2 ** 30 },
   );

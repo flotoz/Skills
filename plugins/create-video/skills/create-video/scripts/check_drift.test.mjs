@@ -88,8 +88,14 @@ describe("check_drift", () => {
         make(["-f", "lavfi", "-i", "testsrc=s=360x640:d=2:r=24", clip]);
         const longAudio = join(dir, "long-audio.mp4");
         make([
-          ...["-f", "lavfi", "-i", "testsrc=s=320x180:d=2:r=24"],
-          ...["-f", "lavfi", "-i", "sine=d=5"],
+          "-f",
+          "lavfi",
+          "-i",
+          "testsrc=s=320x180:d=2:r=24",
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=d=5",
           longAudio,
         ]);
         writeFileSync(broken, "not a video");

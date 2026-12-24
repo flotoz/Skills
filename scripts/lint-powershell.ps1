@@ -14,13 +14,8 @@ foreach ($file in $Files) {
 }
 
 if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
-    $ignored = @(
-        'PSAvoidUsingWriteHost' # the installers talk to a person in a terminal
-        'PSReviewUnusedParameter' # does not see a parameter used inside a function
-        'PSUseShouldProcessForStateChangingFunctions' # for published modules, not scripts
-    )
     $found = $Files | ForEach-Object {
-        Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error -ExcludeRule $ignored
+        Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error
     }
     foreach ($problem in $found) {
         $failed = $true
