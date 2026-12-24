@@ -6,7 +6,7 @@ description: >-
   scores (Impact, Safety, Confidence, Debt). Use when explicitly asked to open
   a PR, create a pull request, or push for review (/create-pr, ouvrir une PR,
   créer une pull request).
-version: "0.1.0"
+version: "0.2.0"
 author: Florian METOZ
 license: MIT
 effort: low

@@ -1,7 +1,7 @@
 {
   "name": "create-pr",
   "displayName": "Create PR",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Manual-only workflow to open structured GitHub Pull Requests using Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt) with a zero-dependency debt scorer.",
   "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
   "homepage": "https://github.com/flotoz/Skills",

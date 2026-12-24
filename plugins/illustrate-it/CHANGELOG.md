@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-24)
+
+- ci: lint every language and check what skills do before a commit (#37) (0b1d846)
+
 ## 1.2.0 (2026-12-18)
 
 - feat(illustrate-it): add change diagrams guide (`references/patterns/change.md`), 25 SVG legend chips (`references/patterns/legend/`), `edge-bends.mjs` lint check (max 2 bends per flowchart edge), and switch script tool resolution to `mise` (`mise-tool.mjs`, `.mise.toml`, `mise.lock`, `.mise/locks/`) replacing `scripts/package.json`

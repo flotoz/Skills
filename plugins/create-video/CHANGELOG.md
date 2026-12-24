@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 (2026-12-24)
+
+- ci: lint every language and check what skills do before a commit (#37) (0b1d846)
+
 ## 0.3.1 (2026-12-24)
 
 - ci: update actions and tools, add security scans and unit tests (#33) (3563e23)

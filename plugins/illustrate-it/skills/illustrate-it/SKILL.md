@@ -9,7 +9,7 @@ description: >-
   illustrate, diagram, chart, or visualize how something works (schéma,
   graphique, Sankey, heatmap, radar, camembert, jauge, 3D, visuel). Not for
   logos, icons or full videos (use create-video).
-version: "1.2.0"
+version: "1.2.1"
 author: Florian METOZ
 license: MIT
 effort: medium

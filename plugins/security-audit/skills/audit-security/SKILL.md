@@ -9,7 +9,7 @@ description: >-
   (audit de sécurité, failles, vulnérabilités, secrets exposés, est-ce que mon
   code est sûr, puis-je installer ce skill). Not for a general review of one PR,
   agent-readiness scores, or systems the user does not own.
-version: "0.2.0"
+version: "0.2.1"
 author: Florian METOZ
 license: MIT
 effort: high
