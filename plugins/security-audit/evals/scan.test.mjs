@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,6 +68,17 @@ test("refuses to write inside the target or in a folder in use", () => {
     join(root, "out"),
   ]);
   assert.equal(inside.status, 2);
+  assert.deepEqual(readdirSync(root), ["a.js"]);
+  // Same folder through a link, as /var is on macOS.
+  const link = join(base, `link-${++count}`);
+  symlinkSync(root, link, "junction");
+  const linked = spawnSync(process.execPath, [
+    SCAN,
+    root,
+    "--out",
+    join(link, "new", "out"),
+  ]);
+  assert.equal(linked.status, 2);
   assert.deepEqual(readdirSync(root), ["a.js"]);
   const used = folder({ "kept.txt": "x" });
   assert.equal(

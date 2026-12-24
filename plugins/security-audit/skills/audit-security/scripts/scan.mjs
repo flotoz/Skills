@@ -57,7 +57,12 @@ const within = (parent, child) => {
   const path = relative(parent, child);
   return path === "" || (!path.startsWith("..") && !isAbsolute(path));
 };
-if (within(T, resolve(outArg))) stop("--out must be outside the target");
+// Follow links before creating anything: the folder may not exist yet.
+let parent = resolve(outArg);
+while (!existsSync(parent) && dirname(parent) !== parent)
+  parent = dirname(parent);
+if (within(T, resolve(outArg)) || within(T, realpathSync(parent)))
+  stop("--out must be outside the target");
 mkdirSync(outArg, { recursive: true });
 const OUT = realpathSync(outArg);
 if (within(T, OUT)) stop("--out must be outside the target");
