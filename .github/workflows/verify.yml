@@ -4,18 +4,68 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Vulnerabilities are published without any commit here.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
 
 jobs:
+  security:
+    name: Vulnerabilities, secrets and workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the repository with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use the pinned Node.js version
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Not the actions of each scanner: mise.lock pins the checksums of the binaries.
+      - name: Install the pinned scanners
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
+      - name: Install the quality tooling
+        run: npm run setup
+
+      - name: npm packages have no known vulnerability and are signed
+        run: npm run audit:npm
+
+      - name: Lock files have no known vulnerability
+        if: success() || failure()
+        run: npm run audit:trivy
+
+      - name: No secret in the history
+        if: success() || failure()
+        run: npm run audit:secrets
+
+      - name: Workflows are safe
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }} # also checks the actions against GitHub advisories
+        run: npm run audit:workflows
+
   verify:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - name: Get the repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Use the pinned Node.js version
-        uses: actions/setup-node@v7.2.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -27,8 +77,14 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+          # The commits of Dependabot have lines that are too long; the merge keeps the title only.
+          if [ "$PR_AUTHOR" != "dependabot[bot]" ]; then
+            npx commitlint --from "$BASE" --to "$HEAD" --verbose
+          fi
           echo "$PR_TITLE" | npx commitlint --verbose
 
       - name: Skills and plugins follow the repository rules
@@ -80,6 +136,7 @@ jobs:
           done
 
   installers:
+    if: github.event_name != 'schedule'
     name: Installers on ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -90,7 +147,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get the repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: install.sh with the default bash
         shell: bash
@@ -112,6 +171,7 @@ jobs:
         run: pwsh -NoProfile -File scripts/test-installers.ps1
 
   scripts:
+    if: github.event_name != 'schedule'
     name: Scripts of create-video
     runs-on: ubuntu-latest
     defaults:
@@ -119,10 +179,12 @@ jobs:
         working-directory: plugins/create-video/skills/create-video/scripts
     steps:
       - name: Get the repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Use the pinned Node.js version
-        uses: actions/setup-node@v7.2.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm

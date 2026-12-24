@@ -9,10 +9,15 @@
   "scripts": {
     "onboard": "node scripts/onboard.mjs",
     "setup": "npm ci",
-    "verify": "npm run verify:rules && npm run verify:docs && npm run verify:plugins",
+    "verify": "npm run verify:rules && npm run verify:docs && npm run verify:plugins && npm run verify:security",
     "verify:rules": "node scripts/check-repo.mjs",
     "verify:docs": "markdownlint-cli2 && prettier --check .",
     "verify:plugins": "node scripts/validate-plugins.mjs",
+    "verify:security": "npm run audit:npm && npm run audit:trivy && npm run audit:secrets && npm run audit:workflows",
+    "audit:npm": "npm audit && npm audit signatures && npm audit --prefix plugins/create-video/skills/create-video/scripts",
+    "audit:trivy": "mise exec -- trivy fs .",
+    "audit:secrets": "mise exec -- betterleaks git --no-banner --redact .",
+    "audit:workflows": "mise exec -- zizmor .github",
     "fix:docs": "prettier --write . && markdownlint-cli2 --fix",
     "prepare": "lefthook install --reset-hooks-path && node scripts/link-agents.mjs",
     "build:skills": "node scripts/build-skills.mjs"
@@ -30,5 +35,8 @@
     "markdownlint-cli2": "0.25.0",
     "prettier": "3.10.3",
     "yaml": "2.9.1"
+  },
+  "overrides": {
+    "katex": "0.18.2"
   }
 }
