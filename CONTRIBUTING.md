@@ -28,6 +28,10 @@ Hooks, defined in [lefthook.yml](lefthook.yml):
 
 Never bypass them with `--no-verify`: CI runs the same checks.
 
+The hooks work on Windows, macOS and Linux, and CI runs them on the three. Keep
+it so: a command in `lefthook.yml` calls one program or a Node script, and shell
+scripts stay compatible with the Bash 3.2 of macOS.
+
 ## Agent configuration — `.agents/`, never `.claude/`
 
 `.agents/` is committed and shared by every agent: repository skills in `.agents/skills/`, subagents in `.agents/agents/`. `.claude` is a git-ignored link to it, so Claude Code reads the same files. Never create files under `.claude/`; if it already exists as a real folder, move what you need into `.agents/`, delete it and run `npm run setup` again. Agent rules: [AGENTS.md](AGENTS.md).
