@@ -34,7 +34,10 @@ async function loadPlaywright() {
 
 const STALL_LIMIT_MS = 45000; // far above the slowest honest frame
 const CLOSE_LIMIT_MS = 5000;
+const QUICK_STALL_MS = 10000; // enough for a page that draws quickly
+const STALL_FACTOR = 20;
 const MAX_RESTARTS = 3;
+const FRAMES_PER_RESTART = 200;
 export const GPU_BASE_ARGS = [
   "--ignore-gpu-blocklist",
   "--enable-gpu-rasterization",
@@ -631,6 +634,7 @@ export async function pipeFrames(
 ) {
   let session = await open();
   let restarts = 0;
+  let slowest = 0;
   // A page whose whole picture is in its markup (no canvas, no video, no CSS
   // animation) says so: a frame with the same markup is not captured again.
   let markup;
@@ -645,11 +649,18 @@ export async function pipeFrames(
   try {
     for (let frame = ZERO; frame < totalFrames; frame += STEP_ONE) {
       const elapsedMs = (frame / fps) * MS_PER_SECOND;
+      // The first frames tell how slow this page is; then a freeze shows sooner.
+      const patience =
+        frame < STALL_FACTOR
+          ? limitMs
+          : Math.min(limitMs, Math.max(QUICK_STALL_MS, slowest * STALL_FACTOR));
+      const started = Date.now();
       try {
-        await withLimit(() => step(elapsedMs), limitMs);
+        await withLimit(() => step(elapsedMs), patience);
+        slowest = Math.max(slowest, Date.now() - started);
       } catch (error) {
         restarts += 1;
-        if (restarts > MAX_RESTARTS) {
+        if (restarts > MAX_RESTARTS + frame / FRAMES_PER_RESTART) {
           throw error;
         }
         console.warn(
