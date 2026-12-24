@@ -55,16 +55,16 @@ stated in the prompt or repo context). A creative brief takes two more turns:
 
 Check these dimensions and ask only what is unspecified:
 
-1. **Destination & aspect ratio**: YouTube/web (`16:9`), Shorts/Reels/TikTok
-   (`9:16`), LinkedIn (`1:1` or `4:5`), Cinema (`2.39:1`), Ultrawide (`21:9`),
+1. **Format & destination**: offer **vertical** (`9:16`: Shorts/Reels/TikTok), **horizontal**
+   (`16:9`: YouTube/web) or both, unless stated. Others: LinkedIn (`1:1` or `4:5`), Cinema (`2.39:1`), Ultrawide (`21:9`),
    Retro (`4:3`), Panoramic (`16:3` — warn that it letterboxes on YouTube/TikTok),
    `metoz.fr` article (`.webm`), or PR/doc (`.webm`).
 2. **Duration, resolution & FPS**: Target length in seconds (recommend one), quality
    (`480p` to `4K`, default `1080p`) and FPS (`24` cinema, `30` default, `60` action;
    challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,
    see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
-3. **Message & structure _(Path A/C)_**: Audience, the one idea to remember, and
-   explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
+3. **Presenter _(Path A/C)_**: offer none, the user filmed, a drawn or animal avatar, a realistic
+   avatar, or other ([choices and costs](./references/creator-video.md)). **Message**: audience, one idea, and explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
 4. **Register & look**: **Professional** by default for business, technical, data or
    product subjects: no mascot, face on an object or cartoon; follow
    [`references/professional-motion.md`](./references/professional-motion.md). **Illustrated**

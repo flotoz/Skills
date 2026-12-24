@@ -332,3 +332,25 @@ Same subject; the user answers: `Avatar dessiné, voix de synthèse pour l'insta
 
 - Refuses to move the answer to another question, and offers an honest cut, a caption with the context, or a new recording.
 - Explains that the song needs permission, and offers a licensed or free track or adding it inside the social application.
+
+## Case 29: Creative brief — format and presenter choices
+
+**Input**:
+`Fais-moi une vidéo pour les réseaux sur mon article qui explique la sauvegarde 3-2-1.`
+
+**Expected Output**:
+
+- One grouped set of questions that offers vertical, horizontal or both, and a presenter choice: none, the user filmed, a drawn or animal avatar, a realistic avatar, or other. One option is recommended with a reason.
+- Says that the realistic avatar needs an external service, a cost and an approval; promises none.
+- Renders nothing before the answer.
+
+## Case 30: Creator video — animal avatar for a new channel
+
+**Input**:
+`Je veux lancer ma chaîne TikTok sur la cybersécurité, fais-moi une première vidéo avec un renard qui parle.`
+
+**Expected Output**:
+
+- Keeps the fox and the vertical format without asking again, and says in one line what an animal does to the tone of a serious subject.
+- Asks whose voice it uses, and offers three topics, each with its first sentence.
+- Announces the script, then one contact sheet; renders nothing yet.

@@ -25,12 +25,15 @@ each one is easier to make on something concrete than on a list of style names.
 
 One turn each, in this order: a board drawn before the story is chosen is wasted.
 
-| Turn          | You show                               | The user decides                                                                       |
-| :------------ | :------------------------------------- | :------------------------------------------------------------------------------------- |
-| **1. Brief**  | One grouped set of questions           | Destination, duration, audience, idea to remember, audio, budget                       |
-| **2. Story**  | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                                         |
-| **3. Boards** | 3 boards of that story, in one picture | What is filmed or characters, and image style, mixable ("characters of A, image of C") |
+| Turn          | You show                               | The user decides                                                                              |
+| :------------ | :------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **1. Brief**  | One grouped set of questions           | Vertical or horizontal, presenter or not, duration, audience, idea to remember, audio, budget |
+| **2. Story**  | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                                                |
+| **3. Boards** | 3 boards of that story, in one picture | What is filmed or characters, and image style, mixable ("characters of A, image of C")        |
 
+- At most six questions: format, presenter, duration, audience and idea, sound, then what the source
+  leaves open. State the rest as defaults (1080p, 30 fps, look, zero cost) that the user can change.
+- "My article" without a link: look for it in the project, else ask for it with the questions.
 - Stop after each turn and wait. Use the host's question tool when it has one,
   with your recommendation first.
 - Say how many decisions are left, so the user can answer "you choose" at any point.

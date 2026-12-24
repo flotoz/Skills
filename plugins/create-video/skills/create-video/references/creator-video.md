@@ -6,7 +6,7 @@ interfaces or clips take over while the voice goes on. Also for "avatar qui raco
 
 **Turns**, in place of the story pitches and the 3 boards:
 
-1. Questions, with who talks first and what "clips" means (the user's, made for the
+1. Questions, with who talks first, vertical or horizontal, and what "clips" means (the user's, made for the
    video, or licensed). A short draft script may come with them.
 2. The script with its visual intentions. Check every claim, and tell the user when the
    premise is only partly true.
@@ -26,17 +26,18 @@ The drawn presenter is allowed here, also on a professional subject.
 
 ## 1. Choose Who Talks
 
-The voice and the face carry the trust. Recommend the highest line that the user can
-do, first in the grouped questions, because it decides everything else. If they asked for
+The voice and the face carry the trust. Ask it with the format, at the top of the grouped questions,
+because it decides everything else. When someone must talk, recommend the highest line that the user can do. If they asked for
 an avatar, recommend their voice with a drawn avatar and mention the filmed option:
 
-| Presenter                          | Result                               | Needs                                                                                  |
-| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------- |
-| **The user, filmed**               | Best. A phone and a close mic do     | One take, even with mistakes and pauses: they are cut                                  |
-| **The user's voice, drawn avatar** | Personal, no camera                  | An audio recording; the presenter of the template                                      |
-| **The user's voice, no face**      | Works when pictures change often     | An audio recording and twice as many visuals                                           |
-| **Realistic talking avatar**       | Believable for seconds, then uncanny | An external service: cost, upload of a face and voice, explicit approval               |
-| **Synthetic voice**                | Draft quality with system voices     | Fine to set the timing; say that it is a placeholder. A system or local engine is free |
+| Presenter                          | Result                               | Needs                                                                                                                  |
+| :--------------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **The user, filmed**               | Best. A phone and a close mic do     | One take, even with mistakes and pauses: they are cut                                                                  |
+| **The user's voice, drawn avatar** | Personal, no camera                  | An audio recording; the presenter of the template                                                                      |
+| **The user's voice, no face**      | Works when pictures change often     | An audio recording and twice as many visuals                                                                           |
+| **Animal or object avatar**        | Light, memorable, easy to recognise  | The same voices; redraw the `#presenter` SVG of the template (keep the ids of head, eyes and mouth), or a native image |
+| **Realistic talking avatar**       | Believable for seconds, then uncanny | An external service: cost, upload of a face and voice, explicit approval                                               |
+| **Synthetic voice**                | Draft quality with system voices     | Fine to set the timing; say that it is a placeholder. A system or local engine is free                                 |
 
 Never imitate the face or voice of a real person. Only exception: the user themself,
 after their explicit yes. An agent without a talking-video tool says so instead of promising a
@@ -45,6 +46,32 @@ the platform's current help page before publishing
 ([YouTube](https://support.google.com/youtube/answer/14328491), read 2026-12-23,
 targets realistic altered or generated content and exempts clearly unrealistic
 animation and minor edits).
+
+Ask it as a choice, never as an open question, and mark one as recommended:
+
+```text
+Presenter?  A. None, no voice: pictures, text and music
+            B. A voice alone, over pictures
+            C. You, filmed with a phone
+            D. Drawn avatar, human or animal, with your voice or a synthetic one
+            E. Realistic avatar: external service, cost and upload to approve first
+            F. Other: describe it
+```
+
+**Which one to recommend:** C or D when the user wants to be a creator, give an opinion or build a
+following; B for a lesson too long to read on screen; A in every other case, above all for data, products and
+feeds watched without sound. Skip the menu when the user already chose. An animal suits a light tone: on a
+serious subject, say so and let the user decide.
+
+**What follows:** B to E: this file (script, then one sheet). A:
+[`story-and-boards.md`](./story-and-boards.md), with the pictures of [`professional-motion.md`](./professional-motion.md)
+on a serious subject. Until the user answers, announce only the next step.
+
+**Format:** recommend vertical for "social networks" without more detail, horizontal for YouTube or a web
+page, `4:5` when LinkedIn is the main target. Both means two compositions, not one crop.
+
+**A channel rather than one video:** no precise topic given? Offer three, each with its first sentence. Keep
+the avatar, colours and caption style in the project, so that the next episode reuses them.
 
 ## 2. Reference Channels
 
