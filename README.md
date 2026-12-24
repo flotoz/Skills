@@ -17,6 +17,7 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 | [create-pr](plugins/create-pr/skills/create-pr/SKILL.md)                               | [`create-pr`](plugins/create-pr/README.md)                     | Manual-only workflow to open structured GitHub PRs with Ship/Show/Ask badges, Conventional Commits titles, and four diff-based predicted scores (Impact, Safety, Confidence, Debt). Never merges without confirmation.                                                     |
 | [create-presentation](plugins/create-presentation/skills/create-presentation/SKILL.md) | [`create-presentation`](plugins/create-presentation/README.md) | Builds timed, fact-checked 1920×1080 HTML talk decks outside any git repository (sourced figures, speaker notes, contrast checks) with optional headless-Chrome export to static PDF and presenter PPTX.                                                                   |
 | [create-video](plugins/create-video/skills/create-video/SKILL.md)                      | [`create-video`](plugins/create-video/README.md)               | Routes video creation from scratch or editing of existing footage (HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, opt-in GenAI) with viral structure, turnaround sheets, fact-checking, readability and budget gates. |
+| [audit-security](plugins/security-audit/skills/audit-security/SKILL.md)                | [`security-audit`](plugins/security-audit/README.md)           | Read-only security audit of your own repository: code, dependencies, secrets in Git history, CI/CD, containers and cloud config, AI agents, MCP servers and skills. Each finding is proved with `file:line` and an attack path, then challenged; gaps are listed.          |
 
 ## Plugins
 
@@ -29,6 +30,7 @@ as a Claude Code plugin marketplace and released as versioned bundles.
 | [`create-pr`](plugins/create-pr/README.md)                     | [![create-pr](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-pr-v*&label=create-pr)](https://github.com/flotoz/Skills/releases?q=create-pr)                                         | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-pr/install.sh \| bash`           |
 | [`create-presentation`](plugins/create-presentation/README.md) | [![create-presentation](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-presentation-v*&label=create-presentation)](https://github.com/flotoz/Skills/releases?q=create-presentation) | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-presentation/install.sh \| bash` |
 | [`create-video`](plugins/create-video/README.md)               | [![create-video](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-video-v*&label=create-video)](https://github.com/flotoz/Skills/releases?q=create-video)                             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-video/install.sh \| bash`        |
+| [`security-audit`](plugins/security-audit/README.md)           | [![security-audit](https://img.shields.io/github/v/release/flotoz/Skills?filter=security-audit-v*&label=security-audit)](https://github.com/flotoz/Skills/releases?q=security-audit)                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/security-audit/install.sh \| bash`      |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -218,6 +220,21 @@ turnaround sheets, Manim, and CLI editing (FFmpeg, Auto-Editor, PySceneDetect,
 MLT, OpenTimelineIO, Whisper), with fact-checked illustrations, readability
 checks, contact-sheet preview gates, and explicit API budget approval.
 
+### audit-security
+
+```text
+/audit-security Fais un audit de sécurité complet de ce dépôt
+```
+
+Maps the entry points, runs the scanners already installed (betterleaks, Trivy,
+zizmor), reads each area by hand, then tries to refute every candidate. Reports
+confirmed findings with `file:line`, attack path, severity and fix, keeps
+suspicions apart, and lists what was not covered. Also vets a skill or an MCP
+server before you install it.
+
+> Read-only and for your own systems: it never runs the audited code, contacts a
+> deployed host, or prints a secret. It does not replace a penetration test.
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -260,7 +277,8 @@ locally with `npm run build:skills`, preview the next release with
 │   ├── review-it/                      # same layout; target-specific review rubrics in references/
 │   ├── create-pr/                      # manual-only; Ship/Show/Ask + zero-dep debt_score.py
 │   ├── create-presentation/            # HTML talk decks + optional export_deck.py (PDF/PPTX)
-│   └── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
+│   ├── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
+│   └── security-audit/                 # read-only security audit; evals generate synthetic vulnerable repos
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)

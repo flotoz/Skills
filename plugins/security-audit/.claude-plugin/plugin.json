@@ -1,0 +1,24 @@
+{
+  "name": "security-audit",
+  "displayName": "Security Audit",
+  "version": "0.1.0",
+  "description": "Read-only security audit of your own repository: code, dependencies, secrets in Git history, CI/CD, containers, cloud config, AI agents, MCP servers and skills. Every finding is proved with file:line and an attack path, then challenged to drop false positives.",
+  "author": {
+    "name": "Florian METOZ",
+    "url": "https://github.com/flotoz"
+  },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "audit",
+    "vulnerabilities",
+    "secrets",
+    "supply-chain",
+    "ci-cd",
+    "mcp",
+    "agents",
+    "owasp"
+  ]
+}
