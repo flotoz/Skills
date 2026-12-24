@@ -1,0 +1,6 @@
+# Security scanners, run by the Git hooks, `npm run verify:security` and CI.
+# mise.lock pins their checksums: after a version change, run `mise lock`.
+[tools]
+betterleaks = "1.9.0"
+trivy = "0.77.0"
+zizmor = "1.33.1"
