@@ -1,7 +1,7 @@
 {
   "name": "create-video",
   "displayName": "Create Video",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Routes end-to-end video creation from scratch or editing of existing footage: HTML/Playwright, HyperFrames, Remotion, 3D animation (Blender CLI, Three.js, Hunyuan3D, MapAnything), multi-direction turnaround sheets, Manim, CLI editing (FFmpeg, Auto-Editor, PySceneDetect, MLT, OTIO, Whisper), viral structure, film filters, fact-checking, readability and budget gates.",
   "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
   "homepage": "https://github.com/flotoz/Skills",

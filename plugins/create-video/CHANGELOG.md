@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-24)
+
+- feat(create-video): use the agent's own image and video generation first (#31) (8c26985)
+
 ## 0.2.0 (2026-12-22)
 
 - feat(create-video): add router, 3D/turnaround, viral, CLI and quality gates (#29) (e1958b3)

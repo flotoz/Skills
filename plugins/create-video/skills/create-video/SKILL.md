@@ -13,7 +13,7 @@ description: >-
   TikTok style explainer, viral short or long documentary (vidéo, montage, sous-titres,
   planche personnage, vulgarisation, avatar). Not for single-flow UI bug captures (use
   illustrate-it).
-version: "0.2.0"
+version: "0.3.0"
 author: Florian METOZ
 license: MIT
 effort: high
