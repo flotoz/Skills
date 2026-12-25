@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-12-25)
+
+- feat(agent-readiness): audit agent permissions, MCP servers and missing commands (35b00e8)
+
 ## 0.3.0 (2026-12-25)
 
 - fix(agent-readiness): stop rewarding scripts that check nothing (3d2c016)

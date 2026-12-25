@@ -9,7 +9,7 @@ description: >-
   skills, agent permissions or MCP servers (prêt pour l'IA, IA ready, note de
   complétude, préparer ce repo pour les agents, évaluer mes skills). Not for
   live websites or general conceptual questions without a repository to inspect.
-version: "0.3.0"
+version: "0.4.0"
 author: Florian METOZ
 license: MIT
 effort: medium
