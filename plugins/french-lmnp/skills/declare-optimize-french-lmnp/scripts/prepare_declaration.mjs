@@ -338,7 +338,7 @@ function businessLines(activity, computed, gain, forms) {
   return Object.entries(amounts)
     .filter(([key, value]) => value !== 0 || !optional.includes(key))
     .map(([meaning, value]) => ({
-      form: /^grossSocial/.test(meaning) ? "2033-D-SD" : "2033-B-SD",
+      form: meaning.startsWith("grossSocial") ? "2033-D-SD" : "2033-B-SD",
       line: forms.businessReturn?.lines[meaning] ?? null,
       meaning,
       amount: Math.round(value),

@@ -170,7 +170,7 @@ export function buildLaw(input, category, saleDate) {
       const openFile = files[openYear];
       const current = {
         ...(openFile ? yearRules(openFile, category) : {}),
-        ...(sale ?? {}),
+        ...sale,
       };
       Object.assign(
         live,
