@@ -1,8 +1,9 @@
 # Agent Readiness
 
-Audits how ready a repository is for AI coding agents (Claude Code, Codex,
-Cursor, Copilot, Gemini CLI) across `.agents/`, `AGENTS.md`, `SKILL.md`
-frontmatter, feedback loops and guardrails, producing a deterministic
+Tells whether a repository or project folder is AI ready, for coding agents
+such as Claude Code, Codex, Cursor, Copilot and Gemini CLI. Covers `.agents/`,
+`AGENTS.md`, `SKILL.md` frontmatter, feedback loops, agent permissions, MCP
+servers and guardrails, producing a deterministic
 completeness score and prioritized fixes.
 
 Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
@@ -10,9 +11,9 @@ releases tagged `agent-readiness-v*`
 
 ## Skills
 
-| Skill                                                          | What it does                                                                                                                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [audit-agent-readiness](skills/audit-agent-readiness/SKILL.md) | Audits repository readiness for AI agents: `.agents/` single source of truth, `AGENTS.md` quality, `SKILL.md` frontmatter and triggers, feedback loops, security, deterministic score |
+| Skill                                                          | What it does                                                                                                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [audit-agent-readiness](skills/audit-agent-readiness/SKILL.md) | Audits repository readiness for AI agents: `.agents/` single source of truth, `AGENTS.md` quality, `SKILL.md` frontmatter and triggers, feedback loops, agent permissions and MCP servers, security, deterministic score |
 
 ## Prerequisites
 
@@ -64,6 +65,7 @@ install methods, run the same command again (`npx skills update` with npx).
 
 ```text
 /audit-agent-readiness audit this repository and score our AGENTS.md and skills
+Is this folder AI ready?
 ```
 
 - Runs a zero-dependency Node.js audit script (`scripts/audit-readiness.mjs`) to
@@ -74,6 +76,9 @@ install methods, run the same command again (`npx skills update` with npx).
 - Audits every `SKILL.md` for spec compliance, YAML frontmatter, folder-to-name
   parity, `Use when` trigger quality, line budget, progressive disclosure and
   self-contained links.
+- Flags documented npm/pnpm scripts and make targets that do not exist.
+- Reviews shared agent settings and MCP servers: blanket shell permissions,
+  secrets in clear, unpinned packages, unencrypted endpoints.
 - Treats repository files as untrusted data (resists prompt injections inside
   `AGENTS.md` or `CLAUDE.md`) and cites `file:line` evidence for every finding.
 - Read-only: produces a prioritized remediation plan (Impact × Effort S/M/L)

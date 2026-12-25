@@ -263,6 +263,333 @@ function parseFrontmatter(content) {
   return { data, meta };
 }
 
+// Commands an agent would copy from the instructions: code spans and fences.
+function documentedCommands(text) {
+  const found = [];
+  let inFence = false;
+  text.split(/\r?\n/).forEach((line, idx) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      return;
+    }
+    const chunks = inFence
+      ? [line]
+      : [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    for (const chunk of chunks) {
+      for (const part of chunk.replace(/(^|\s)#.*$/, "").split(/&&|\|\|?|;/)) {
+        const cmd = part.trim().replace(/^(\$\s+)?(\w+=\S+\s+)*/, "");
+        if (cmd) found.push({ cmd, line: idx + 1 });
+      }
+    }
+  });
+  return found;
+}
+
+// npm/pnpm scripts and make targets named in the instructions but defined
+// nowhere. Anything the files cannot settle (placeholders, includes, pattern
+// rules, `make -C`) is left alone.
+function findMissingCommands(root, relFiles, text) {
+  const scripts = new Set();
+  for (const f of relFiles.filter((x) => basename(x) === "package.json")) {
+    try {
+      const own = JSON.parse(safeRead(join(root, f)) ?? "{}")?.scripts ?? {};
+      for (const name of Object.keys(own)) scripts.add(name);
+    } catch {
+      return [];
+    }
+  }
+  const makefile = safeRead(join(root, "Makefile"));
+  let targets = null;
+  if (makefile && !/^\s*-?include\b|^[^\s#:]*%[^:]*:/m.test(makefile)) {
+    targets = new Set(
+      [...makefile.matchAll(/^([^\s#:=][^:=\n]*):(?!=)/gm)].flatMap((m) =>
+        m[1].trim().split(/\s+/),
+      ),
+    );
+  }
+  const missing = [];
+  for (const { cmd, line } of documentedCommands(text)) {
+    const run = cmd.match(
+      /^(?:npm|pnpm) run(?:-script)? ([\w][\w:.-]*)(?=\s|$)/,
+    );
+    const test = /^(?:npm|pnpm) (?:test|t)(?=\s|$)/.test(cmd) ? "test" : null;
+    const script = run?.[1] ?? test;
+    const target = cmd.match(/^make ([\w][\w.-]*)(?=\s|$)/)?.[1];
+    if (script && !scripts.has(script)) {
+      missing.push({
+        cmd: run ? run[0] : "npm test",
+        line,
+        where: "package.json",
+      });
+    } else if (target && targets && !targets.has(target)) {
+      missing.push({ cmd: `make ${target}`, line, where: "Makefile" });
+    }
+  }
+  return missing;
+}
+
+function parseJsonc(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    try {
+      return JSON.parse(
+        text
+          .replace(/^\s*\/\/.*$/gm, "")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/,(\s*[}\]])/g, "$1"),
+      );
+    } catch {
+      return null;
+    }
+  }
+}
+
+function lineOf(text, needle, from = 0) {
+  const at = text.indexOf(needle, from);
+  return at < 0 ? 1 : text.slice(0, at).split("\n").length;
+}
+
+const isObject = (v) =>
+  Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+const SECRET_KEY_PATTERN =
+  /token|secret|passw(or)?d|api[_-]?key|authorization|credential|private[_-]?key/i;
+const SECRET_POINTER_PATTERN = /(_|-)(file|path|url|var|env)$/i;
+const SECRET_VALUE_PATTERN =
+  /\b(sk-|ghp_|gho_|github_pat_|glpat-|xox[abps]-|AKIA)[\w-]{10,}/;
+const PLACEHOLDER_PATTERN =
+  /\$\{|^\$|^%\w+%$|<[^>]+>|your[-_ ]|x{4,}|changeme/i;
+
+function isLiteralSecret(key, value) {
+  if (typeof value !== "string" || PLACEHOLDER_PATTERN.test(value)) {
+    return false;
+  }
+  if (SECRET_VALUE_PATTERN.test(value)) return true;
+  return (
+    SECRET_KEY_PATTERN.test(key) &&
+    !SECRET_POINTER_PATTERN.test(key) &&
+    value.replace(/^(Bearer|Basic)\s+/i, "").length >= 8
+  );
+}
+
+const ANY_SHELL_PATTERN = /^(\*|(Bash|PowerShell)(\((\*|:\*)\))?)$/;
+const RISKY_SHELL_PATTERN =
+  /^(Bash|PowerShell)\((sudo|rm|curl|wget|eval|bash|sh|pwsh|node|python3?|npx|ssh|docker|git push|Remove-Item|Invoke-Expression|iex)(:| )?\*\)$/i;
+
+// Shared (committed) agent settings and MCP servers. Personal files such as
+// settings.local.json are not the repository's business. Never put a value
+// read here in a message: it may be a secret.
+function auditAgentAccess(root, addFinding) {
+  const files = [];
+  const mcpServers = [];
+  let worst = null;
+  const flag = (severity, file, line, message, fix) => {
+    addFinding(severity, "S", "security", file, line, message, fix);
+    if (severity === "high" || (severity === "medium" && worst !== "high")) {
+      worst = severity;
+    }
+  };
+  const read = (file) => {
+    const text = existsSync(join(root, file))
+      ? safeRead(join(root, file))
+      : null;
+    if (text !== null) files.push(file);
+    return text;
+  };
+  const flagSecret = (file, line, key) =>
+    flag(
+      "high",
+      file,
+      line,
+      `"${key}" looks like a secret written in clear in a shared file.`,
+      "Rotate it, then read it from an environment variable or a prompt.",
+    );
+  const flagUrl = (file, line, name, url) => {
+    if (/^http:\/\/(?!(localhost|127\.0\.0\.1|\[::1\])([:/]|$))/i.test(url)) {
+      flag(
+        "high",
+        file,
+        line,
+        `MCP server "${name}" is reached over unencrypted http.`,
+        "Use its https endpoint.",
+      );
+    }
+  };
+
+  const settingsFile = ".claude/settings.json";
+  const settingsText = read(settingsFile);
+  if (settingsText !== null) {
+    const settings = parseJsonc(settingsText);
+    if (!isObject(settings)) {
+      flag(
+        "medium",
+        settingsFile,
+        1,
+        `${settingsFile} is not valid JSON: its permissions do not apply.`,
+        "Fix the syntax.",
+      );
+    } else {
+      const perms = isObject(settings.permissions) ? settings.permissions : {};
+      const list = (v) =>
+        Array.isArray(v) ? v.filter((r) => typeof r === "string") : [];
+      for (const rule of list(perms.allow)) {
+        const line = lineOf(settingsText, JSON.stringify(rule));
+        if (ANY_SHELL_PATTERN.test(rule)) {
+          flag(
+            "high",
+            settingsFile,
+            line,
+            `Permission "${rule}" lets the agent run any command without asking.`,
+            "Allow only the exact commands the workflow needs, such as Bash(npm test).",
+          );
+        } else if (RISKY_SHELL_PATTERN.test(rule)) {
+          flag(
+            "medium",
+            settingsFile,
+            line,
+            `Permission "${rule}" allows arbitrary code, deletion or remote writes without asking.`,
+            "Narrow it to the exact command, or move it to permissions.ask.",
+          );
+        }
+      }
+      if (perms.defaultMode === "bypassPermissions") {
+        flag(
+          "medium",
+          settingsFile,
+          lineOf(settingsText, '"defaultMode"'),
+          "Shared settings ask to skip every permission prompt (recent Claude Code versions ignore this in a project file, older ones obey).",
+          "Remove defaultMode from the shared file.",
+        );
+      }
+      if (settings.enableAllProjectMcpServers === true) {
+        flag(
+          "medium",
+          settingsFile,
+          lineOf(settingsText, '"enableAllProjectMcpServers"'),
+          "Every MCP server added to .mcp.json later is approved without a prompt.",
+          "List the approved servers in enabledMcpjsonServers instead.",
+        );
+      }
+      if (!list(perms.deny).some((r) => /^Read\(.*\.env/.test(r))) {
+        flag(
+          "low",
+          settingsFile,
+          1,
+          "No deny rule keeps the agent from reading .env files.",
+          'Add "Read(./.env)" and "Read(./.env.*)" to permissions.deny.',
+        );
+      }
+    }
+  }
+
+  for (const file of [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"]) {
+    const text = read(file);
+    if (text === null) continue;
+    const config = parseJsonc(text);
+    if (!isObject(config)) {
+      flag(
+        "medium",
+        file,
+        1,
+        `${file} is not valid JSON: its MCP servers do not load.`,
+        "Fix the syntax.",
+      );
+      continue;
+    }
+    const servers = config.mcpServers ?? config.servers;
+    for (const [name, raw] of Object.entries(
+      isObject(servers) ? servers : {},
+    )) {
+      const server = isObject(raw) ? raw : {};
+      const start = Math.max(0, text.indexOf(`${JSON.stringify(name)}:`));
+      const line = lineOf(text, JSON.stringify(name), start);
+      mcpServers.push({
+        file,
+        line,
+        name,
+        transport: server.url ? "remote" : "local",
+      });
+      for (const group of [server.env, server.headers]) {
+        for (const [key, value] of Object.entries(
+          isObject(group) ? group : {},
+        )) {
+          if (isLiteralSecret(key, value)) {
+            flagSecret(file, lineOf(text, JSON.stringify(key), start), key);
+          }
+        }
+      }
+      if (typeof server.url === "string") {
+        flagUrl(file, lineOf(text, '"url"', start), name, server.url);
+      }
+      const argv = [
+        server.command,
+        ...(Array.isArray(server.args) ? server.args : []),
+      ].filter((a) => typeof a === "string");
+      if (argv.some((a) => isLiteralSecret("", a))) {
+        flagSecret(file, lineOf(text, '"args"', start), "args");
+      }
+      const runner = argv.findIndex((a) =>
+        /^(npx|bunx|uvx)(\.cmd|\.exe)?$/.test(a),
+      );
+      const pkg =
+        runner < 0
+          ? null
+          : argv.slice(runner + 1).find((a) => !a.startsWith("-"));
+      if (pkg && !/.@v?\d|==\d|^[./]|\$\{/.test(pkg)) {
+        flag(
+          "medium",
+          file,
+          line,
+          `MCP server "${name}" downloads and runs an unpinned package at every start.`,
+          "Pin an exact version (package@1.2.3) and review it before each update.",
+        );
+      }
+    }
+  }
+
+  const codexFile = ".codex/config.toml";
+  const codexText = read(codexFile);
+  let table = "";
+  (codexText ?? "").split(/\r?\n/).forEach((l, idx) => {
+    if (/^\s*#/.test(l)) return;
+    const header = l.match(/^\s*\[([^\]]+)\]/);
+    if (header) {
+      table = header[1];
+      const server = table.match(/^mcp_servers\.("[^"]+"|[\w-]+)$/);
+      if (server) {
+        mcpServers.push({
+          file: codexFile,
+          line: idx + 1,
+          name: server[1].replaceAll('"', ""),
+          transport: "see file",
+        });
+      }
+      return;
+    }
+    if (/^\s*sandbox_mode\s*=\s*["']danger-full-access["']/.test(l)) {
+      flag(
+        "high",
+        codexFile,
+        idx + 1,
+        "Shared Codex settings turn the sandbox off (danger-full-access).",
+        'Use sandbox_mode = "workspace-write".',
+      );
+    }
+    // env_http_headers maps a header to a variable name, not to a secret.
+    if (!table.startsWith("mcp_servers.") || /env_http_headers/.test(table + l))
+      return;
+    for (const [, key, value] of l.matchAll(
+      /["']?([\w-]+)["']?\s*=\s*["']([^"']*)["']/g,
+    )) {
+      if (isLiteralSecret(key, value)) flagSecret(codexFile, idx + 1, key);
+      if (key === "url") flagUrl(codexFile, idx + 1, table.slice(12), value);
+    }
+  });
+
+  return { files, mcpServers, worst };
+}
+
 function maturityLevel(score) {
   if (score >= 90) return { level: 5, name: "Autonomous-Ready" };
   if (score >= 75) return { level: 4, name: "Multi-Agent Ready" };
@@ -481,12 +808,15 @@ function auditRepo(root) {
       /`[^`]*(npm|pnpm|yarn|bun|pytest|cargo|go test|make|mvn|gradle|dotnet|uv|poetry|ruff|eslint|tsc)[^`]*`|```[a-z]*\r?\n[\s\S]*?(npm|pnpm|yarn|bun|pytest|cargo|go |make|uv|ruff|eslint|tsc)/i.test(
         instructionsText,
       );
+    const missingCmds = findMissingCommands(root, relFiles, instructionsText);
     p2Checks.push({
       id: "ctx-commands",
-      score: hasCmd ? 6 : 0,
+      score: hasCmd ? (missingCmds.length > 0 ? 3 : 6) : 0,
       max: 6,
       evidence: hasCmd
-        ? `${instructionsFile} contains concrete CLI commands`
+        ? missingCmds.length > 0
+          ? `${missingCmds.length} documented command(s) do not exist`
+          : `${instructionsFile} contains concrete CLI commands`
         : `no concrete build/lint/test commands in ${instructionsFile}`,
     });
     if (!hasCmd) {
@@ -498,6 +828,18 @@ function auditRepo(root) {
         1,
         `${instructionsFile} does not list exact build, lint or test commands.`,
         `Add exact verification commands (with required flags) to ${instructionsFile}.`,
+      );
+    }
+
+    for (const m of missingCmds) {
+      addFinding(
+        "high",
+        "S",
+        "context",
+        instructionsFile,
+        m.line,
+        `${instructionsFile} tells agents to run "${m.cmd}", which does not exist in ${m.where}.`,
+        "Name the command that works, or add the missing one.",
       );
     }
 
@@ -1121,17 +1463,23 @@ function auditRepo(root) {
   const gitignoreText = existsSync(join(root, ".gitignore"))
     ? safeRead(join(root, ".gitignore"))
     : null;
-  const ignoresEnv = Boolean(gitignoreText && /^\.env/m.test(gitignoreText));
-  const committedEnv = existsSync(join(root, ".env"));
+  // Last matching rule wins, as in Git.
+  const envRule = (gitignoreText ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .findLast((l) => /^!?(\*\*\/|\/)?(\.env\*?|\*\.env)$/.test(l));
+  const ignoresEnv = Boolean(envRule && !envRule.startsWith("!"));
+  const hasEnv = existsSync(join(root, ".env"));
+  const committedEnv = hasEnv && !ignoresEnv;
   const envScore = committedEnv ? 0 : ignoresEnv ? 5 : gitignoreText ? 3 : 0;
   p5Checks.push({
     id: "sec-gitignore-env",
     score: envScore,
     max: 5,
     evidence: committedEnv
-      ? ".env is present in repo root"
+      ? ".env is present and not ignored"
       : ignoresEnv
-        ? ".gitignore ignores .env"
+        ? `.gitignore ignores .env${hasEnv ? " (local .env present: confirm with `git ls-files .env` that it is not tracked)" : ""}`
         : gitignoreText
           ? ".gitignore present (does not explicitly ignore .env)"
           : "missing .gitignore",
@@ -1143,7 +1491,7 @@ function auditRepo(root) {
       "security",
       ".env",
       1,
-      "A .env file is present at the repository root (secret leak risk).",
+      "A .env file sits at the root and .gitignore does not cover it (secret leak risk).",
       "Remove .env from version control, rotate any exposed credentials, and add .env to .gitignore.",
     );
   } else if (!ignoresEnv) {
@@ -1186,6 +1534,23 @@ function auditRepo(root) {
       "Add SECURITY.md and pre-commit hooks (e.g. lefthook/pre-commit) to catch issues before push.",
     );
   }
+
+  // Without shared agent settings there is nothing to judge.
+  const agentAccess = auditAgentAccess(root, addFinding);
+  p5Checks.push({
+    id: "sec-agent-access",
+    score:
+      agentAccess.files.length === 0 || agentAccess.worst === "high"
+        ? 0
+        : agentAccess.worst === "medium"
+          ? 3
+          : 5,
+    max: agentAccess.files.length > 0 ? 5 : 0,
+    evidence:
+      agentAccess.files.length > 0
+        ? agentAccess.files.join(", ")
+        : "no shared agent permissions or MCP servers: not applicable",
+  });
 
   const pillars = [
     {
@@ -1248,6 +1613,7 @@ function auditRepo(root) {
     levelName,
     pillars,
     skillsAudited,
+    agentAccess,
     findings,
   };
 }
@@ -1303,6 +1669,17 @@ function formatMarkdown(res, scope) {
       lines.push(`- \`${c.id}\`: ${c.score}/${c.max} — ${c.evidence}`);
     }
     lines.push(``);
+  }
+
+  if (scope === "all") {
+    const { files, mcpServers } = res.agentAccess;
+    lines.push(
+      `## Tools & Permissions`,
+      ``,
+      `- Shared settings: ${files.join(", ") || "none"}`,
+      `- MCP servers: ${mcpServers.map((m) => `${m.name} (${m.transport}, ${m.file}:${m.line})`).join("; ") || "none"}`,
+      ``,
+    );
   }
 
   const shownFindings =
