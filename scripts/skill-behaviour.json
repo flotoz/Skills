@@ -1,4 +1,11 @@
 {
+  "audit-agent-readiness | changes the agent's own rules or permissions": {
+    "why": "Names the settings files to audit; writes none.",
+    "files": [
+      "agent-readiness/skills/audit-agent-readiness/references/rubric.md",
+      "agent-readiness/skills/audit-agent-readiness/scripts/audit-readiness.mjs"
+    ]
+  },
   "audit-agent-readiness | runs text as code": {
     "why": "Pattern that detects this in other skills; nothing is run.",
     "files": [

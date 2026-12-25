@@ -156,6 +156,171 @@ test("a CLAUDE.md-only repo keeps credit for its instructions and is not punishe
   );
 });
 
+test("documented commands that do not exist are flagged at their line", () => {
+  withRepo(
+    {
+      "AGENTS.md": [
+        "# Rules",
+        "",
+        "Run `npm run verify` before you finish any change.",
+        "Run `npm run build --if-present`, `npm run <script>` or `npm run test:*`.",
+        "",
+        "```bash",
+        "npm run web:dev",
+        "make lint",
+        "make deploy",
+        "```",
+        "",
+        "Once we had npm run legacy, in prose only.",
+      ].join("\n"),
+      "package.json": '{"scripts":{"build":"tsc"}}',
+      "apps/web/package.json": '{"scripts":{"web:dev":"vite"}}',
+      Makefile: "VERSION := 1\n.PHONY: lint test\nlint test:\n\truff check\n",
+    },
+    (res) => {
+      assert.equal(checkOf(res, "ctx-commands").score, 3);
+      const stale = res.findings.filter((f) =>
+        /does not exist/.test(f.message),
+      );
+      assert.deepEqual(
+        stale.map((f) => [f.file, f.line, f.severity]),
+        [
+          ["AGENTS.md", 3, "high"],
+          ["AGENTS.md", 9, "high"],
+        ],
+      );
+      assert.match(stale[0].message, /npm run verify/);
+      assert.match(stale[1].message, /make deploy/);
+    },
+  );
+});
+
+test("a Makefile with includes is not judged", () => {
+  withRepo(
+    {
+      "AGENTS.md":
+        "# Rules\n\nRun `make deploy` before you finish any change here.\n",
+      Makefile: "include common.mk\nlint:\n\truff check\n",
+    },
+    (res) => assert.equal(checkOf(res, "ctx-commands").score, 6),
+  );
+});
+
+test("a local .env that .gitignore covers is not reported as a leak", () => {
+  for (const [gitignore, score] of [
+    [".env\n", 5],
+    ["/.env*\r\n", 5],
+    [".env.local\n", 0],
+    [".env\n!.env\n", 0],
+  ]) {
+    withRepo({ ".env": "KEY=synthetic\n", ".gitignore": gitignore }, (res) => {
+      assert.equal(checkOf(res, "sec-gitignore-env").score, score, gitignore);
+      assert.equal(
+        res.findings.some((f) => f.file === ".env"),
+        score === 0,
+      );
+    });
+  }
+});
+
+test("unsafe agent permissions and MCP servers are flagged without echoing secrets", () => {
+  const secret = "synthetic-value-0123456789";
+  withRepo(
+    {
+      ".claude/settings.json": JSON.stringify(
+        {
+          permissions: {
+            allow: ["Bash(*)", "Bash(curl:*)", "Bash(npm run test:*)"],
+            defaultMode: "bypassPermissions",
+          },
+          enableAllProjectMcpServers: true,
+        },
+        null,
+        2,
+      ),
+      ".mcp.json": JSON.stringify(
+        {
+          mcpServers: {
+            db: {
+              command: "npx",
+              args: ["-y", "some-mcp"],
+              env: { DB_PASSWORD: secret, API_KEY: "${API_KEY}" },
+            },
+            remote: { type: "http", url: "http://mcp.example.com/mcp" },
+          },
+        },
+        null,
+        2,
+      ),
+      ".codex/config.toml": [
+        'sandbox_mode = "danger-full-access"',
+        "[mcp_servers.docs]",
+        'url = "https://example.com/mcp"',
+        'bearer_token_env_var = "DOCS_TOKEN_VARIABLE"',
+        'env_http_headers = { Authorization = "DOCS_AUTH_VARIABLE" }',
+        "[mcp_servers.docs.http_headers]",
+        'Authorization = "' + secret + '"',
+      ].join("\n"),
+    },
+    (res) => {
+      assert.equal(checkOf(res, "sec-agent-access").score, 0);
+      const found = (file) =>
+        res.findings
+          .filter((f) => f.file === file)
+          .map((f) => [f.line, f.severity])
+          .sort((a, b) => a[0] - b[0]);
+      assert.deepEqual(found(".claude/settings.json"), [
+        [1, "low"],
+        [4, "high"],
+        [5, "medium"],
+        [8, "medium"],
+        [10, "medium"],
+      ]);
+      assert.deepEqual(found(".mcp.json"), [
+        [3, "medium"],
+        [10, "high"],
+        [16, "high"],
+      ]);
+      assert.deepEqual(found(".codex/config.toml"), [
+        [1, "high"],
+        [7, "high"],
+      ]);
+      assert.ok(!JSON.stringify(res).includes(secret), "secret echoed");
+      assert.match(formatMarkdown(res, "all"), /## Tools & Permissions/);
+    },
+  );
+});
+
+test("scoped permissions and pinned tools get full credit", () => {
+  withRepo(
+    {
+      ".claude/settings.json":
+        '{"permissions":{"allow":["Bash(npm test)"],"deny":["Read(./.env)"]}}',
+      ".mcp.json":
+        '{"mcpServers":{"a":{"command":"npx","args":["-y","@x/a@1.2.3"]},"b":{"url":"http://localhost:3000/mcp"},"c":null}}',
+      ".vscode/mcp.json":
+        '{\n  // prompted\n  "servers": {"d": {"url": "https://example.com", "headers": {"Authorization": "Bearer ${input:tok}"}}},\n}',
+    },
+    (res) => {
+      assert.equal(checkOf(res, "sec-agent-access").score, 5);
+      assert.equal(res.agentAccess.mcpServers.length, 4);
+    },
+  );
+});
+
+test("no agent settings: the check is not applicable; unreadable ones are reported", () => {
+  withRepo({ "README.md": "# App\n" }, (res) => {
+    assert.equal(checkOf(res, "sec-agent-access").max, 0);
+  });
+  withRepo({ ".mcp.json": "{ nope" }, (res) => {
+    assert.ok(
+      res.findings.some(
+        (f) => f.file === ".mcp.json" && /not valid JSON/.test(f.message),
+      ),
+    );
+  });
+});
+
 test("root flotoz/Skills repository scores Level 5 with zero high or medium findings", () => {
   const res = auditRepo(REPO_ROOT);
   assert.ok(res.score >= 90, `expected >= 90, got ${res.score}`);
