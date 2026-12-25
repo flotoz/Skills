@@ -105,7 +105,11 @@ or removing one is a breaking change: `!` after the type and a
 
 1. Branch from `main` (`feat/<skill>`, `fix/<topic>`, `docs/<topic>`).
 2. `npm run verify` and `npm run build:skills` pass.
-3. Run the plugin's evals when behaviour changes (see its `evals/README.md`).
+3. Run the plugin's evals when behaviour changes: the cases of its
+   `evals/test_cases.md` with a fresh agent, and its unit tests
+   (`node --test plugins/<plugin>/evals/*.test.mjs`; for `create-video`,
+   `plugins/create-video/evals/scripts/*.test.mjs` after `npm ci` in its
+   `scripts/` folder).
 4. Squash-merge with a Conventional Commit title: its type sets the version
    bump of every plugin whose skills the PR changes.
 

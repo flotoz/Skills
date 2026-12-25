@@ -51,6 +51,10 @@ claude.ai: download `{{SKILL}}.zip` from the latest `{{PLUGIN}}-v*`
 [release](https://github.com/flotoz/Skills/releases) and upload it in the
 Skills settings.
 
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update {{PLUGIN}}@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text

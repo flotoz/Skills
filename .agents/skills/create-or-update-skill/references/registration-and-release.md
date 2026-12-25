@@ -51,5 +51,6 @@ HOME="$(mktemp -d)" bash plugins/<plugin>/install.sh --agent all
   new `plugin.json` version and `CHANGELOG.md`, tags `<plugin>-v<version>`,
   creates the GitHub Release and attaches `dist/<plugin>/*.zip`. Never edit
   the version or the changelog by hand.
-- Users update: `claude plugin marketplace update flotoz-skills`,
+- Users update: `claude plugin marketplace update flotoz-skills` then
+  `claude plugin update <plugin>@flotoz-skills`,
   `npx skills update`, or re-run the install script.
