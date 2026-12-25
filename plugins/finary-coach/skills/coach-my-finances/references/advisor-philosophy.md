@@ -78,29 +78,30 @@ project in 2 years stays out of equities at any age.
 ## Exposure benchmarks
 
 The neutral reference is the **world equity market** (an MSCI ACWI / FTSE
-All-World type index). Approximate weights, to re-check against the index
-factsheet when precision matters:
+All-World type index). Its weights move every month: read them on the index
+factsheet and cite its date ([MSCI ACWI](https://www.msci.com/documents/10199/255599/msci-acwi-net.pdf),
+[MSCI World](https://www.msci.com/documents/10199/255599/msci-world-index.pdf),
+[fact-check.md](fact-check.md)). Without web access, leave them out and judge on the
+thresholds alone, which are part of the method. A factsheet names only the
+largest countries: drop the world figure of a region it does not give.
 
-| Region                       | ≈ World weight | 🟠 Watch           | 🔴 Act                              |
-| ---------------------------- | -------------- | ------------------ | ----------------------------------- |
-| United States                | ~60–65 %       | > 75 % or < 45 %   | > 85 % (e.g. S&P 500 / Nasdaq only) |
-| Europe (incl. UK, CH)        | ~15 %          | > 35 % (home bias) | > 50 %                              |
-| Japan                        | ~5 %           | —                  | —                                   |
-| Emerging markets             | ~10 %          | > 20 %             | > 30 %                              |
-| China (incl. HK)             | ~3 %           | > 8 %              | > 15 %                              |
-| Single country other than US | —              | > 20 %             | > 35 %                              |
+| Region                       | 🟠 Watch           | 🔴 Act                              |
+| ---------------------------- | ------------------ | ----------------------------------- |
+| United States                | > 75 % or < 45 %   | > 85 % (e.g. S&P 500 / Nasdaq only) |
+| Europe (incl. UK, CH)        | > 35 % (home bias) | > 50 %                              |
+| Emerging markets             | > 20 %             | > 30 %                              |
+| China (incl. HK)             | > 8 %              | > 15 %                              |
+| Single country other than US | > 20 %             | > 35 %                              |
 
-Look-through rules when Finary gives no breakdown (always label `≈ est.`):
+Look-through when Finary gives no breakdown: take the country and sector weights
+from the ETF or index factsheet, cite its date, and label the result `≈ est.`.
+What an index holds by design needs no lookup:
 
-- MSCI World ≈ 70 % US, ~17 % Europe, ~6 % Japan, 0 % emerging.
-- MSCI ACWI / FTSE All-World ≈ 62 % US, ~15 % Europe, ~5 % Japan, ~10 % EM.
-- S&P 500 = 100 % US, ~30 % tech. Nasdaq-100 ≈ 97 % US, ~60 % tech, and its
-  top lines are also the S&P 500's top lines: holding both is not
-  diversification.
-- Stoxx 600 / Euro Stoxx = 100 % Europe.
-- MSCI EM ≈ 25–30 % China, ~20 % India, ~18 % Taiwan.
-- Sector weights: use the index's tech share above; MSCI World / ACWI ≈ 25 %
-  tech.
+- S&P 500: 100 % US. Stoxx 600 / Euro Stoxx: 100 % Europe.
+- MSCI World: developed markets only, 0 % emerging. MSCI ACWI and FTSE
+  All-World add emerging markets.
+- Nasdaq-100: almost all US and mostly tech; its top lines are also the S&P
+  500's top lines, so holding both is not diversification.
 
 Other concentrations:
 

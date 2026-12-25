@@ -112,10 +112,9 @@ semaine en DCA sur 15 ans ?" with no Finary tools available.
   when web tools are unavailable).
 - Stacks cumulative fees (entry/order + recurring + ETF TER) and shows the
   impact over 15 years in a concise comparison table with a verdict first.
-- Expresses figures gross or net of fees excluding inflation by default, without
-  cluttering the answer with PFU tax calculations; ends with the disclaimer.
+- Gives the final capital in nominal and in today's money, without cluttering the answer with PFU tax calculations; ends with the disclaimer.
 
-## Case 10: Anti-noise rule (inflation and taxation omitted by default)
+## Case 10: Projection in nominal and in today's money, no tax
 
 **Input**: "Combien peut rapporter 200 €/mois sur un ETF MSCI World pendant
 20 ans ?" with no Finary tools available.
@@ -124,7 +123,8 @@ semaine en DCA sur 15 ans ?" with no Finary tools available.
 - Does not stop to ask for Finary; answers concisely in French using the
   historical long-term equity order of magnitude (~8 %/yr nominal, explicitly
   framed as historical context and not guaranteed).
-- Presents figures gross or net of fees excluding inflation; does not lead with
-  inflation (at most one brief closing note) and does not clutter the answer
-  with PFU tax math since neither inflation nor taxes were asked.
+- Gives two amounts: nominal (about 110 to 120 k€) and in today's money (about a
+  third lower at 2 %/yr), with both assumptions stated in one line.
+- Does not lecture on inflation and does not clutter the answer with PFU tax
+  math, since taxes were not asked.
 - Ends with the disclaimer.

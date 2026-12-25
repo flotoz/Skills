@@ -27,11 +27,11 @@ apply. Target: readable in under 2 minutes.
 ## 🌍 Exposure (equities)
 
 ```
-US        ████████████████░░░░  …%  (world ≈ 62 %)  🟢/🟠/🔴
-Europe    ████░░░░░░░░░░░░░░░░  …%  (world ≈ 15 %)  🟢/🟠/🔴
-Japan     █░░░░░░░░░░░░░░░░░░░  …%  (world ≈ 5 %)
-Emerging  ██░░░░░░░░░░░░░░░░░░  …%  (world ≈ 10 %)  🟢/🟠/🔴
- └ China  █░░░░░░░░░░░░░░░░░░░  …%  (world ≈ 3 %)   🟢/🟠/🔴
+US        ████████████████░░░░  …%  (world …%)  🟢/🟠/🔴
+Europe    ████░░░░░░░░░░░░░░░░  …%  (world …%)  🟢/🟠/🔴
+Japan     █░░░░░░░░░░░░░░░░░░░  …%  (world …%)
+Emerging  ██░░░░░░░░░░░░░░░░░░  …%  (world …%)  🟢/🟠/🔴
+ └ China  █░░░░░░░░░░░░░░░░░░░  …%  (world …%)   🟢/🟠/🔴
 ```
 
 <One line: largest sector …%, largest single line …%. Mark `≈ est.` when
@@ -58,8 +58,9 @@ derived from index look-through.>
 ## 📈 Compound interest
 
 <From `simulate_compound_interest`: monthly amount, rate assumption,
-horizon → projected value. State the assumption (e.g. 8 %/yr nominal historical
-equity order of magnitude, excluding inflation, not guaranteed).>
+horizon → projected value, then the same amount in today's money. State both
+assumptions (e.g. 8 %/yr nominal historical equity order of magnitude, not
+guaranteed; 2 %/yr inflation, the ECB target).>
 
 ## ❓ To go further
 
