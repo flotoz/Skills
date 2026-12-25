@@ -8,12 +8,12 @@ import {
   parseCliArgs,
   runCli,
   validateVideoPlan,
-} from "./check_video_plan.mjs";
+} from "../../skills/create-video/scripts/check_video_plan.mjs";
 
 function buildValidPlan(overrides = {}) {
   return {
     title: "Amdahl Law Explained",
-    destination: "metoz-article",
+    destination: "web-article",
     aspectRatio: "16:9",
     fps: 30,
     format: "webm",
@@ -40,7 +40,7 @@ function buildValidPlan(overrides = {}) {
 }
 
 describe("validateVideoPlan", () => {
-  it("accepts a valid local metoz-article WebM plan", () => {
+  it("accepts a valid local web-article WebM plan", () => {
     const result = validateVideoPlan(buildValidPlan());
     assert.equal(result.valid, true);
     assert.deepEqual(result.errors, []);
@@ -53,7 +53,7 @@ describe("validateVideoPlan", () => {
     assert.match(result.errors[0], /JSON object/);
   });
 
-  it("rejects mp4 format for metoz-article destination", () => {
+  it("rejects mp4 format for web-article destination", () => {
     const result = validateVideoPlan(buildValidPlan({ format: "mp4" }));
     assert.equal(result.valid, false);
     assert.ok(

@@ -14,8 +14,11 @@ import {
   splitWords,
   subtitles,
   timeFilm,
-} from "./explainer_film.mjs";
-import { parseCurve, readCurve } from "./read_retention.mjs";
+} from "../../skills/create-video/scripts/explainer_film.mjs";
+import {
+  parseCurve,
+  readCurve,
+} from "../../skills/create-video/scripts/read_retention.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "explainer-"));
 after(() => rmSync(folder, { recursive: true, force: true }));

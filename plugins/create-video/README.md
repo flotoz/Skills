@@ -60,6 +60,14 @@ With `npx skills`:
 npx skills add flotoz/Skills --skill create-video -g
 ```
 
+claude.ai: download `create-video.zip` from the latest `create-video-v*`
+[release](https://github.com/flotoz/Skills/releases) and upload it in the
+Skills settings.
+
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update create-video@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text
@@ -72,6 +80,12 @@ npx skills add flotoz/Skills --skill create-video -g
 /create-video Find free clips to illustrate this script, with their licences
 /create-video Turn these figures into a serious, studio-quality film, no cartoon
 ```
+
+- Asks only what is missing (format, duration, presenter), then shows a plan and
+  a preview sheet before the full render.
+- Checks each figure and quote against a source, or labels it as illustrative.
+- Works locally by default; a paid API needs your explicit approval.
+- Never overwrites your footage: every edit goes to a new file.
 
 ## License
 

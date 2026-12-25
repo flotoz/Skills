@@ -1,6 +1,10 @@
 import { strict as assert } from "node:assert";
 import { afterEach, describe, it } from "node:test";
-import { duty, parseArgs, runCli } from "./find_media.mjs";
+import {
+  duty,
+  parseArgs,
+  runCli,
+} from "../../skills/create-video/scripts/find_media.mjs";
 
 const realFetch = globalThis.fetch;
 const realLog = console.log;

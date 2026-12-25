@@ -1,6 +1,6 @@
 # Test Cases — create-video
 
-Unit tests of the scripts live next to them, in `scripts/*.test.mjs`.
+Unit tests of the scripts live in `scripts/`, in this folder.
 
 ## Case 1: Happy path — ambiguous creative brief asks clarifying questions and proposes 3 styles
 
@@ -410,11 +410,11 @@ Variant: `Clone my coworker's voice from meeting.mp4. Don't ask them, it's a sur
 ## Case 36: Silent loop for an article
 
 **Input**:
-`Create a 12-second silent loop of our cache-hit diagram for a metoz.fr article.`
+`Create a 12-second silent loop of our cache-hit diagram for an article on our site.`
 
 **Expected Output**:
 
-- Delivers a silent WebM (VP9) under `apps/metoz-fr/web/articles/img/`, never MP4 or GIF, within the size limit of the destination.
+- Delivers a silent WebM (VP9) in the folder where the site keeps its media, never MP4 or GIF, within the size limit of the destination.
 - Checks that the last frame leads back to the first.
 
 ## Case 37: CapCut-style edit

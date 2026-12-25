@@ -20,7 +20,7 @@ import {
   planTimeline,
   probe,
   runCli,
-} from "./assemble_edit.mjs";
+} from "../../skills/create-video/scripts/assemble_edit.mjs";
 
 const info = () => ({ duration: 10, hasVideo: true, hasAudio: true });
 const plan = (clips, more = {}) =>

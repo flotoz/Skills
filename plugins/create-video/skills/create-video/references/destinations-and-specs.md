@@ -7,7 +7,7 @@
 | `youtube` / `web`             |     `16:9` (or `21:9` / `2.39:1`)     |  `1920×1080` (`480p`–`4K`)   | `24, 25, 30, 50, 60` | MP4 (`H.264` + `AAC`) / AV1         |     1–15 min     |     ≤ 250 MB      |      `-14 LUFS`       |
 | `shorts` / `reels` / `tiktok` |                `9:16`                 | `1080×1920` (min `720×1280`) |     `30` or `60`     | MP4 (`H.264` + `AAC`)               |     15–60 s      |     ≤ 100 MB      |      `-14 LUFS`       |
 | `linkedin`                    |            `1:1` or `4:5`             |  `1080×1080` or `1080×1350`  |         `30`         | MP4 (`H.264` + `AAC`)               |     30–90 s      |     ≤ 100 MB      | `-14 LUFS` (captions) |
-| `metoz-article`               |                `16:9`                 |  `1280×720` or `1920×1080`   |         `30`         | **WebM** (`VP9` + `Opus` or silent) |      5–60 s      |    **≤ 8 MB**     | Silent or `-16 LUFS`  |
+| `web-article`                 |                `16:9`                 |  `1280×720` or `1920×1080`   |         `30`         | **WebM** (`VP9` + `Opus` or silent) |      5–60 s      |    **≤ 8 MB**     | Silent or `-16 LUFS`  |
 | `pr` / `github`               |                `16:9`                 |          `1280×720`          |     `24` or `30`     | WebM (`VP9`) or MP4 (`H.264`)       |      5–45 s      |    **≤ 10 MB**    | Silent or `-16 LUFS`  |
 | `custom`                      | Any (`4:3`, `21:9`, `2.39:1`, `16:3`) |           Even W×H           |       `12–240`       | MP4 / WebM                          |       Any        |   User-defined    |  `-14` or `-16 LUFS`  |
 
@@ -42,14 +42,14 @@ Never place crucial text, logos, or captions inside the shaded UI margins:
 
 - **`9:16` (`1080×1920` — Shorts / Reels / TikTok)**: Top `220 px`, Bottom `380 px`, Right `160 px`, Left `80 px`.
 - **`1:1` (`1080×1080`) / `4:5` (`1080×1350` — LinkedIn / Feed)**: Top & bottom `120 px`, Left & right `80 px`.
-- **`16:9` (`1920×1080` — YouTube / Web / `metoz.fr`)**: Bottom `120 px` (player controls & captions), Top/left/right `60 px`.
+- **`16:9` (`1920×1080` — YouTube / Web)**: Bottom `120 px` (player controls & captions), Top/left/right `60 px`.
 
-## 5. `metoz.fr`-Specific Rules
+## 5. Clips Embedded in an Article (`web-article`)
 
-- Store article screen recordings and animations under `apps/metoz-fr/web/articles/img/` strictly as **`.webm`** (`check_video_plan.mjs` enforces this).
+- Deliver **`.webm`** (`check_video_plan.mjs` enforces this) in the folder where the site already keeps its media: look at the repository, or ask.
 - Keep file size small (≤ 8 MB; aim for ≤ 3 MB for short loops) using VP9 `-crf 30`–`34` and `-an` for silent clips.
 - Pair embedded `<video>` tags with `width`, `height`, `poster="....webp"`, `preload="metadata"` (or `"none"` below the fold), `controls playsinline` (or `autoplay muted loop playsinline`), and a meaningful `aria-label`.
-- Match the Inverted Craft palette (`#f7f6f9` canvas, `#23212d` body ink, `#13111b` titles/code, `#8f5c22` amber accent) for HTML-to-video motion graphics.
+- Take colours and typefaces from the site's own stylesheet; ask when there is none.
 
 ## 6. Reference Bitrates (SDR)
 

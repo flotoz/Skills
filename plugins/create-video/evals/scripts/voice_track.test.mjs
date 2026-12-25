@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { resolveFfmpegBinary } from "./render_html_video.mjs";
+import { resolveFfmpegBinary } from "../../skills/create-video/scripts/render_html_video.mjs";
 import {
   RATE,
   assertNoWordCut,
@@ -21,7 +21,7 @@ import {
   remapWords,
   runCli,
   toCutTime,
-} from "./voice_track.mjs";
+} from "../../skills/create-video/scripts/voice_track.mjs";
 
 // 1 s of tone, 2 s of silence, 1 s of tone.
 function toneGapTone() {

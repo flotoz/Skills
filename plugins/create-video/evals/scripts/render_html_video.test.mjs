@@ -18,7 +18,7 @@ import {
   resolveRenderMode,
   validateOptions,
   pipeFrames,
-} from "./render_html_video.mjs";
+} from "../../skills/create-video/scripts/render_html_video.mjs";
 
 describe("encoded colours", () => {
   const { binary: ffmpeg } = resolveFfmpegBinary();
