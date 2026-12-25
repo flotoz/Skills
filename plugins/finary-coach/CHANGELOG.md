@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-25)
+
+- fix(finary-coach): show projections in today's money (d722c4f)
+- chore(release): finary-coach 1.2.0, illustrate-it 0.2.0, agent-readiness 0.1.0 (ce8e0f7)
+- feat(skills): require top-level version, author and license in SKILL.md frontmatter (#21) (5dfcdaf)
+
 ## 1.2.0 (2026-12-11)
 
 - feat(skills): require top-level version, author and license in SKILL.md frontmatter (#21) (ce03799)

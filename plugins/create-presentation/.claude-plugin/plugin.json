@@ -1,7 +1,7 @@
 {
   "name": "create-presentation",
   "displayName": "Create Presentation",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Builds timed, fact-checked talk decks from a single self-contained 1920x1080 slides.html (sourced figures, speaker notes, WCAG contrast and font checks) and exports static PDF + presenter PPTX outside any git repository.",
   "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
   "homepage": "https://github.com/flotoz/Skills",

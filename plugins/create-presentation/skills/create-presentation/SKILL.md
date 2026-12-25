@@ -7,7 +7,7 @@ description: >-
   outside any git repository. Use when the user asks to make a presentation,
   prepare a talk, build slides or a deck on a topic (présentation, slides,
   talk, conférence).
-version: "0.2.0"
+version: "0.2.1"
 author: Florian METOZ
 license: MIT
 effort: high

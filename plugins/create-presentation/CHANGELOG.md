@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-25)
+
+- fix(create-presentation): keep decks readable offline (8c8eab5)
+
 ## 0.2.0 (2026-12-24)
 
 - ci: lint every language and check what skills do before a commit (#37) (0b1d846)

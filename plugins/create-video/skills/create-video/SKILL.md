@@ -7,7 +7,7 @@ description: >-
   video, reel, short, TikTok, trailer or storyboard, or shares rushes (vidéo,
   montage, sous-titres, vulgarisation, avatar, planche personnage). Not for a
   screen capture of a bug (use illustrate-it).
-version: "0.3.2"
+version: "1.0.0"
 author: Florian METOZ
 license: MIT
 effort: high

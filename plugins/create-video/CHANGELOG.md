@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2026-12-25)
+
+- feat(create-video)!: rename the article destination and drop site-specific content (83e0e25)
+
 ## 0.3.2 (2026-12-24)
 
 - ci: lint every language and check what skills do before a commit (#37) (0b1d846)
