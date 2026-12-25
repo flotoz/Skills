@@ -12,6 +12,17 @@
 The bundled script `scripts/audit-readiness.mjs` computes all deterministic
 points. Never override or invent the numeric score.
 
+- **No skill in the repository**: pillar 3 is not applicable and the score is
+  computed on the other four. Do not present missing skills as a failure.
+- **No `AGENTS.md`**: pillar 2 judges the tool-specific file agents do read
+  (`CLAUDE.md`, `.cursorrules`…); pillar 1 takes the points for portability.
+- **Cap**: without a real automated test the score stops at 74, and at 59 when
+  no linter or type-checker exists either. A script that only prints or exits
+  does not count, nor does a CI file that runs no command. When the script
+  prints `Capped at`, give the reason next to the score.
+- The score measures conventions present in files. It does not prove that the
+  tests are good or that a skill helps: say so, and use the checks below.
+
 | Pillar                                                 | Weight | Deterministic checks                                                                                                                                                                                                                              |
 | ------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Multi-Agent Architecture (`.agents/` & `AGENTS.md`) | 20     | Root `AGENTS.md` (8), single source of truth without conflicting tool-only files (6), portable `.agents/` directory (6)                                                                                                                           |

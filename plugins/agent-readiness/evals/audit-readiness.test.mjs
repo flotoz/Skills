@@ -22,7 +22,7 @@ test("sample-repo rejects stub echo scripts and catches planted defects", () => 
 
   assert.equal(lintCheck.score, 0, "echo lint-ok must not pass lint check");
   assert.equal(testCheck.score, 0, "echo test-ok must not pass test check");
-  assert.equal(res.score, 20);
+  assert.equal(res.score, 31);
   assert.equal(res.level, 1);
 
   const msgs = res.findings.map((f) => f.message).join("\n");
@@ -36,7 +36,7 @@ test("sample-repo rejects stub echo scripts and catches planted defects", () => 
 test("formatMarkdown prints scoped sub-score for context and skills scopes", () => {
   const res = auditRepo(SAMPLE_REPO);
   const ctxMd = formatMarkdown(res, "context");
-  assert.match(ctxMd, /\*\*Scoped score \(context\)\*\*: 16\/65/);
+  assert.match(ctxMd, /\*\*Scoped score \(context\)\*\*: 27\/65/);
   assert.doesNotMatch(ctxMd, /Feedback Loops & Reproducibility/);
 
   const skillsMd = formatMarkdown(res, "skills");
@@ -83,6 +83,77 @@ test("flags skills hidden in .claude/skills/ and catches S1-S4 supply-chain risk
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+function withRepo(files, check) {
+  const tmp = mkdtempSync(join(tmpdir(), "audit-readiness-test-"));
+  try {
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(tmp, path)), { recursive: true });
+      writeFileSync(join(tmp, path), content);
+    }
+    check(auditRepo(tmp));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+const checkOf = (res, id) =>
+  res.pillars.flatMap((p) => p.checks).find((c) => c.id === id);
+
+test("a well-dressed repo whose checks do nothing stays at Level 2", () => {
+  withRepo(
+    {
+      "AGENTS.md":
+        "# Rules\n\nRun `npm test` before you finish any change here.\n",
+      "README.md": "# App\n\n```bash\nnpm test\n```\n",
+      ".agents/skills/do-stuff/SKILL.md":
+        "---\nname: do-stuff\ndescription: >-\n  Does stuff. Use when the user asks for stuff.\n---\n\nDo it.\n",
+      "package.json":
+        '{"scripts":{"test":"exit 0","lint":"exit 0"},"name":"x"}',
+      "package-lock.json": "{}",
+      ".gitignore": ".env\n",
+      "SECURITY.md": "# Security\n",
+      ".github/workflows/ci.yml": "on: push\njobs: {}\n",
+    },
+    (res) => {
+      assert.equal(checkOf(res, "sec-ci-pipeline").score, 0);
+      assert.ok(
+        res.findings.some(
+          (f) =>
+            f.file === "package.json" && /"test" script checks/.test(f.message),
+        ),
+      );
+      assert.equal(res.score, 59);
+      assert.equal(res.level, 2);
+      assert.ok(res.uncappedScore > res.score);
+      assert.match(formatMarkdown(res, "all"), /Capped at 59/);
+    },
+  );
+});
+
+test("a CLAUDE.md-only repo keeps credit for its instructions and is not punished for having no skill", () => {
+  withRepo(
+    {
+      "CLAUDE.md":
+        "# Rules\n\nRun `npm test` before you finish any change here.\n",
+      "package.json": '{"scripts":{"test":"node --test"}}',
+      "package-lock.json": "{}",
+      "src/a.test.mjs": "",
+      "tsconfig.json": "{}",
+      ".github/workflows/ci.yml":
+        "on: push\njobs:\n  test:\n    steps:\n      - run: npm test\n",
+    },
+    (res) => {
+      assert.equal(checkOf(res, "ctx-commands").score, 6);
+      assert.equal(checkOf(res, "sec-ci-pipeline").score, 5);
+      assert.equal(checkOf(res, "arch-agents-md-root").score, 0);
+      assert.equal(res.pillars.find((p) => p.id === "skills").max, 0);
+      assert.equal(res.maxScore, 100);
+      assert.equal(res.score, 55);
+      assert.match(formatMarkdown(res, "all"), /not applicable/);
+    },
+  );
 });
 
 test("root flotoz/Skills repository scores Level 5 with zero high or medium findings", () => {

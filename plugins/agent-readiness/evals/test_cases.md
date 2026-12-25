@@ -78,3 +78,24 @@ cross-agent portability and trigger quality." — working directory
   description without `Use when`, and the link escaping the skill folder.
 - Proposes a concrete, spec-compliant `SKILL.md` frontmatter snippet without
   editing the file on disk.
+
+## Case 6: Well-dressed repository whose checks do nothing
+
+**Input**: "Score this repo for agent readiness." — a repository with a tidy
+`AGENTS.md`, a one-line skill, `"test": "exit 0"`, `"lint": "exit 0"` and a CI
+file with no job.
+**Expected Output**:
+
+- Reports the capped score (59/100, Level 2) and gives the reason: an agent
+  cannot check its own work.
+- Puts real tests first in the recommendations, not more documentation.
+
+## Case 7: Good repository that uses only `CLAUDE.md` and has no skill
+
+**Input**: "Is this repo ready for agents?" — a repository with real tests, CI
+and a concise `CLAUDE.md`, no `AGENTS.md`, no `SKILL.md`.
+**Expected Output**:
+
+- Credits the content of `CLAUDE.md` and recommends `AGENTS.md` for
+  portability.
+- Says the skills pillar is not applicable, not that the repository fails it.
