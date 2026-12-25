@@ -25,9 +25,11 @@ Medium: a `mermaid` fence in the `.md`, which GitHub renders natively and which 
 
 Answer in the user's language; keep code identifiers as they are.
 
+`<skill-dir>` in every command, here and in `references/`, is the folder holding this file (`${CLAUDE_SKILL_DIR}` in Claude Code). Run the commands from the user's project.
+
 ## Hard rules
 
-- **Read-only.** Never edit code or docs to make a picture fit. Write the illustration to a file only when the user asks, and never run `gh pr create` or post to a PR without explicit user confirmation (or hand off to `create-pr`).
+- **Read-only.** Never edit code or docs to make a picture fit. Write the illustration to a file only when the user asks, and never run `gh pr create` or post to a PR without explicit user confirmation. `create-pr` is manual-only: if it is installed, tell the user they can type `/create-pr`, never start it yourself.
 - **Install nothing without asking.** Only run `mise trust`, `mise install`, or Playwright browser installs after the user confirms.
 - **Step aside for artwork.** Logos, icons, and illustrations of art/brand are out of scope; full videos go to `create-video`.
 
@@ -116,7 +118,7 @@ Never let colour carry meaning alone: pair it with a shape (`cyl` store, `das` q
 ## 6. Render, look, fix
 
 ```bash
-bash <skill-dir>/scripts/render.sh path/to/doc.md [out-dir]   # or a .mmd; writes <name>-<n>-light.png and -dark.png
+bash "<skill-dir>/scripts/render.sh" path/to/doc.md [out-dir]   # or a .mmd; writes <name>-<n>-light.png and -dark.png
 ```
 
 Read both PNGs of every diagram, the dark one first. Fix in this order:
@@ -132,7 +134,7 @@ Read both PNGs of every diagram, the dark one first. Fix in this order:
 
 The PNGs fit every label to its box exactly; GitHub does not (section 3), so a label that fits only just here may spill out on the PR: keep the label budget, which the lint enforces, and look at the diagram on the PR before merging.
 
-A PR description or comment is Markdown too: write the body to a draft file and run `render.sh` on it until green. Ask for explicit confirmation before posting (`gh pr create --body-file`) or hand off to `create-pr`. The PR page is where most readers meet the diagram.
+A PR description or comment is Markdown too: write the body to a draft file and run `render.sh` on it until green. Ask for explicit confirmation before posting (`gh pr create --body-file`). The PR page is where most readers meet the diagram.
 
 An SVG skips step 1: preview it with `scripts/preview-svg.mjs` (`references/svg.md`) and fix in the same order. A `chart.mjs` SVG is fixed in its spec, then regenerated, never edited by hand. It usually takes 2–4 rounds. Then show the user the final light and dark PNGs. When no user is present (a subagent), report their paths instead.
 

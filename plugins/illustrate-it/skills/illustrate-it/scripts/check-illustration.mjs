@@ -620,7 +620,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   problems.forEach((problem) => console.error(problem));
   if (problems.length > 0) {
     console.error(
-      `${problems.length} problem(s): see .agents/skills/illustrate-it/SKILL.md and references/palette.md`,
+      `${problems.length} problem(s): see the skill's SKILL.md and references/palette.md`,
     );
     process.exit(1);
   }

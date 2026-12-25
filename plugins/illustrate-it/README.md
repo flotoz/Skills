@@ -26,8 +26,11 @@ releases tagged `illustrate-it-v*`
   confirming with the user:
 
 ```bash
-mise trust -C skills/illustrate-it && mise install -C skills/illustrate-it
+mise trust -C ~/.agents/skills/illustrate-it && mise install -C ~/.agents/skills/illustrate-it
 ```
+
+That is the folder of the install script and `npx skills`. For another install,
+ask the agent for the skill's folder.
 
 The skill never runs `mise trust`, `mise install`, or Playwright browser
 installs without asking.
@@ -66,6 +69,10 @@ npx skills add flotoz/Skills --skill illustrate-it -g
 claude.ai: download `illustrate-it.zip` from the latest `illustrate-it-v*`
 [release](https://github.com/flotoz/Skills/releases) and upload it in the
 Skills settings.
+
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update illustrate-it@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
 
 ## Use
 

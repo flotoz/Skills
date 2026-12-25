@@ -4,7 +4,7 @@ For a reader who asks what the numbers say. The table comes first: it is the tex
 
 ## Pick the tool
 
-- **Crafted chart, the default in a doc that makes a claim**: write a JSON spec, run `node .agents/skills/illustrate-it/scripts/chart.mjs <name>.json --table`, commit the spec and the SVG next to the doc, embed the SVG and paste the printed table under it. The generator draws what `xychart-beta` cannot: the context in grey and the bars that make the claim in the accent, values and series names labelled directly, a dashed reference line, event annotations, series told apart by colour and dash, both themes on its own canvas. It refuses a spec without a `description` (the claim), with several bar series or more than 3 lines.
+- **Crafted chart, the default in a doc that makes a claim**: write a JSON spec, run `node "<skill-dir>/scripts/chart.mjs" <name>.json --table`, commit the spec and the SVG next to the doc, embed the SVG and paste the printed table under it. The generator draws what `xychart-beta` cannot: the context in grey and the bars that make the claim in the accent, values and series names labelled directly, a dashed reference line, event annotations, series told apart by colour and dash, both themes on its own canvas. It refuses a spec without a `description` (the claim), with several bar series or more than 3 lines.
 - **Outside a doc**: a slide, a website or a chat that cannot show an SVG adds `--webp`, which also writes `<name>-light.webp` and `<name>-dark.webp` at 2x (`destinations.md`). Never by default: a doc embeds the SVG.
 - **Sankey diagram**: a `sankey` spec, for a reader who asks where the volume goes or what adds up to a total (section below).
 - **Quick `xychart-beta`**: a chart an agent appends to in place (a tracker curve), or a throwaway. Templates below.
@@ -157,7 +157,7 @@ _Flows also merge: the components on the left add up to the premium on the right
 `--animate` also writes `<name>-animated.svg`: the flows fill once from left to right, each stage's labels fading in as the flow reaches them, done in under 3 s. A reader who asks for reduced motion gets the still picture. Use it only where the reader chose to look (a landing page, a slide); a doc, a PR or an issue embeds the still SVG, and the lint refuses the animated one there (WCAG 2.2.2: an `<img>` cannot be paused). In a deck, start the slide on it so the reader sees it play.
 
 ```bash
-node .agents/skills/illustrate-it/scripts/chart.mjs <name>.json --table --animate
+node "<skill-dir>/scripts/chart.mjs" <name>.json --table --animate
 ```
 
 ## Heatmap

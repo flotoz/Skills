@@ -5,8 +5,8 @@ For a slide, a deck, a website, a chat post or a README hero: an architecture dr
 A JSON spec, with no coordinate, is placed by ELK (layered, orthogonal routes) and rendered by `scripts/arch.mjs` into one SVG that follows both GitHub themes, plus a WebP per theme for the destinations that need a raster. Copy `architectures/quote-request-path.json` and replace its content with what the code and the Terraform say.
 
 ```bash
-mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
-node .agents/skills/illustrate-it/scripts/arch.mjs path/to/architecture.json   # writes architecture.svg, plus -light/-dark.webp
+mise install -C "<skill-dir>"   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
+node "<skill-dir>/scripts/arch.mjs" path/to/architecture.json   # writes architecture.svg, plus -light/-dark.webp
 ```
 
 ## Spec

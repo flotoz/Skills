@@ -6,7 +6,7 @@
 // node, colliding labels) runs on the layout, then check-illustration.mjs on the
 // SVG. For a slide, a website or a chat: a doc keeps its Mermaid fence.
 // Usage: node arch.mjs <architecture.json>...
-// Needs: mise install -C .agents/skills/illustrate-it (elkjs, three, Playwright and its browsers, pinned in its .mise.toml)
+// Needs: mise install -C <skill-dir> (elkjs, three, Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
