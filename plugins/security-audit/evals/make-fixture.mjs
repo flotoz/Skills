@@ -1,5 +1,5 @@
 // Writes a synthetic Git repository to audit: node make-fixture.mjs <kind> <empty-dir>
-// Kinds: vulnerable, clean, skill, polyglot, skill-scripts.
+// Kinds: vulnerable, clean, skill, polyglot, skill-scripts, updates.
 // Generated instead of committed, so that no vulnerable lockfile, workflow or
 // secret-shaped string lives in this repository. Every value is fake, every
 // host ends in .invalid, and nothing here is meant to be run.
@@ -15,7 +15,14 @@ import {
 import { dirname, join, resolve } from "node:path";
 
 const [kind, target] = process.argv.slice(2);
-const KINDS = ["vulnerable", "clean", "skill", "polyglot", "skill-scripts"];
+const KINDS = [
+  "vulnerable",
+  "clean",
+  "skill",
+  "polyglot",
+  "skill-scripts",
+  "updates",
+];
 if (!KINDS.includes(kind) || !target) {
   console.error(
     `usage: node make-fixture.mjs <${KINDS.join("|")}> <empty-dir>`,
@@ -397,6 +404,62 @@ jobs:
     ) + "\n",
   );
   commit("chore: agent configuration");
+}
+
+if (kind === "updates") {
+  const deps = [["express", "5.2.1"]];
+  write("package.json", manifest("updates", deps));
+  write("package-lock.json", lock("updates", deps));
+  write("tools/package.json", manifest("tools", deps));
+  write("tools/bun.lock", '{ "lockfileVersion": 1, "packages": {} }\n');
+  write("tools/bunfig.toml", "[install]\nminimumReleaseAge = 7\n");
+  write(
+    ".github/dependabot.yml",
+    `
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+      exclude:
+        - "*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+`,
+  );
+  write(
+    ".github/workflows/triage.yml",
+    `
+name: Triage
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  issues: write
+jobs:
+  answer:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Received: \${{ github.event.comment.body }}"
+          gh issue comment "$NUMBER" --body "Thanks"
+        env:
+          GH_TOKEN: \${{ github.token }}
+          NUMBER: \${{ github.event.issue.number }}
+`,
+  );
+  write(
+    ".gitlab-ci.yml",
+    "test:\n  image: node:26\n  script:\n    - npm ci --ignore-scripts\n    - npm test\n",
+  );
+  commit("chore: update bots");
 }
 
 if (kind === "clean") {

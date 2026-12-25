@@ -8,9 +8,9 @@ releases tagged `security-audit-v*`
 
 ## Skills
 
-| Skill                                            | What it does                                                                                                                                                                  |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [audit-security](skills/audit-security/SKILL.md) | Read-only audit, in any language, of code (OWASP), known CVEs, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP servers and the scripts of skills. |
+| Skill                                            | What it does                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [audit-security](skills/audit-security/SKILL.md) | Read-only audit of a repository or a plain folder, in any language: code (OWASP), known CVEs and malicious packages, minimum release age, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP servers and the scripts of skills. |
 
 ## Prerequisites
 
@@ -22,7 +22,8 @@ installs them, and says what is lost without them:
 [Ruff](https://docs.astral.sh/ruff/) (Python),
 [hadolint](https://github.com/hadolint/hadolint) (Dockerfiles),
 [Opengrep](https://github.com/opengrep/opengrep) with your own rules (code
-patterns). Its scan script needs Node 20 or later; without it, the skill gives
+patterns). Without them, a built-in check still covers common secrets, the Git
+history and the main workflow flaws. Its scan script needs Node 20 or later; without it, the skill gives
 the agent the commands to run by hand.
 
 ## Install
@@ -75,6 +76,11 @@ install methods, run the same command again (`npx skills update` with npx).
 - Tries to refute every candidate. What survives is reported with `file:line`,
   the attack path, a severity and the smallest fix; a suspicion with a missing
   fact is listed apart, without a severity.
+- Checks how long Dependabot, Renovate, npm, pnpm, Yarn, Bun and uv wait before
+  taking a new release: 3 days wanted, or your own rule.
+- With your agreement, asks OSV and deps.dev about your exact versions: malicious
+  packages, CVEs already exploited, flawed actions, versions published too
+  recently. Only package and action names and versions are sent.
 - Knows the dangerous calls and common traps of JavaScript, Python, Go, Java, C#,
   PHP, Ruby, Rust, C, C++, mobile, shell, SQL and Solidity.
 - Also vets a skill or an MCP server before you install it: known CVEs, packages

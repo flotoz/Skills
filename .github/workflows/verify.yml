@@ -182,7 +182,7 @@ jobs:
         run: npx lefthook run pre-commit --all-files
 
       - name: The scan of audit-security works on this system
-        run: mise exec -- node --test plugins/security-audit/evals/scan.test.mjs
+        run: mise exec -- node --test plugins/security-audit/evals/scan.test.mjs plugins/security-audit/evals/checks.test.mjs
 
   installers:
     if: github.event_name != 'schedule'

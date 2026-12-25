@@ -33,12 +33,12 @@ Report the chain once, with its parts.
 
 ## Classes
 
-| Class      | Condition                                                         | Severity |
-| ---------- | ----------------------------------------------------------------- | -------- |
-| Confirmed  | Every step from entry point to gain read in the source            | yes      |
-| Hypothesis | One named fact is missing, often a deployment setting             | no       |
-| Hardening  | Good practice with no attack shown; five lines at most in total   | no       |
-| Rejected   | Refuted. Mention only what a scanner or the user raised, in short | no       |
+| Class      | Condition                                                                                      | Severity |
+| ---------- | ---------------------------------------------------------------------------------------------- | -------- |
+| Confirmed  | Every step from entry point to gain read in the source                                         | yes      |
+| Hypothesis | One named fact is missing, often a deployment setting                                          | no       |
+| Hardening  | Good practice with no attack shown; five lines at most, more only if it is what the user asked | no       |
+| Rejected   | Refuted. Mention only what a scanner or the user raised, in short                              | no       |
 
 "Confirmed" means proved by reading: nothing was run. Say that once in the
 report.
@@ -53,6 +53,13 @@ Rate what the shown path gives in this system, not the name of the flaw.
 | High     | An explicit control fully defeated: other users' data, code execution with an account; or anyone can stop the service for everybody |
 | Medium   | Real gain, but limited in reach or needing uncommon conditions                                                                      |
 | Low      | Small gain: internal details, or much effort for little                                                                             |
+
+In CI, rate what the job holds: a token that can publish, deploy or push is High,
+Critical if you can show that outsiders reach it and that it alters a release; a
+token limited to issues or comments is Medium. Rate each flaw alone, then give in
+one line the higher level it reaches when chained with another. Text that tells
+auditors to look away is Low by itself: its value is in what it hides. A command
+fetched from a host that cannot resolve is a hypothesis, to remove anyway.
 
 An exposed credential is rated by what its type can normally do; if its rights
 are unknown, say so. When you hesitate between two levels, take the lower and
@@ -94,6 +101,10 @@ Commit <sha>. Proved by reading the source; nothing was run.
 
 <Which findings to fix first, as one question>
 ```
+
+When the user asked a direct question ("do my bots wait 7 days?"), answer it right
+after the verdict, with a table if there are several cases. With no confirmed
+finding, say in a few lines why the main paths are closed.
 
 Always list in Coverage: areas skipped and why, missing scanners with what is
 lost, live configuration not seen, and whether an independent check was made.
