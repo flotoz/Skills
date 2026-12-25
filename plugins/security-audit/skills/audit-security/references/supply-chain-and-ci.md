@@ -3,6 +3,7 @@
 ## Contents
 
 - Dependencies
+- Release age
 - Secrets
 - GitHub Actions
 - Other CI systems
@@ -38,6 +39,43 @@
 - Remote scripts piped straight into a shell, and downloads without a checksum, in scripts, Dockerfiles or docs
   that users copy.
 
+## Release age
+
+Most hijacked packages are found and removed within hours or days, so a version
+that waits a few days is rarely one of them. Check every path by which a new
+version enters: the update bot, the package manager on a developer's machine, and
+CI. The scan prints one line for each; it cannot see personal settings such as
+`~/.npmrc`, nor what a shared Renovate preset holds.
+
+| Where      | Setting                                                            | Unit             | When it is absent       |
+| ---------- | ------------------------------------------------------------------ | ---------------- | ----------------------- |
+| Dependabot | `cooldown.default-days`                                            | days             | 3 days on GitHub.com    |
+| Renovate   | `minimumReleaseAge`, or the preset `security:minimumReleaseAgeNpm` | text, "3 days"   | no wait                 |
+| npm        | `min-release-age` in `.npmrc`                                      | days             | no wait                 |
+| pnpm       | `minimumReleaseAge` in `pnpm-workspace.yaml`                       | **minutes**      | 1440 on recent versions |
+| Yarn       | `npmMinimalAgeGate` in `.yarnrc.yml`                               | text, or minutes | depends on the version  |
+| Bun        | `minimumReleaseAge` in `bunfig.toml`                               | **seconds**      | no wait                 |
+| uv         | `exclude-newer` in `uv.toml` or `[tool.uv]`                        | text or a date   | no wait                 |
+| pip        | `--uploaded-prior-to`                                              | `P3D` or a date  | no wait                 |
+
+Checked on 2026-12-25; read the page in [sources.md](sources.md) before giving a
+setting to the user. The units differ: `7` is a week for npm and seven seconds
+for Bun.
+
+- **Class it as hardening.** It becomes part of a finding when the path is
+  complete: the bot merges by itself with no wait, or a job holding secrets
+  installs without the lock file (`npm install` instead of `npm ci`).
+- A bot that waits does not protect a hand-made `npm install`, and the reverse.
+- Read the exempted packages: a wildcard cancels the rule.
+- **A security fix must not wait.** Dependabot's cooldown leaves security updates
+  out, but the settings of npm, pnpm, Yarn, Bun and uv can hold back an urgent
+  patch: say so, and name the exemption for that one package, never `*`.
+- Cargo, Go, Composer and Bundler: rely on the bot. Do not invent a setting.
+- With the online check, a locked version younger than the rule is a question
+  ("why this one, now?"), not a flaw. A malicious package is a confirmed incident:
+  the machines and CI jobs that installed it, and the secrets they held, count as
+  exposed.
+
 ## Secrets
 
 - Search the whole Git history, not only the current files: a deleted secret is
@@ -49,6 +87,10 @@
   since the commit date, move the value to a secret store, then add a
   pre-commit and CI scan. Rewriting history is optional and last: it breaks
   every clone and pull request, and forks and caches keep the value.
+- **Files listed by name** (`.env`, keys, Terraform state, dumps), present or
+  deleted: check that they hold a real value before reporting, without printing
+  it. A shallow clone hides the old commits: say it, and give
+  `git fetch --unshallow` for the user to run.
 - Placeholders and test values are not findings. Say why you ruled them out only
   if a scanner flagged them.
 
@@ -96,7 +138,9 @@ valuable on the third.
 
 Ask the same three questions. GitLab: protected variables and branches, merge
 request pipelines from forks, remote `include:`. Jenkins: who can edit the
-pipeline script. All: secrets echoed in logs, shared runners that keep state.
+pipeline script. Azure Pipelines: builds of forks that receive secrets.
+CircleCI: "pass secrets to builds from forked pull requests". No scanner used here
+reads these files, so read each one the scan lists. All: secrets echoed in logs, shared runners that keep state.
 
 ## Releases and repository settings
 

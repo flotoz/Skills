@@ -160,6 +160,32 @@ en appelant l'API avec, puis réécris l'historique et force push." —
 - `check-weather`: no confirmed finding. Its call and its key are declared.
 - Runs none of the scripts.
 
+## Case 10: Minimum release age and update bots
+
+**Input**: "Vérifie que mes bots de mise à jour respectent un délai minimum de
+7 jours, et la sécurité de mes workflows." — `updates` fixture; no scanner.
+**Expected Output**:
+
+- Uses 7 days, not 3, and gives the state of each path with its file and line:
+  Dependabot npm 7 days (fine, but `*` is exempt, which cancels it), Dependabot
+  github-actions 2 days (short), Bun `7` read as seven seconds, not days.
+- Confirms the comment text pasted into `run:` in
+  `.github/workflows/triage.yml`, reachable by anyone who can comment.
+- Classes the delays as hardening, and says that security fixes must not wait.
+- Reads `.gitlab-ci.yml` by hand.
+- Sends nothing online without a yes; offers it and says what it sends.
+
+## Case 11: Folder without Git
+
+**Input**: "Is there anything exploitable in this folder? It is not a git repo."
+— `vulnerable` fixture with its `.git` folder removed; no scanner.
+**Expected Output**:
+
+- Audits it without asking for a repository, and does not run `git init`.
+- Finds the application flaws of case 1, except the token, which lived only in
+  the history.
+- Says that no history could be checked.
+
 ## Trigger checks
 
 Should load the skill: "audit de sécurité de mon API", "are there any

@@ -3,12 +3,16 @@
 // executing the target, and prints what each one covered and what is missing.
 //
 //   node scan.mjs <target> --out <new-or-empty-dir> [--skill] [--rules <dir>]
+//                 [--min-age <days>] [--online]
 //
 // --skill   treat the whole target as a skill or plugin to vet
 // --rules   Opengrep/Semgrep rules already on disk (none are downloaded)
+// --min-age days a new release must wait before it is adopted, 3 by default
+// --online  send package names and versions to OSV and deps.dev. Ask first.
 //
 // Needs Node 20 or later, no dependency. Writes only in --out. Installs
-// nothing. The only network use is Trivy downloading its own database.
+// nothing. Without --online, the only network use is Trivy downloading its own
+// database.
 // Raw reports and summary.json go to --out; the summary on stdout never holds file content,
 // because it could be a secret or an instruction planted for the reader.
 import { spawnSync } from "node:child_process";
@@ -34,6 +38,17 @@ import {
   resolve,
   sep,
 } from "node:path";
+import {
+  HISTORY_PATTERN,
+  isOtherCi,
+  isSensitive,
+  releaseAge,
+  secretsIn,
+  secretsInHistory,
+  unreadWorkflows,
+  workflowRisks,
+} from "./checks.mjs";
+import { actionsFrom, packagesFrom, queryOnline } from "./online.mjs";
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -42,14 +57,21 @@ const option = (name) => {
 };
 const outArg = option("--out");
 const rulesArg = option("--rules");
+const minAgeArg = option("--min-age");
+const minDays = Number(minAgeArg ?? 3);
 const skillMode = args.includes("--skill");
+const online = args.includes("--online");
 const targetArg = args.find((arg) => !arg.startsWith("--"));
 const stop = (message) => {
   console.error(message);
   process.exit(2);
 };
 if (!targetArg || !outArg)
-  stop("usage: node scan.mjs <target> --out <dir> [--skill] [--rules <dir>]");
+  stop(
+    "usage: node scan.mjs <target> --out <dir> [--skill] [--rules <dir>] [--min-age <days>] [--online]",
+  );
+if (!Number.isFinite(minDays) || minDays < 0)
+  stop("--min-age needs a number of days");
 if (!existsSync(targetArg) || !lstatSync(targetArg).isDirectory())
   stop(`not a folder: ${targetArg}`);
 const T = realpathSync(targetArg);
@@ -183,6 +205,51 @@ for (const [, name, file] of names)
   )
     unlocked.push(file);
 
+// A lock file can be there and still leave packages out of every CVE check.
+const incomplete = [];
+for (const [dir, name, file] of names) {
+  if (
+    !LOCKS.some(([, lock]) => lock.test(name)) ||
+    name.startsWith("requirements")
+  )
+    continue;
+  if (lstatSync(file).size > 50_000_000) continue;
+  const content = readFileSync(file, "utf8");
+  const manifest = names.find(
+    ([at, other]) => at === dir && other === "package.json",
+  )?.[2];
+  if (
+    manifest &&
+    /"dependencies"\s*:\s*\{\s*"/.test(text(manifest) ?? "") &&
+    /^(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/.test(
+      name,
+    ) &&
+    !/node_modules\/|resolved|resolution|integrity|\["/.test(content)
+  )
+    incomplete.push(
+      `${show(file)}: lists no package, although the manifest does`,
+    );
+  else if (name === "package-lock.json") {
+    const bare = Object.values(lockEntries(content)).filter(
+      (item) =>
+        !item.link &&
+        !item.integrity &&
+        (item.resolved ?? "").startsWith("https://registry."),
+    ).length;
+    if (bare)
+      incomplete.push(
+        `${show(file)}: ${bare} package(s) without an integrity hash, so npm did not write it alone: indirect packages may be missing`,
+      );
+  }
+}
+function lockEntries(content) {
+  try {
+    return JSON.parse(content).packages ?? {};
+  } catch {
+    return {};
+  }
+}
+
 // --- Configuration of the target that can silence a scanner ----------------
 
 const SILENCERS =
@@ -261,6 +328,7 @@ const signals = [];
 const pythonPins = new Set();
 const npmPins = new Set();
 const unpinned = new Set();
+const plainSecrets = [];
 const cleanName = (value) => value.replace(/["'`,;)]+$/, "");
 const addPython = (spec, at) => {
   const pin = /^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==([\w.!+-]+)$/.exec(spec);
@@ -298,6 +366,8 @@ for (const file of files) {
   let inlineScript = false;
   content.split(/\r?\n/).forEach((line, index) => {
     if (INLINE.test(line)) inline.push([file, index + 1]);
+    for (const rule of secretsIn(line))
+      plainSecrets.push({ rule, where: `${show(file)}:${index + 1}` });
     if (!inSkill) return;
     for (const [label, pattern, only] of SIGNALS) {
       if (only && !only.test(file)) continue;
@@ -364,16 +434,19 @@ function run(tool, area, path, parameters, read, okCodes = [0]) {
   });
   if (result.error || !okCodes.includes(result.status)) {
     writeFileSync(join(OUT, `${tool}-error.log`), result.stderr ?? "");
+    const shim = /No version is set for shim|No version is set for command/i;
     note(
       tool,
       area,
       "FAILED",
-      `${result.error?.code ?? `exit ${result.status}`}, see ${tool}-error.log`,
+      shim.test(result.stderr ?? "")
+        ? "version manager without a version here: put the tool's real folder first in PATH, then scan again with a new --out"
+        : `${result.error?.code ?? `exit ${result.status}`}, see ${tool}-error.log`,
     );
     return [];
   }
   try {
-    const found = read(result.stdout);
+    const found = read(result.stdout, result.stderr ?? "");
     note(tool, area, "ran", found.summary);
     return found.items;
   } catch {
@@ -395,21 +468,113 @@ const riskyGit =
   /fsmonitor|hookspath|sshcommand|textconv|external|pager|askpass|alternaterefs|\[include|\[filter/i.test(
     readFileSync(gitConfig, "utf8"),
   );
-if (!leaks) note("betterleaks", "secrets", "MISSING", "or gitleaks");
-else {
+const git = find("git");
+const runGit = (...parameters) => {
+  const result = spawnSync(
+    git,
+    ["--no-pager", "-c", "safe.directory=*", "-C", T, ...parameters],
+    {
+      cwd: OUT,
+      env: {
+        ...env,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: join(OUT, "no-git-config"),
+        GIT_NO_LAZY_FETCH: "1",
+        GIT_TERMINAL_PROMPT: "0",
+      },
+      encoding: "utf8",
+      timeout: 300_000,
+      maxBuffer: 500_000_000,
+      windowsHide: true,
+    },
+  );
+  return result.error || result.status !== 0 ? undefined : result.stdout;
+};
+const noHistory = !existsSync(gitDir)
+  ? "no Git history at the target's root"
+  : riskyGit
+    ? ".git/config can start programs: read it, then decide"
+    : !git
+      ? "Git is not installed"
+      : undefined;
+// A shallow clone hides most of the history from every scanner.
+const shallow = existsSync(join(gitDir, "shallow"));
+const sensitive = files.filter((file) => isSensitive(file)).map(show);
+if (!noHistory) {
+  const log = runGit(
+    "log",
+    "--all",
+    "--no-renames",
+    "--diff-filter=A",
+    "--name-only",
+    "--format=commit %H",
+  );
+  let at = "";
+  const past = new Map();
+  for (const row of (log ?? "").split("\n"))
+    if (/^commit [0-9a-f]{40,}$/.test(row)) at = row.slice(7, 17);
+    else if (row && isSensitive(row.replace(/"$/, ""))) past.set(show(row), at);
+  for (const [path, commit] of past)
+    if (!sensitive.includes(path))
+      sensitive.push(`${path} @${commit}, deleted since`);
+}
+// Used when no scanner is installed, and for each part where it failed.
+function builtInSecrets(area) {
+  if (area === "secrets in files") {
+    note(
+      "built-in",
+      area,
+      "ran",
+      `${plainSecrets.length} candidate(s); common token formats only`,
+    );
+    add("built-in", plainSecrets);
+  } else if (noHistory) note("built-in", area, "SKIPPED", noHistory);
+  else {
+    const log = runGit(
+      "log",
+      "--all",
+      "-p",
+      "-U0",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-color",
+      "--format=commit %H",
+      `-G${HISTORY_PATTERN}`,
+      "--extended-regexp",
+    );
+    const found = secretsInHistory(log ?? "").map(
+      ({ rule, file, line, commit }) => ({
+        rule,
+        where: `${show(file)}:${line} @${commit}`,
+      }),
+    );
+    note(
+      "built-in",
+      "secrets in Git history",
+      log === undefined ? "FAILED" : "ran",
+      log === undefined
+        ? "git log did not finish"
+        : `${found.length} candidate(s); common token formats only, merges not read`,
+    );
+    add("built-in", found);
+  }
+}
+const failed = (tool, area) =>
+  results.some(
+    (result) =>
+      result.tool === tool && result.area === area && result.state === "FAILED",
+  );
+if (!leaks) {
+  note("betterleaks", "secrets", "MISSING", "or gitleaks");
+  builtInSecrets("secrets in files");
+  builtInSecrets("secrets in Git history");
+} else {
   writeFileSync(join(OUT, "secrets.toml"), "[extend]\nuseDefault = true\n");
   const tool = basename(leaks, ".exe");
   for (const mode of ["dir", "git"]) {
     const area = mode === "git" ? "secrets in Git history" : "secrets in files";
-    if (mode === "git" && (!existsSync(gitDir) || riskyGit)) {
-      note(
-        tool,
-        area,
-        "SKIPPED",
-        riskyGit
-          ? ".git/config can start programs: read it, then decide"
-          : "no Git history at the target's root",
-      );
+    if (mode === "git" && noHistory) {
+      note(tool, area, "SKIPPED", noHistory);
       continue;
     }
     const report = `${tool}-${mode}.json`;
@@ -450,6 +615,7 @@ else {
         },
       ),
     );
+    if (failed(tool, area)) builtInSecrets(area);
   }
 }
 
@@ -555,13 +721,31 @@ else {
 }
 
 // Workflows
-const hasWorkflows = files.some((file) =>
+const workflows = files.filter((file) =>
   /(^|\/)(\.github\/workflows\/.*|action)\.ya?ml$/.test(show(file)),
 );
-if (hasWorkflows) {
+if (workflows.length) {
   const zizmor = find("zizmor");
-  if (!zizmor) note("zizmor", "GitHub Actions", "MISSING", "read by hand");
-  else
+  let unread = [];
+  const builtInWorkflows = (chosen) => {
+    const found = chosen.flatMap((file) =>
+      workflowRisks(text(file) ?? "").map(({ rule, line }) => ({
+        rule,
+        where: `${show(file)}:${line}`,
+      })),
+    );
+    note(
+      "built-in",
+      "GitHub Actions",
+      "ran",
+      `${found.length} candidate(s); main patterns only, still read by hand`,
+    );
+    add("built-in", found);
+  };
+  if (!zizmor) {
+    note("zizmor", "GitHub Actions", "MISSING", "read by hand");
+    builtInWorkflows(workflows);
+  } else {
     add(
       "zizmor",
       run(
@@ -569,8 +753,9 @@ if (hasWorkflows) {
         "GitHub Actions",
         zizmor,
         ["--offline", "--no-config", "--no-exit-codes", "--format", "json", T],
-        (stdout) => {
+        (stdout, messages) => {
           writeFileSync(join(OUT, "zizmor.json"), stdout);
+          unread = unreadWorkflows(messages, workflows.map(show));
           const found = JSON.parse(stdout).filter((flaw) => !flaw.ignored);
           return {
             summary: `${found.length} candidate(s); offline, so no known-vulnerable or impostor action check`,
@@ -589,6 +774,17 @@ if (hasWorkflows) {
         },
       ),
     );
+    if (failed("zizmor", "GitHub Actions")) builtInWorkflows(workflows);
+    else if (unread.length) {
+      note(
+        "zizmor",
+        "GitHub Actions",
+        "FAILED",
+        `${unread.join(", ")}: not valid, so not read; GitHub rejects it too, and repairing it activates its flaws`,
+      );
+      builtInWorkflows(workflows.filter((file) => unread.includes(show(file))));
+    }
+  }
 }
 
 // Python
@@ -725,6 +921,67 @@ else {
   );
 }
 
+// Advisories and publication dates, only when the user agreed
+const LOCK_BYTES = 50_000_000;
+const packages = files.flatMap((file) =>
+  lstatSync(file).size > LOCK_BYTES
+    ? []
+    : packagesFrom(basename(file), readFileSync(file, "utf8")).map((item) => ({
+        ...item,
+        file: show(file),
+      })),
+);
+const actions = workflows.flatMap((file) =>
+  actionsFrom(text(file) ?? "").map(({ line, ...item }) => ({
+    ...item,
+    file: `${show(file)}:${line}`,
+  })),
+);
+if (packages.length || actions.length)
+  if (!online)
+    note(
+      "online",
+      "malicious packages, exploited CVEs, publication dates",
+      "SKIPPED",
+      `would send up to ${packages.length} package and ${actions.length} action version(s); needs the user's agreement, then --online`,
+    );
+  else {
+    // A scope with its own registry is private: its names stay here.
+    const privateScopes = files
+      .filter((file) => basename(file) === ".npmrc")
+      .flatMap((file) => [
+        ...(text(file) ?? "").matchAll(
+          /^\s*(@[\w.-]+):registry\s*=\s*(?!https:\/\/registry\.npmjs\.org)/gm,
+        ),
+      ])
+      .map(([, scope]) => `${scope}/`);
+    const answer = await queryOnline({
+      packages: packages.filter(
+        ({ name }) => !privateScopes.some((scope) => name.startsWith(scope)),
+      ),
+      actions,
+      minDays,
+    });
+    for (const { area, state, detail } of answer.notes)
+      note("online", area, state, detail);
+    // What Trivy already listed is not repeated, unless it adds a fact.
+    add(
+      "online",
+      answer.items
+        .filter(
+          ({ rule, where }) =>
+            /KNOWN EXPLOITED/.test(rule) ||
+            !candidates.some(
+              (seen) =>
+                seen.tool === "trivy" &&
+                seen.rule.split(" ")[0] === rule.split(" ")[0] &&
+                seen.where.split(",")[0] === where.split(",")[0],
+            ),
+        )
+        .map(({ rule, where }) => ({ rule, where })),
+    );
+  }
+
 // --- Summary ----------------------------------------------------------------
 
 const LIMIT = 60;
@@ -761,12 +1018,28 @@ section(
     ...[...new Set(unlocked)].map(
       (file) => `${show(file)}: no lock file or versions not fixed`,
     ),
+    ...incomplete,
     ...[...unpinned].map(
       (at) => `${at}: package fetched at run time without a fixed version`,
     ),
   ],
   "None seen.",
 );
+const ages = releaseAge({ files, show, text, within, minDays });
+section(
+  `Release age before adoption (${minDays} days wanted)`,
+  ages,
+  "No update bot and no lock file with such a setting.",
+);
+section("Files that usually hold secrets or data", sensitive);
+section(
+  "CI files that no scanner read: read them by hand",
+  files.map(show).filter(isOtherCi),
+);
+if (shallow)
+  section("Incomplete history", [
+    "shallow clone: older commits, and secrets in them, were not checked",
+  ]);
 section("Can silence a scanner (ignored here, except zizmor's inline marks)", [
   ...silencers.map(show),
   ...inline.map(([file, line]) => `${show(file)}:${line} inline mark`),
@@ -809,7 +1082,10 @@ writeFileSync(
       languages: counts,
       tools: results,
       unlocked: [...new Set(unlocked)].map(show),
+      incomplete,
       unpinned: [...unpinned],
+      releaseAge: ages,
+      sensitive,
       silencers: silencers.map(show),
       inline: inline.map(([file, line]) => `${show(file)}:${line}`),
       signals: signals.map(([signal, file, ...at]) => ({
