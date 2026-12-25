@@ -87,7 +87,9 @@ Create `~/talks/<YYYY-MM-DD>-<topic>/` holding `slides.html`, `facts.md` and
 `out/`. Every `<body>` child in `slides.html` is a
 `<section id="sN" aria-label="<title>">` at 1920×1080, with speaker notes inside
 `<aside>`. Paste [references/design.css](references/design.css) verbatim into
-the single `<style>` block (then add only deck-specific rules). Use
+the single `<style>` block (then add only deck-specific rules). It uses system
+fonts, so the deck opens the same offline; for a brand typeface the user owns,
+embed it as a base64 `@font-face`, never a web link. Use
 `class="fragment"` for click reveals.
 
 ### 3. Research primary sources
@@ -158,8 +160,7 @@ Outputs `<name>.pdf` (one 1920×1080 page per slide) and `<name>-presenter.pptx`
 (one full-bleed image per click step, alt text = title, `<aside>` in notes pane).
 Fix every `FIX:` line (page count, duplicate slide, no-op click, missing notes
 or timing, unsourced figure, text < 24 px, overflow, contrast < 4.5:1, unloaded
-typeface, file > 20 MiB) and re-run until none remain. Note: `design.css` loads
-Google Fonts; an offline run prints a typeface `FIX:`.
+typeface, remote file, file > 20 MiB) and re-run until none remain.
 
 ### 9. Visual inspection & hand-over
 
