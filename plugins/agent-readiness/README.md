@@ -56,6 +56,10 @@ claude.ai: download `audit-agent-readiness.zip` from the latest
 `agent-readiness-v*` [release](https://github.com/flotoz/Skills/releases) and
 upload it in the Skills settings.
 
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update agent-readiness@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text

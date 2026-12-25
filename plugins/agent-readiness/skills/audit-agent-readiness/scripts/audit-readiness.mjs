@@ -44,6 +44,9 @@ const FIRST_PERSON_PATTERN =
   /\b(I can|I will|I help|I am|my job|you can use this)\b/i;
 const STUB_SCRIPT_PATTERN =
   /^\s*(echo\b|true\b|exit\s+0\b|:\s*$|.*no test specified)/i;
+// A step that runs something: GitHub/Azure steps and actions, GitLab scripts.
+const CI_STEP_PATTERN =
+  /^\s*(-\s*)?(run|uses|script|bash|pwsh|powershell|task|template|extends|include)\s*:/m;
 const SKILL_SCAN_EXTS = new Set([
   ".md",
   ".sh",
@@ -415,76 +418,91 @@ function auditRepo(root) {
   });
 
   // --- PILLAR 2: AGENTS.md Quality & Token Economy (20 pts) ---
+  // Without AGENTS.md, judge the file the agents of this repo do read: pillar 1
+  // already takes the points for the missing portable file.
+  const instructionsFile = hasRootAgentsMd
+    ? "AGENTS.md"
+    : toolSpecificFiles.find(
+        (f) => (safeRead(join(root, f)) ?? "").trim().length > 40,
+      );
+  const instructionsText = instructionsFile
+    ? (safeRead(join(root, instructionsFile)) ?? "")
+    : "";
+  const instructionsLines = instructionsText.split(/\r?\n/);
+  const noInstructions =
+    agentsMdText || toolSpecificFiles.length > 0
+      ? `${agentsMdText ? "AGENTS.md" : toolSpecificFiles[0]} is nearly empty`
+      : "no instruction file";
   const p2Checks = [];
-  if (!hasRootAgentsMd) {
+  if (!instructionsFile) {
     p2Checks.push(
       {
         id: "ctx-line-budget",
         score: 0,
         max: 6,
-        evidence: "AGENTS.md missing",
+        evidence: noInstructions,
       },
-      { id: "ctx-commands", score: 0, max: 6, evidence: "AGENTS.md missing" },
+      { id: "ctx-commands", score: 0, max: 6, evidence: noInstructions },
       {
         id: "ctx-no-vague-fluff",
         score: 0,
         max: 4,
-        evidence: "AGENTS.md missing",
+        evidence: noInstructions,
       },
       {
         id: "ctx-links-valid",
         score: 0,
         max: 4,
-        evidence: "AGENTS.md missing",
+        evidence: noInstructions,
       },
     );
   } else {
-    const n = agentsMdLines.length;
+    const n = instructionsLines.length;
     const budgetScore = n <= 200 ? 6 : n <= 300 ? 3 : 0;
     p2Checks.push({
       id: "ctx-line-budget",
       score: budgetScore,
       max: 6,
-      evidence: `AGENTS.md:1-${n} (${n} lines)`,
+      evidence: `${instructionsFile}:1-${n} (${n} lines)`,
     });
     if (n > 200) {
       addFinding(
         n > 300 ? "high" : "medium",
         "S",
         "context",
-        "AGENTS.md",
+        instructionsFile,
         1,
-        `AGENTS.md is ${n} lines (recommended <= 200 lines to avoid context bloat).`,
+        `${instructionsFile} is ${n} lines (recommended <= 200 lines to avoid context bloat).`,
         "Move detailed guides to docs/ or nested AGENTS.md files and link them.",
       );
     }
 
     const hasCmd =
       /`[^`]*(npm|pnpm|yarn|bun|pytest|cargo|go test|make|mvn|gradle|dotnet|uv|poetry|ruff|eslint|tsc)[^`]*`|```[a-z]*\r?\n[\s\S]*?(npm|pnpm|yarn|bun|pytest|cargo|go |make|uv|ruff|eslint|tsc)/i.test(
-        agentsMdText,
+        instructionsText,
       );
     p2Checks.push({
       id: "ctx-commands",
       score: hasCmd ? 6 : 0,
       max: 6,
       evidence: hasCmd
-        ? "AGENTS.md contains concrete CLI commands"
-        : "no concrete build/lint/test commands in AGENTS.md",
+        ? `${instructionsFile} contains concrete CLI commands`
+        : `no concrete build/lint/test commands in ${instructionsFile}`,
     });
     if (!hasCmd) {
       addFinding(
         "high",
         "S",
         "context",
-        "AGENTS.md",
+        instructionsFile,
         1,
-        "AGENTS.md does not list exact build, lint or test commands.",
-        "Add exact verification commands (with required flags) to AGENTS.md.",
+        `${instructionsFile} does not list exact build, lint or test commands.`,
+        `Add exact verification commands (with required flags) to ${instructionsFile}.`,
       );
     }
 
     const vagueHits = [];
-    agentsMdLines.forEach((l, idx) => {
+    instructionsLines.forEach((l, idx) => {
       for (const pat of VAGUE_PATTERNS) {
         if (pat.test(l)) vagueHits.push(idx + 1);
       }
@@ -496,21 +514,21 @@ function auditRepo(root) {
       evidence:
         vagueHits.length === 0
           ? "no generic un-falsifiable phrases detected"
-          : `vague phrases at AGENTS.md:${vagueHits.join(",")}`,
+          : `vague phrases at ${instructionsFile}:${vagueHits.join(",")}`,
     });
     if (vagueHits.length > 0) {
       addFinding(
         "low",
         "S",
         "context",
-        "AGENTS.md",
+        instructionsFile,
         vagueHits[0],
-        "AGENTS.md contains vague, un-falsifiable directives (e.g. 'follow best practices').",
+        `${instructionsFile} contains vague, un-falsifiable directives (e.g. 'follow best practices').`,
         "Replace generic advice with concrete, verifiable rules or enforce them via a linter.",
       );
     }
 
-    const links = findLinks(agentsMdText);
+    const links = findLinks(instructionsText);
     const broken = links.filter(
       (l) => !existsSync(resolve(root, decodeURI(l.target.split("#")[0]))),
     );
@@ -521,16 +539,16 @@ function auditRepo(root) {
       evidence:
         broken.length === 0
           ? `${links.length} local link(s) valid`
-          : `${broken.length} broken link(s) in AGENTS.md`,
+          : `${broken.length} broken link(s) in ${instructionsFile}`,
     });
     for (const b of broken) {
       addFinding(
         "medium",
         "S",
         "context",
-        "AGENTS.md",
+        instructionsFile,
         b.line,
-        `Broken relative link "${b.target}" in AGENTS.md.`,
+        `Broken relative link "${b.target}" in ${instructionsFile}.`,
         `Update or remove the broken link "${b.target}".`,
       );
     }
@@ -548,35 +566,16 @@ function auditRepo(root) {
   const p3Checks = [];
 
   if (skillFiles.length === 0) {
-    p3Checks.push(
-      { id: "skills-present", score: 0, max: 5, evidence: "no SKILL.md found" },
-      {
-        id: "skill-frontmatter-valid",
-        score: 0,
-        max: 5,
-        evidence: "no SKILL.md to audit",
-      },
-      {
-        id: "skill-name-parity",
-        score: 0,
-        max: 5,
-        evidence: "no SKILL.md to audit",
-      },
-      {
-        id: "skill-trigger-quality",
-        score: 0,
-        max: 5,
-        evidence: "no SKILL.md to audit",
-      },
-      {
-        id: "skill-disclosure-and-links",
-        score: 0,
-        max: 5,
-        evidence: "no SKILL.md to audit",
-      },
-    );
+    // A repo may need no skill at all: the pillar leaves the total instead of
+    // costing 25 points.
+    p3Checks.push({
+      id: "skills-present",
+      score: 0,
+      max: 0,
+      evidence: "no SKILL.md found: pillar not applicable",
+    });
     addFinding(
-      "medium",
+      "low",
       "M",
       "skills",
       ".agents/skills",
@@ -1025,22 +1024,33 @@ function auditRepo(root) {
           /lint|format|typecheck|check|verify/i.test(k) && isRealScript(v),
       ),
     );
+  // Name a script that only pretends: it is worse than none, an agent trusts it.
+  const stubOf = (pattern) =>
+    Object.entries(pkg?.scripts ?? {}).find(
+      ([k, v]) => pattern.test(k) && !isRealScript(v),
+    );
+  const lintStub = stubOf(/lint|format|typecheck|check|verify/i);
+  const testStub = stubOf(/^test$/i);
   p4Checks.push({
     id: "loop-lint-typecheck",
     score: hasLintConfig ? 6 : 0,
     max: 6,
     evidence: hasLintConfig
       ? "lint/format/typecheck config or script detected"
-      : "no linter or type-checker detected",
+      : lintStub
+        ? `package.json script "${lintStub[0]}" checks nothing (${lintStub[1]})`
+        : "no linter or type-checker detected",
   });
   if (!hasLintConfig) {
     addFinding(
       "high",
       "M",
       "feedback",
-      ".",
+      lintStub ? "package.json" : ".",
       1,
-      "No automated linter, formatter or type-checker detected.",
+      lintStub
+        ? `The "${lintStub[0]}" script checks nothing: agents read it as a pass.`
+        : "No automated linter, formatter or type-checker detected.",
       "Configure a fast local linter/type-checker so agents get deterministic feedback.",
     );
   }
@@ -1055,16 +1065,20 @@ function auditRepo(root) {
     max: 6,
     evidence: hasTests
       ? "test suite or test script detected"
-      : "no automated tests detected",
+      : testStub
+        ? `package.json script "test" checks nothing (${testStub[1]})`
+        : "no automated tests detected",
   });
   if (!hasTests) {
     addFinding(
       "high",
       "M",
       "feedback",
-      ".",
+      testStub ? "package.json" : ".",
       1,
-      "No automated test suite or runnable test command detected.",
+      testStub
+        ? 'The "test" script checks nothing: agents read it as a pass.'
+        : "No automated test suite or runnable test command detected.",
       "Add a fast local test suite and wire it to a single test command.",
     );
   }
@@ -1076,23 +1090,30 @@ function auditRepo(root) {
       f,
     ),
   );
+  const activeCiFiles = ciFiles.filter((f) =>
+    CI_STEP_PATTERN.test(safeRead(join(root, f)) ?? ""),
+  );
   p5Checks.push({
     id: "sec-ci-pipeline",
-    score: ciFiles.length > 0 ? 5 : 0,
+    score: activeCiFiles.length > 0 ? 5 : 0,
     max: 5,
     evidence:
-      ciFiles.length > 0
-        ? ciFiles.slice(0, 3).join(", ")
-        : "no CI pipeline found",
+      activeCiFiles.length > 0
+        ? activeCiFiles.slice(0, 3).join(", ")
+        : ciFiles.length > 0
+          ? `${ciFiles[0]} runs no command`
+          : "no CI pipeline found",
   });
-  if (ciFiles.length === 0) {
+  if (activeCiFiles.length === 0) {
     addFinding(
       "medium",
       "M",
       "security",
-      ".github/workflows",
+      ciFiles[0] ?? ".github/workflows",
       1,
-      "No CI workflow found to enforce checks on pull requests.",
+      ciFiles.length > 0
+        ? "The CI workflow runs no command, so it enforces nothing."
+        : "No CI workflow found to enforce checks on pull requests.",
       "Add a CI workflow running lint, typecheck, tests and skill validation.",
     );
   }
@@ -1194,8 +1215,19 @@ function auditRepo(root) {
     return { ...p, score, max, pct: max ? Math.round((score / max) * 100) : 0 };
   });
 
-  const score = pillars.reduce((s, p) => s + p.score, 0);
-  const maxScore = pillars.reduce((s, p) => s + p.max, 0);
+  const earned = pillars.reduce((s, p) => s + p.score, 0);
+  const possible = pillars.reduce((s, p) => s + p.max, 0);
+  const maxScore = 100;
+  const uncappedScore = Math.round((earned / possible) * maxScore);
+  // Files alone do not make a repo ready: an agent that cannot check its own
+  // work needs a human for every change.
+  const cap = hasTests
+    ? null
+    : hasLintConfig
+      ? { max: 74, reason: "no real automated test" }
+      : { max: 59, reason: "no real automated test, linter or type-checker" };
+  const score = cap ? Math.min(uncappedScore, cap.max) : uncappedScore;
+  const capApplied = score < uncappedScore ? cap : null;
   const { level, name: levelName } = maturityLevel(score);
 
   const sevRank = { high: 0, medium: 1, low: 2 };
@@ -1210,6 +1242,8 @@ function auditRepo(root) {
     target: root,
     score,
     maxScore,
+    uncappedScore,
+    capApplied,
     level,
     levelName,
     pillars,
@@ -1237,20 +1271,27 @@ function formatMarkdown(res, scope) {
   const scoreLine =
     scope === "all"
       ? `- **Score**: ${res.score}/${res.maxScore} — **Level ${res.level} (${res.levelName})**`
-      : `- **Scoped score (${scope})**: ${scopedScore}/${scopedMax} (${scopedPct}%) — *Overall repo score: ${res.score}/${res.maxScore} (Level ${res.level} ${res.levelName})*`;
+      : `- **Scoped score (${scope})**: ${scopedMax ? `${scopedScore}/${scopedMax} (${scopedPct}%)` : "not applicable"} — *Overall repo score: ${res.score}/${res.maxScore} (Level ${res.level} ${res.levelName})*`;
 
   const lines = [
     `# Agent Readiness Audit`,
     ``,
     scoreLine,
+    ...(res.capApplied
+      ? [
+          `- **Capped at ${res.capApplied.max}** (${res.uncappedScore} without the cap): ${res.capApplied.reason}, so an agent cannot check its own work.`,
+        ]
+      : []),
     `- **Skills audited**: ${res.skillsAudited.length}`,
     ``,
     `## Pillars`,
     ``,
     `| Pillar | Score | % |`,
     `| --- | --- | --- |`,
-    ...shownPillars.map(
-      (p) => `| ${p.name} | ${p.score}/${p.max} | ${p.pct}% |`,
+    ...shownPillars.map((p) =>
+      p.max
+        ? `| ${p.name} | ${p.score}/${p.max} | ${p.pct}% |`
+        : `| ${p.name} | not applicable | — |`,
     ),
     ``,
     `## Checks`,
