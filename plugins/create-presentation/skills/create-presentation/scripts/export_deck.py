@@ -88,7 +88,7 @@ addEventListener("load", () => document.fonts.ready.then(() => {
     }
   });
   const loaded = new Set([...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replace(/^["']|["']$/g, "")));
-  const generic = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "-apple-system", "BlinkMacSystemFont"];
+  const generic = ["serif", "sans-serif", "monospace", "ui-monospace", "cursive", "fantasy", "system-ui", "-apple-system", "BlinkMacSystemFont"];
   const width = font => { ctx.font = `72px ${font}`; return ctx.measureText("mmmmmmmmmmlli").width; };
   const installed = f => ["monospace", "serif"].some(g => width(`"${f}", ${g}`) !== width(g));
   const missingFonts = [...families].filter(f => !generic.includes(f) && !loaded.has(f) && !installed(f));
@@ -96,6 +96,10 @@ addEventListener("load", () => document.fonts.ready.then(() => {
   pre.textContent = JSON.stringify({texts: out, missingFonts}); document.body.append(pre);
 }));
 </script>"""
+REMOTE = re.compile(
+    r"""(?:@import\s+(?:url\()?|url\(|<(?:img|script|video|audio|source|iframe)\b[^>]*?\ssrc=|<link\b[^>]*?\shref=)\s*["']?(https?://[^"')\s>]+)""",
+    re.I,
+)
 SECTION = re.compile(r"<section\b[^>]*>.*?</section>", re.S)
 ASIDE = re.compile(r"<aside\b[^>]*>(.*?)</aside>", re.S)
 LABEL = re.compile(r'aria-label="([^"]*)"')
@@ -285,6 +289,10 @@ def check(slides: list[Slide], sections: list[str], pdf: Path, images: list[list
     return problems
 
 
+def check_self_contained(html: str) -> list[str]:
+    return [f"remote file {url}: embed it, the deck must open offline" for url in dict.fromkeys(REMOTE.findall(html))]
+
+
 def clock(seconds: int) -> str:
     return f"{seconds // 60}:{seconds % 60:02}"
 
@@ -422,7 +430,8 @@ def keep(images: list[list[Path]], renders: Path) -> None:
 def main(source: Path, out: Path, name: str, duration_min: int, presenter: str, team: str = "", keep_renders: bool = False) -> int:
     if inside_git_work_tree(source) or inside_git_work_tree(out):
         sys.exit(f"Keep the deck and its exports outside any repository: work in {TALKS_FOLDER}")
-    head, sections = split_deck(source.read_text(encoding="utf-8"))
+    html = source.read_text(encoding="utf-8")
+    head, sections = split_deck(html)
     slides = read_slides(sections)
     out.mkdir(parents=True, exist_ok=True)
     pdf, pptx_file = out / f"{name}.pdf", out / f"{name}-presenter.pptx"
@@ -431,7 +440,7 @@ def main(source: Path, out: Path, name: str, duration_min: int, presenter: str, 
         build_pptx(slides, images, pptx_file)
         problems = check(slides, sections, pdf, images)
         problems += check_timing(slides, duration_min) + check_sources(slides, sections) + check_presenter(sections, presenter, team)
-        problems += check_measurement(report)
+        problems += check_measurement(report) + check_self_contained(html)
         if keep_renders:
             keep(images, out / "renders")
             contact_sheets(images, out / "renders")

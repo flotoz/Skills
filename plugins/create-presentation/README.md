@@ -56,11 +56,22 @@ claude.ai: download `create-presentation.zip` from the latest
 `create-presentation-v*` [release](https://github.com/flotoz/Skills/releases)
 and upload it in the Skills settings.
 
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update create-presentation@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text
 /create-presentation Prepare a 20-minute talk on Conway's Law for engineers
 ```
+
+- Asks for the duration, audience and presenter, then proposes 5 titles and waits
+  for your pick.
+- Cites a source on screen for every figure, and checks each one again in
+  `facts.md`.
+- Uses system fonts and embedded images, so the deck opens offline.
+- Refuses to write the deck inside a Git repository.
 
 ## License
 

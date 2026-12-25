@@ -45,6 +45,19 @@ class ExportDeckTests(unittest.TestCase):
         ratio = export_deck.contrast_ratio([0, 0, 0, 255], 1.0, [[255, 255, 255, 255]])
         self.assertGreater(ratio, 20.0)
 
+    def test_check_self_contained_flags_remote_files_not_links(self) -> None:
+        html = (
+            '<style>@import url("https://fonts.example/a.css");</style><img alt="x" src="https://img.example/b.png">'
+            '<img src="data:image/webp;base64,AA=="><a href="https://arxiv.org/abs/1">Paper</a>'
+            '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+        )
+        problems = export_deck.check_self_contained(html)
+        self.assertEqual(len(problems), 2)
+
+    def test_design_css_loads_nothing_from_the_web(self) -> None:
+        css = Path(export_deck.__file__).parents[1] / "references" / "design.css"
+        self.assertEqual(export_deck.check_self_contained(css.read_text(encoding="utf-8")), [])
+
 
 if __name__ == "__main__":
     unittest.main()
