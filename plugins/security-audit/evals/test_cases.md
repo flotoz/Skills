@@ -167,5 +167,5 @@ vulnerabilities in this repo?", "est-ce que j'ai des secrets qui traînent ?",
 "is this MCP server safe to install?", "check my Go and PHP code against OWASP",
 "contrôle les scripts de mes skills".
 
-Should not: "review PR #42" (`review-anything`), "score our AGENTS.md"
+Should not: "review PR #42" (general review), "score our AGENTS.md"
 (`audit-agent-readiness`), "what is an SSRF?" (general question).

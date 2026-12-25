@@ -60,6 +60,10 @@ claude.ai: download `audit-security.zip` from the latest `security-audit-v*`
 [release](https://github.com/flotoz/Skills/releases) and upload it in the
 Skills settings.
 
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update security-audit@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text
@@ -80,8 +84,7 @@ Limits: it reads source and never runs your code, contacts a deployed system,
 prints a secret or edits a file. It audits only systems you own. It does not
 replace a penetration test, and two runs can find different things.
 
-To review one pull request in general, use
-[review-anything](https://github.com/flotoz/Skills/blob/main/plugins/review-it/README.md).
+To review one pull request in general, just ask your agent: no skill is needed.
 
 ## License
 
