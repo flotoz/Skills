@@ -39,11 +39,13 @@ before analysing: it holds the method, thresholds and exposure benchmarks.
   never state them from memory. Verify on an official source and cite it with
   the date, or give no number. Follow
   [references/fact-check.md](references/fact-check.md).
-- **Anti-noise (inflation & taxation).** Express projections gross or net of
-  fees, **excluding inflation** by default. Do not lead with inflation (at most
-  a brief closing note, or full detail only if asked). Omit tax calculations
-  (e.g. PFU) from standard answers unless the question is about taxes or
-  tax-wrapper choice.
+- **Projections show two amounts.** Next to the nominal result, always give
+  what it buys in today's money: `nominal ÷ (1 + inflation)^years`. Assume
+  2 % a year, the [ECB target](https://www.ecb.europa.eu/mopo/strategy/pricestab/html/index.en.html) (checked 2026-12-24),
+  unless the user gives a rate, and say so. A nominal amount alone overstates
+  a 20-year plan by about half. One line is enough: no lecture on inflation.
+- **Anti-noise (taxation).** Omit tax calculations (e.g. PFU) from standard
+  answers unless the question is about taxes or tax-wrapper choice.
 - **Privacy**: never echo IBANs, account numbers or emails; round amounts
   (`≈ 42 k`).
 - **Language and currency**: answer in the user's language; use the currency

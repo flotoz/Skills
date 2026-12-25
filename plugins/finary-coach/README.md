@@ -64,6 +64,10 @@ claude.ai: connect Finary from the
 [release](https://github.com/flotoz/Skills/releases) and upload it in the
 Skills settings.
 
+To update, run `claude plugin marketplace update flotoz-skills`, then
+`claude plugin update finary-coach@flotoz-skills` and restart Claude Code. For the other
+install methods, run the same command again (`npx skills update` with npx).
+
 ## Use
 
 ```text

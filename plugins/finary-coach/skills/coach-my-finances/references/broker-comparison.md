@@ -16,10 +16,10 @@ order/FX fee`), **not** as an annual recurring fee on total capital.
 - **Annual recurring drag (%)** = `Wrapper management fee + ETF TER + annual
 custody/inactivity fees`. Deduct this from the annual return rate.
 - **Compounded impact**: compare final capital at a nominal historical rate
-  (e.g. ~8 %/yr for long-term equities, framed as historical context,
-  excluding inflation) with zero fees vs net contributions compounding at
+  (e.g. ~8 %/yr for long-term equities, framed as historical context) with zero fees vs net contributions compounding at
   `gross rate − annual recurring drag`, and state the **cumulative amount lost
-  to fees** between options.
+  to fees** between options. Give the final capital in today's money too (see
+  the projection rule in `SKILL.md`).
 
 ## Operational & Regulatory Criteria (France / EU)
 
