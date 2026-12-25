@@ -5,7 +5,7 @@
 // WebM with a seek index, draws the cursor moving from one action to the next, and shows
 // the chapters and captions. The spec is the source; the video is written next to it.
 // Usage: node record.mjs <recording.json>...
-// Needs: mise install -C .agents/skills/illustrate-it (Playwright and its browsers, pinned in its .mise.toml)
+// Needs: mise install -C <skill-dir> (Playwright and its browsers, pinned in its .mise.toml)
 import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";

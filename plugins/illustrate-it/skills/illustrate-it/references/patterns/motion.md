@@ -3,14 +3,14 @@
 For a reader who must see a change happen: a flow filling, a state switching, a number building up, on a website, a slide, a PR or a chat. Motion explains a change or it goes: never decoration, never in a Markdown doc (WCAG 2.2.2). The source is an SVG or an HTML page animated in CSS; `scripts/record.mjs` turns it into a WebM. Copy `motions/quote-billing-flow.json` and replace its content.
 
 ```bash
-mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
-node .agents/skills/illustrate-it/scripts/record.mjs path/to/motion.json          # writes motion.webm
+mise install -C "<skill-dir>"   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
+node "<skill-dir>/scripts/record.mjs" path/to/motion.json          # writes motion.webm
 ```
 
 The spec is a `record.mjs` spec (`recording.md`) whose `url` is the animated file and whose steps are a `goto` to the same file, which restarts the animation once the recording runs, a `wait` as long as the animation, plus a `caption` when the claim needs words. The viewport is the picture plus the page's 8 px margin on each side. Where the destination plays CSS (a website, a slide), ship the animated SVG itself: it is lighter than any video. Where it must start on its own with no player (a web page without a video, a Slack message), and only for 5 s at most since nobody can pause it (WCAG 2.2.2), convert the WebM to an animated WebP with the skill's pinned ffmpeg:
 
 ```bash
-mise exec -C .agents/skills/illustrate-it -- ffmpeg -i motion.webm -vf fps=15 -c:v libwebp_anim -quality 85 -loop 1 motion.webp
+mise exec -C "<skill-dir>" -- ffmpeg -i motion.webm -vf fps=15 -c:v libwebp_anim -quality 85 -loop 1 motion.webp
 ```
 
 `-loop 1` plays it once. WebM stays the default: the template weighs 343 KB as WebM, 423 KB as animated WebP.

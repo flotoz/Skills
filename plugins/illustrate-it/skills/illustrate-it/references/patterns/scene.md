@@ -3,8 +3,8 @@
 For a reader who asks what a thing or a place looks like: a shop, an office, a device, an object a policy covers. A JSON spec is rendered by `scripts/scene.mjs` with three.js cameras into a flat-shaded SVG that follows both GitHub themes, and into WebP for the destinations that need a raster, encoded by headless Chromium (`../destinations.md`). Copy `scenes/shoe-shop.json` and replace its content.
 
 ```bash
-mise install -C .agents/skills/illustrate-it   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
-node .agents/skills/illustrate-it/scripts/scene.mjs path/to/scene.json   # writes scene.svg, plus scene-light/-dark.webp (diagram) or scene.webp (showcase)
+mise install -C "<skill-dir>"   # once: elkjs, three, Playwright with its browsers, mermaid-cli, ffmpeg, pinned in .mise.toml and mise.lock
+node "<skill-dir>/scripts/scene.mjs" path/to/scene.json   # writes scene.svg, plus scene-light/-dark.webp (diagram) or scene.webp (showcase)
 ```
 
 ## Spec

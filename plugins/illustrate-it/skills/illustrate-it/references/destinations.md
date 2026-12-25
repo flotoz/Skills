@@ -32,7 +32,7 @@ A chart for a slide, a website or a chat that cannot show an SVG is the same `ch
 
 A **show** image of an object or a place for a website or a slide is a `scene.mjs` spec with `"style": "showcase"` (`patterns/scene.md`): transparent background, WebP at 2x, the SVG gzipped by the server.
 
-A raster is exported from its source (an `arch.mjs`, `scene.mjs` or `chart.mjs` spec, or an SVG), never edited by hand, and committed next to it only when the destination cannot render the source itself. Export at 2x the display size. Convert a PNG export to WebP with the skill's pinned ffmpeg: `mise exec -C .agents/skills/illustrate-it -- ffmpeg -i in.png -c:v libwebp -quality 90 out.webp`.
+A raster is exported from its source (an `arch.mjs`, `scene.mjs` or `chart.mjs` spec, or an SVG), never edited by hand, and committed next to it only when the destination cannot render the source itself. Export at 2x the display size. Convert a PNG export to WebP with the skill's pinned ffmpeg: `mise exec -C "<skill-dir>" -- ffmpeg -i in.png -c:v libwebp -quality 90 out.webp`.
 
 ## Checks per family
 
