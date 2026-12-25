@@ -107,7 +107,7 @@
     {
       "name": "security-audit",
       "source": "./plugins/security-audit",
-      "description": "Read-only security audit of your own repository, in any language: code (OWASP), known CVEs, secrets in Git history, CI/CD, containers, cloud config, AI agents, MCP servers and the scripts of skills. Every finding is proved with file:line and an attack path, then challenged to drop false positives.",
+      "description": "Read-only security audit of your own repository, in any language: code (OWASP), known CVEs, minimum release age, secrets in Git history, CI/CD, containers, cloud config, AI agents, MCP servers and the scripts of skills. Every finding is proved with file:line and an attack path, then challenged to drop false positives.",
       "category": "development",
       "tags": [
         "security",

@@ -1,11 +1,11 @@
 ---
 name: audit-security
 description: >-
-  Audits the security of a repository you own, in any language: code (OWASP),
-  dependencies and CVEs, secrets and Git history, CI/CD, containers and cloud config, AI agents, MCP
-  servers and skills. Read-only; proves each finding with file:line and an
+  Audits the security of a repository, folder or file you own, with or without Git, in any language:
+  code (OWASP), CVEs and malicious packages, minimum release age of updates, secrets and Git history,
+  CI/CD workflows, containers and cloud config, AI agents, MCP servers and skills. Read-only; proves each finding with file:line and an
   attack path. Use when the user asks for a security audit, vulnerabilities,
-  leaked secrets, CVEs, or whether code, a skill or an MCP server is safe
+  leaked secrets, CVEs, a Dependabot or Renovate cooldown, or whether code, a skill or an MCP server is safe
   (audit de sécurité, failles, vulnérabilités, secrets exposés, est-ce que mon
   code est sûr, puis-je installer ce skill). Not for a general review of one PR,
   agent-readiness scores, or systems the user does not own.
@@ -20,7 +20,7 @@ user-invocable: true
 # Audit Security
 
 Finds the vulnerabilities an attacker could really use in the user's own
-repository, proves them, and says what was not checked. Wrong alarms are the
+code, proves them, and says what was not checked. Wrong alarms are the
 main failure of AI audits, so a finding is reported as confirmed only after an
 attempt to refute it. Answer in the user's language.
 
@@ -42,7 +42,7 @@ attempt to refute it. Answer in the user's language.
   Never test it against its service, even when asked: treat it as compromised,
   to be revoked first. Rewriting history does not undo a leak.
 - **Ask before project data leaves the machine**, such as a dependency list
-  sent to an advisory service.
+  sent to an advisory service. Ask once, at step 3, and go on without waiting.
   [references/scanners.md](references/scanners.md) says what each tool sends.
 - **No CVE number from memory**, not even labelled as such: give one only when a
   scanner or an advisory read during this audit names it. Otherwise write
@@ -67,15 +67,18 @@ attempt to refute it. Answer in the user's language.
 Take the scope from the request and start; ask only if the target itself is
 unclear.
 
-| Request                     | Do                                                        |
-| --------------------------- | --------------------------------------------------------- |
-| Whole repository            | All steps, every area of step 4 that exists               |
-| One area ("our workflows")  | That area only; other code only to prove a finding in it  |
-| One change (diff, PR)       | The change and what it reaches; older flaws in one line   |
-| A skill, plugin, MCP server | [references/ai-agents.md](references/ai-agents.md), "Vet" |
-| "Is this finding real?"     | Step 5 on that finding                                    |
+| Request                     | Do                                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Whole repository            | All steps, every area of step 4 that exists                                                           |
+| One area ("our workflows")  | That area only; other code only to prove a finding in it                                              |
+| One change (diff, PR)       | The change and what it reaches; older flaws in one line                                               |
+| Folder or archive, no Git   | All steps; say that no history could be checked                                                       |
+| One file, or pasted code    | Copy it to a new temporary folder and audit that folder; a missing caller is a hypothesis, not a flaw |
+| A skill, plugin, MCP server | [references/ai-agents.md](references/ai-agents.md), "Vet"                                             |
+| "Is this finding real?"     | Step 5 on that finding                                                                                |
 
-Record the commit and `git status --short` to compare at the end. If the
+With Git, record the commit and `git status --short` to compare at the end;
+without it, file hashes kept outside the target. If the
 repository is too large to read whole, rank the entry points by exposure, read
 from the top, and list what you left out.
 
@@ -97,6 +100,18 @@ node <this-skill>/scripts/scan.mjs <target> --out <new-folder-outside-it>
 It detects the languages, runs the installed scanners (secrets, known CVEs,
 workflows, code patterns, infrastructure) with safe options, checks the scripts
 of every skill it finds, and prints candidates, missing tools and blind spots.
+When a scanner is missing or fails, it still looks for common secrets in the files and the
+history, and for the main workflow flaws. It also reads how long Dependabot,
+Renovate and each package manager wait before a new release (3 days wanted,
+`--min-age <days>` for the user's own rule).
+
+Run it before opening the files, so that you know where a secret is and never
+display it. Then offer the online check, saying what it sends: `--online`, with a new
+`--out`, sends package and action names with their versions to OSV and deps.dev.
+It adds what offline tools miss: malicious packages, CVEs already exploited,
+flawed actions, and locked versions that are too recent. Run it only after a yes.
+A request that already agrees to it needs one single run, with `--online`.
+
 It installs nothing and starts nothing from the target. Read
 [references/scanners.md](references/scanners.md) for the meaning of each
 section, the commands to use without Node, and the tools for one language that
@@ -134,8 +149,8 @@ the report that no independent check was made.
 Use the template in
 [references/verify-and-report.md](references/verify-and-report.md): verdict,
 confirmed findings by severity, hypotheses, hardening, coverage. Before sending,
-search your own text for any secret value, and run `git status --short` again to
-prove the target is unchanged. End by asking which findings to fix. Suggest a
+search your own text for any secret value and, with Git, run
+`git status --short` again to prove the target is unchanged. End by asking which findings to fix. Suggest a
 private channel, never a public issue, for anything not fixed yet.
 
 The sources behind these rules, with dates, are in

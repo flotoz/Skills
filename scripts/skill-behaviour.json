@@ -32,7 +32,8 @@
     "files": [
       "security-audit/skills/audit-security/references/scanners.md",
       "security-audit/skills/audit-security/references/supply-chain-and-ci.md",
-      "security-audit/skills/audit-security/scripts/scan.mjs"
+      "security-audit/skills/audit-security/scripts/scan.mjs",
+      "security-audit/skills/audit-security/scripts/checks.mjs"
     ]
   },
   "audit-security | runs text as code": {
@@ -43,8 +44,11 @@
     ]
   },
   "audit-security | sends or receives over the network": {
-    "why": "Lists calls to search for; the script opens no connection itself.",
-    "files": ["security-audit/skills/audit-security/references/languages.md"]
+    "why": "languages.md lists calls to search for. online.mjs runs only with --online, after the user agreed: it sends package names and versions to OSV and deps.dev, nothing else.",
+    "files": [
+      "security-audit/skills/audit-security/references/languages.md",
+      "security-audit/skills/audit-security/scripts/online.mjs"
+    ]
   },
   "audit-security | starts a process": {
     "why": "Starts the installed scanners, with fixed options and never from the audited repository.",
@@ -59,7 +63,10 @@
   },
   "audit-security | takes the whole environment": {
     "why": "Pattern that detects this. The script removes credentials from what scanners receive.",
-    "files": ["security-audit/skills/audit-security/scripts/scan.mjs"]
+    "files": [
+      "security-audit/skills/audit-security/scripts/scan.mjs",
+      "security-audit/skills/audit-security/scripts/checks.mjs"
+    ]
   },
   "coach-my-finances | changes the agent's own rules or permissions": {
     "why": "Tells the user where to declare the official Finary connector.",

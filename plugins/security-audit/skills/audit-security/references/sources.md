@@ -26,6 +26,18 @@ page and give the date.
   the next 30 days.
 - [OSV](https://osv.dev/): advisories by package version.
 
+## Release age
+
+Read on 2026-12-25:
+[Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) ·
+[Renovate](https://docs.renovatebot.com/key-concepts/minimum-release-age/) ·
+[npm](https://docs.npmjs.com/cli/v11/using-npm/config) ·
+[pnpm](https://pnpm.io/settings/dependency-resolution) ·
+[Yarn](https://yarnpkg.com/configuration/yarnrc) ·
+[Bun](https://bun.sh/docs/pm/cli/install) ·
+[uv](https://docs.astral.sh/uv/reference/settings/) ·
+[pip](https://pip.pypa.io/en/stable/cli/pip_install/)
+
 ## Why findings are challenged
 
 - [LLM-based Vulnerability Detection at Project Scale](https://arxiv.org/abs/2601.19239)
@@ -43,4 +55,6 @@ page and give the date.
 [Trivy](https://trivy.dev/latest/docs/) · [zizmor](https://docs.zizmor.sh/) ·
 [Opengrep](https://github.com/opengrep/opengrep) ·
 [OSV-Scanner](https://google.github.io/osv-scanner/) ·
+[OSV API](https://google.github.io/osv.dev/api/) ·
+[deps.dev API](https://docs.deps.dev/api/v3/) ·
 [npm audit](https://docs.npmjs.com/cli/commands/npm-audit)
