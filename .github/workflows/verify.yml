@@ -248,4 +248,4 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Unit tests, real renders included
-        run: node --test
+        run: node --test ../../../evals/scripts/*.test.mjs

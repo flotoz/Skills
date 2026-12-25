@@ -1,18 +1,12 @@
 ---
 name: create-video
 description: >-
-  Routes and executes end-to-end video creation from scratch or editing of
-  existing footage: HTML/GSAP/Playwright, HyperFrames, Remotion, 3D animation
-  (Blender CLI, Three.js, Hunyuan3D, MapAnything), game-style multi-direction
-  turnaround sheets, Manim, CLI editing (FFmpeg, Auto-Editor, PySceneDetect,
-  MLT, OTIO, Whisper), film filters, and viral structure. Uses the agent's own
-  image/video generation first when it has one; paid GenAI is opt-in. Finds free
-  clips and images with their licence. Use when the user asks to create,
-  generate, edit raw footage (rushes), cut, clip, animate in 3D, build a turnaround sheet, or
-  subtitle a video, trailer, reel, short, promo, or storyboard, or a YouTuber or
-  TikTok style explainer, viral short or long documentary (vidéo, montage, sous-titres,
-  planche personnage, vulgarisation, avatar). Not for single-flow UI bug captures (use
-  illustrate-it).
+  Creates or edits a video end to end: explainers, promos, motion graphics, 3D
+  animation, turnaround sheets, montage of raw footage, subtitles, free clips
+  with their licence. Use when the user asks to make, edit, cut or subtitle a
+  video, reel, short, TikTok, trailer or storyboard, or shares rushes (vidéo,
+  montage, sous-titres, vulgarisation, avatar, planche personnage). Not for a
+  screen capture of a bug (use illustrate-it).
 version: "0.3.2"
 author: Florian METOZ
 license: MIT
@@ -57,7 +51,7 @@ Check these dimensions and ask only what is unspecified:
 1. **Format & destination**: offer **vertical** (`9:16`: Shorts/Reels/TikTok), **horizontal**
    (`16:9`: YouTube/web) or both, unless stated. Others: LinkedIn (`1:1` or `4:5`), Cinema (`2.39:1`), Ultrawide (`21:9`),
    Retro (`4:3`), Panoramic (`16:3` — warn that it letterboxes on YouTube/TikTok),
-   `metoz.fr` article (`.webm`), or PR/doc (`.webm`).
+   web article (`.webm`), or PR/doc (`.webm`).
 2. **Duration, resolution & FPS**: Target length in seconds (recommend one), quality
    (`480p` to `4K`, default `1080p`) and FPS (`24` cinema, `30` default, `60` action;
    challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,

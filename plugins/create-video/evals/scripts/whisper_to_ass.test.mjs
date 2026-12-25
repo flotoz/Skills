@@ -9,7 +9,7 @@ import {
   groupWordPhrases,
   parseCliArgs,
   runCli,
-} from "./whisper_to_ass.mjs";
+} from "../../skills/create-video/scripts/whisper_to_ass.mjs";
 
 describe("whisper_to_ass", () => {
   it("groups word timestamps into readable 2-4 word phrases and locks a single font in safe zone", () => {

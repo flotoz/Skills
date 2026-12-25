@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { findBeats } from "./find_beats.mjs";
+import { findBeats } from "../../skills/create-video/scripts/find_beats.mjs";
 
 const RATE = 11025;
 

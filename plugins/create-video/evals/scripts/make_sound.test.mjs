@@ -1,6 +1,10 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { makeEffect, makeMusic, toWav } from "./make_sound.mjs";
+import {
+  makeEffect,
+  makeMusic,
+  toWav,
+} from "../../skills/create-video/scripts/make_sound.mjs";
 
 describe("make_sound", () => {
   it("writes the same stereo file twice, without clipping", () => {

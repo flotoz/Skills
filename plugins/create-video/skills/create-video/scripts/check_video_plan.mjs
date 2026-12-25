@@ -8,7 +8,7 @@ const VALID_DESTINATIONS = new Set([
   "reels",
   "tiktok",
   "linkedin",
-  "metoz-article",
+  "web-article",
   "pr",
   "github",
   "custom",
@@ -51,7 +51,7 @@ const DESTINATION_RATIOS = new Map([
   ["reels", new Set(["9:16"])],
   ["tiktok", new Set(["9:16"])],
   ["linkedin", new Set(["1:1", "4:5"])],
-  ["metoz-article", new Set(["16:9"])],
+  ["web-article", new Set(["16:9"])],
   ["pr", new Set(["16:9"])],
   ["github", new Set(["16:9"])],
   ["custom", VALID_ASPECT_RATIOS],
@@ -64,7 +64,7 @@ const STANDARD_DELIVERY_DESTINATIONS = new Set([
   "reels",
   "tiktok",
   "linkedin",
-  "metoz-article",
+  "web-article",
 ]);
 const REQUIRED_DECISIONS = [
   "duration",
@@ -153,8 +153,8 @@ function validateDestinationConstraints(plan, errors, warnings) {
       `destination "${plan.destination}" requires aspectRatio in: ${[...allowedRatios].join(", ")}`,
     );
   }
-  if (plan.destination === "metoz-article" && plan.format !== "webm") {
-    errors.push('destination "metoz-article" requires format "webm"');
+  if (plan.destination === "web-article" && plan.format !== "webm") {
+    errors.push('destination "web-article" requires format "webm"');
   }
   if (
     plan.aspectRatio === "16:3" &&

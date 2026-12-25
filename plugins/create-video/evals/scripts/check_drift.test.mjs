@@ -16,8 +16,8 @@ import {
   parseDurationSec,
   runCli,
   sampleTimes,
-} from "./check_drift.mjs";
-import { resolveFfmpegBinary } from "./render_html_video.mjs";
+} from "../../skills/create-video/scripts/check_drift.mjs";
+import { resolveFfmpegBinary } from "../../skills/create-video/scripts/render_html_video.mjs";
 
 const { binary } = resolveFfmpegBinary();
 

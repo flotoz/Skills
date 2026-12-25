@@ -14,7 +14,7 @@ import {
   formatPrompt,
   readBible,
   runCli,
-} from "./production_bible.mjs";
+} from "../../skills/create-video/scripts/production_bible.mjs";
 
 const BIBLE = {
   name: "Garden robot",

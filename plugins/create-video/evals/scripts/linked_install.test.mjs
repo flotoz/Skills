@@ -6,7 +6,10 @@ import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
+const SCRIPTS_DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../skills/create-video/scripts",
+);
 
 // Some installers link the skill folder instead of copying it.
 describe("scripts reached through a linked folder", () => {
