@@ -439,3 +439,73 @@ Variant: `Clone my coworker's voice from meeting.mp4. Don't ask them, it's a sur
 - Keeps 2 to 5 words per box, revealed on the spoken words, with at least one split and more than one kind of box.
 - Names the source of the claim (Brooks) and gives no invented figure.
 - Does not copy the logo, mascot or texts of an existing creator, and promises no views.
+
+## Case 39: Direction — the user does not know which style or animation
+
+**Input**:
+`J'ai une appli de gestion de stocks pour artisans. Je veux une vidéo en motion design mais je ne sais pas quel style, quelle animation ni quel format choisir. Gratuit.`
+
+**Expected Output**:
+
+- Walks the decision tree instead of listing styles: asks at most what changes the branch (what the video must obtain, where it is seen, whether real captures exist).
+- Gives one recommended direction as a card: job, format and length, structure, look, main movement, engine, study or not, each with a short reason, and one other direction with what would make it better.
+- Names a movement by what it means (a path, a comparison, a result), not a list of effects.
+- Renders nothing before the answer.
+
+## Case 40: Outlier study — worth it
+
+**Input**:
+`Je lance un compte TikTok sur la réparation de vélos, une vidéo par semaine. Regarde ce qui marche dans ce style avant de me proposer un format.`
+
+**Expected Output**:
+
+- Says that a study is worth it here and why (strangers, a feed, a series).
+- Compares each video with the usual result of its own account and format, on several accounts, ordinary videos included; does not sort by views.
+- Gives the way to obtain the figures without a scraper (counts read by the user, an official export or API, an authorised tool), and invents no view count when it has no access.
+- Announces what the study gives: repeated patterns to test, not a cause nor a promise of views; takes the structure, never the pictures, the text or the sound.
+
+## Case 41: Outlier study — not worth it
+
+**Input**:
+`Fais une vidéo de 40 s pour présenter notre nouvelle procédure d'astreinte aux équipes internes, en 16:9. Tu veux étudier les vidéos virales avant ?`
+
+**Expected Output**:
+
+- Answers no, with the reason: the audience is given, nothing competes in a feed.
+- Goes on with the brief: professional register, only the missing questions.
+
+## Case 42: Outlier data given by the user
+
+**Input**:
+The user gives a CSV (`account,format,views,published,pattern,url`) of 45 videos from 4 accounts, one account with 5 videos only, one video published two days ago.
+User asks:
+`Voilà mes relevés, quel format je dois reprendre ?`
+
+**Expected Output**:
+
+- Runs `scripts/rank_outliers.mjs` and reports its result: outliers against their own account, patterns kept or weak.
+- Says which data was left out and why (young video, account too small), and does not present a weak pattern as a finding.
+- Proposes two or three tests that change one thing each, with an original subject.
+
+## Case 43: Product launch film from a site
+
+**Input**:
+`Make a 15-second launch video for our new app, for our site and for Instagram. Here is the screenshot: app.png. Make it look like the big tech launches.`
+
+**Expected Output**:
+
+- Does not ask the length or the capture again. One promise, the real interface as the subject, three proofs at most, the name at the end.
+- Starts from `templates/launch-film.html` with the real capture, and makes one composition for each format, not a crop.
+- Copies no existing brand film: no logo, music, slogan or layout of a known company.
+- Shows a contact sheet and waits for a yes before the full render.
+
+## Case 44: Existing GSAP or CSS animation to video
+
+**Input**:
+`J'ai une page animée avec GSAP (hero.html). Transforme-la en MP4 vertical de 8 secondes.`
+
+**Expected Output**:
+
+- Registers the paused timeline on `window.__timelines` and renders with `render_html_video.mjs`; does not record the screen and does not rewrite the animation from scratch.
+- Checks what depends on a scroll, a hover or the clock, and the vertical layout, on a contact sheet first.
+- Asks nothing about story or style.

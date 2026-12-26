@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -47,7 +48,7 @@ const lint = (body, ...args) => {
 
 const missing = async () => {
   try {
-    const { chromium } = await import("playwright");
+    const { chromium } = createRequire(SCRIPT)("playwright");
     return existsSync(chromium.executablePath())
       ? false
       : "Chromium is not installed";
@@ -151,7 +152,7 @@ describe("script dependencies", () => {
 });
 
 describe("shipped templates", { skip: await missing() }, () => {
-  const template = (name, change = (html) => html) => {
+  const template = (name, change = (html) => html, duration = "8") => {
     const html = readFileSync(join(SCRIPTS_DIR, "../templates", name), "utf8");
     const changed = change(html);
     const file = join(dir, `template-${(count += 1)}.html`);
@@ -165,7 +166,7 @@ describe("shipped templates", { skip: await missing() }, () => {
         "--frames",
         "3",
         "--duration",
-        "8",
+        duration,
         "--preset",
         "480p",
       ],
@@ -174,16 +175,17 @@ describe("shipped templates", { skip: await missing() }, () => {
     return { status: run.status, text: `${run.stdout}${run.stderr}` };
   };
 
-  for (const [name, change] of [
+  for (const [name, change, duration] of [
     ["creator-explainer.html"],
     ["overlay-metrics.html"],
+    ["launch-film.html", undefined, "15"],
     [
       "style-studio-film.html",
       (html) => html.replace(/const SAMPLES = \d+/, "const SAMPLES = 1"),
     ],
   ]) {
     it(`${name} passes the lint as shipped`, () => {
-      const { status, text } = template(name, change);
+      const { status, text } = template(name, change, duration);
       assert.equal(status, 0, text);
     });
   }

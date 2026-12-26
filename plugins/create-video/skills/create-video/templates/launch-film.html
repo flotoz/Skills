@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <!--
+    Product launch film, 15 s: change, reveal, proof, result, lockup.
+    1. Fill PRODUCT. Set `capture` to a real screenshot of the product, and each
+       target to the part of it to show, in fractions of the picture (0 to 1).
+       A proof on another screen has its own `capture`, of the same shape. Until
+       then a grey drawing stands in: never publish it as the product.
+    2. The layout follows the frame: render the same file for each format.
+         node render_html_video.mjs launch.html launch.mp4 --preset 1080p --duration 15
+         node render_html_video.mjs launch.html launch-v.mp4 --preset shorts --duration 15
+    3. Every instant is computed from its time alone: keep it so.
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Launch film</title>
+    <style>
+      :root {
+        --ground: #0e1116;
+        --panel: #f4f5f2;
+        --ink: #f4f5f2;
+        --quiet: #9aa3ad;
+        --accent: #ff6b35;
+        --u: 1px; /* one unit: 1/1080 of the short side, set by the script */
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      }
+      #film {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .shot {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+      }
+      .words {
+        position: absolute;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.12;
+      }
+      /* Each line rises from behind its own edge. */
+      .line {
+        display: block;
+        overflow: hidden;
+        padding-bottom: 0.14em;
+      }
+      .line > span {
+        display: block;
+      }
+      #window {
+        position: absolute;
+        overflow: hidden;
+        border-radius: calc(20 * var(--u));
+        background: var(--panel);
+        box-shadow: 0 calc(40 * var(--u)) calc(120 * var(--u)) rgb(0 0 0 / 0.5);
+      }
+      #screen {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 0;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+      #screen img,
+      #screen svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #halo {
+        position: absolute;
+        border: calc(5 * var(--u)) solid var(--accent);
+        border-radius: calc(14 * var(--u));
+      }
+      #swell {
+        position: absolute;
+        border-radius: 50%;
+        background: var(--accent);
+        transform: translate(-50%, -50%);
+      }
+      #lockup .words,
+      #result .words {
+        color: var(--ground);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="film">
+      <div class="shot" id="change"><div class="words"></div></div>
+      <div class="shot" id="reveal"><div class="words"></div></div>
+      <div class="shot" id="proof">
+        <div id="window">
+          <div id="screen"></div>
+          <div id="halo"></div>
+        </div>
+        <div class="words" id="caption"></div>
+      </div>
+      <div id="swell"></div>
+      <div class="shot" id="result"><div class="words"></div></div>
+      <div class="shot" id="lockup"><div class="words"></div></div>
+    </div>
+    <script>
+      const PRODUCT = {
+        change: ["What is hard", "today."],
+        name: ["Product,", "the promise."],
+        capture: "", // "capture.png", next to this file
+        captureRatio: 16 / 10,
+        proofs: [
+          { text: ["First proof"], target: [0.03, 0.17, 0.27, 0.7] },
+          { text: ["Second proof"], target: [0.34, 0.17, 0.63, 0.42] },
+          { text: ["Third proof"], target: [0.76, 0.03, 0.21, 0.1] },
+        ],
+        result: ["What the user", "has now."],
+        lockup: ["Product", "example.com"],
+      };
+
+      // One place for the rhythm, in milliseconds.
+      const CUTS = { reveal: 2400, proof: 4600, result: 10900, lockup: 12600 };
+      const END = 15000;
+      const PROOF_MS = (CUTS.result - CUTS.proof) / PRODUCT.proofs.length;
+
+      const $ = (selector) => document.querySelector(selector);
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const mix = (a, b, k) => a + (b - a) * k;
+      const part = (ms, start, length) => clamp((ms - start) / length);
+      const enter = (x) => 1 - (1 - x) ** 4; // arrives fast, settles
+      const travel = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - (2 - 2 * x) ** 4 / 2);
+
+      const W = innerWidth;
+      const H = innerHeight;
+      const U = Math.min(W, H) / 1080;
+      const tall = H > W * 1.2;
+      document.documentElement.style.setProperty("--u", `${U}px`);
+
+      // Inside the safe zones of references/destinations-and-specs.md.
+      const LEFT = (tall ? 90 : 120) * U;
+      const TEXT_WIDTH = W - LEFT - (tall ? 170 : 120) * U;
+
+      const write = (element, lines) => {
+        element.replaceChildren(
+          ...lines.map((text) => {
+            const line = document.createElement("span");
+            const inner = document.createElement("span");
+            line.className = "line";
+            inner.textContent = text;
+            line.append(inner);
+            return line;
+          }),
+        );
+      };
+      const place = (element, size, top) =>
+        Object.assign(element.style, {
+          left: `${LEFT}px`,
+          top: `${top}px`,
+          width: `${TEXT_WIDTH}px`,
+          fontSize: `${size * U}px`,
+        });
+      for (const [id, lines] of [
+        ["change", PRODUCT.change],
+        ["reveal", PRODUCT.name],
+        ["result", PRODUCT.result],
+        ["lockup", PRODUCT.lockup],
+      ]) {
+        const words = $(`#${id} .words`);
+        write(words, lines);
+        const size = tall ? 92 : W > H * 1.3 ? 124 : 100;
+        place(words, size, H / 2 - (lines.length * size * 1.26 * U) / 2);
+      }
+      const captions = PRODUCT.proofs.map(({ text }) => text);
+
+      // A wide frame shows the window in the shape of the capture; a tall or square
+      // one gives it the room there is, and the camera crops the capture.
+      const wide = W > H * 1.3;
+      const above = wide ? 90 * U : tall ? H * 0.27 : 250 * U;
+      const roomWidth = W - LEFT - (tall ? 170 : 120) * U;
+      const roomHeight = H - above - (wide ? 270 : tall ? 420 : 130) * U;
+      const width = wide
+        ? Math.min(roomWidth, roomHeight * PRODUCT.captureRatio)
+        : roomWidth;
+      const height = wide
+        ? width / PRODUCT.captureRatio
+        : Math.min(roomHeight, width * 1.1);
+      const left = wide ? (W - width) / 2 : LEFT;
+      Object.assign($("#window").style, {
+        width: `${width}px`,
+        height: `${height}px`,
+        left: `${left}px`,
+        top: `${above}px`,
+      });
+      // The capture at zoom 1 is as wide as the window.
+      const picture = { width, height: width / PRODUCT.captureRatio };
+      Object.assign($("#screen").style, {
+        width: `${picture.width}px`,
+        height: `${picture.height}px`,
+      });
+      const caption = $("#caption");
+      place(caption, tall ? 72 : 64, wide ? H - 250 * U : above - 130 * U);
+      caption.style.left = `${left}px`;
+      caption.style.width = `${width}px`;
+
+      const drawing = `<svg viewBox="0 0 1600 1000" aria-hidden="true">
+        <rect width="1600" height="1000" fill="#f4f5f2"/>
+        <rect width="1600" height="130" fill="#e4e6e1"/>
+        <rect x="48" y="45" width="220" height="40" rx="8" fill="#c3c8c4"/>
+        <rect x="1240" y="38" width="300" height="60" rx="12" fill="#ff6b35"/>
+        ${[0, 1, 2, 3, 4, 5]
+          .map(
+            (
+              i,
+            ) => `<rect x="60" y="${180 + i * 112}" width="400" height="88" rx="12" fill="#e4e6e1"/>
+        <rect x="84" y="${212 + i * 112}" width="${220 + ((i * 67) % 130)}" height="24" rx="6" fill="#aab1ad"/>`,
+          )
+          .join("")}
+        <rect x="560" y="190" width="620" height="56" rx="8" fill="#3a4149"/>
+        ${[0, 1, 2, 3, 4, 5, 6]
+          .map(
+            (i) =>
+              `<rect x="560" y="${300 + i * 74}" width="${620 + ((i * 131) % 330)}" height="26" rx="6" fill="#c3c8c4"/>`,
+          )
+          .join("")}
+      </svg>`;
+      const sources = PRODUCT.proofs.map(
+        (proof) => proof.capture ?? PRODUCT.capture,
+      );
+      const screens = new Map(
+        [...new Set(sources)].map((source) => {
+          const layer = document.createElement("div");
+          layer.className = "layer";
+          if (source) {
+            const image = new Image();
+            image.src = source;
+            image.alt = "";
+            layer.append(image);
+          } else {
+            layer.innerHTML = drawing;
+          }
+          $("#screen").append(layer);
+          return [source, layer];
+        }),
+      );
+
+      // The camera frames a target of the capture, never past its edges.
+      const cover = Math.max(1, height / picture.height);
+      const whole = { zoom: cover, x: 0, y: 0 };
+      const framing = ([x, y, w, h]) => {
+        const fit = Math.min(
+          (0.84 * width) / (w * picture.width),
+          (0.84 * height) / (h * picture.height),
+        );
+        const zoom = Math.max(cover, Math.min(cover * 2.6, fit));
+        const at = (start, size, full, view) =>
+          Math.min(
+            full * zoom - view,
+            Math.max(0, (start + size / 2) * full * zoom - view / 2),
+          );
+        return {
+          zoom,
+          x: at(x, w, picture.width, width),
+          y: at(y, h, picture.height, height),
+        };
+      };
+      const views = PRODUCT.proofs.map(({ target }) => framing(target));
+
+      const show = (id, on) => {
+        $(id).style.visibility = on ? "visible" : "hidden";
+      };
+      const reveal = (element, ms, start, leave = Infinity) => {
+        [...element.querySelectorAll(".line > span")].forEach((line, i) => {
+          const come = enter(part(ms, start + i * 110, 700));
+          const go = travel(part(ms, leave, 350));
+          line.style.visibility = come === 0 || go === 1 ? "hidden" : "";
+          line.style.transform = `translateY(${(1 - come) * 115 - go * 115}%)`;
+        });
+      };
+
+      const proof = (ms) => {
+        const local = ms - CUTS.proof;
+        const index = Math.min(
+          PRODUCT.proofs.length - 1,
+          Math.max(0, Math.floor(local / PROOF_MS)),
+        );
+        const since = local - index * PROOF_MS;
+        const same = index > 0 && sources[index] === sources[index - 1];
+        const [from, to] = [same ? views[index - 1] : whole, views[index]];
+        for (const [source, layer] of screens)
+          layer.style.visibility = source === sources[index] ? "" : "hidden";
+        const k = travel(part(since, index ? 0 : 500, 800));
+        const zoom = mix(from.zoom, to.zoom, k);
+        const x = mix(from.x, to.x, k);
+        const y = mix(from.y, to.y, k);
+        $("#screen").style.transform =
+          `translate(${-x}px, ${-y}px) scale(${zoom})`;
+
+        // The frame marks what the sentence names, once the camera has arrived.
+        const [tx, ty, tw, th] = PRODUCT.proofs[index].target;
+        const drawn = enter(part(since, index ? 750 : 1250, 350));
+        const spread = (1 - drawn) * 30 * U;
+        Object.assign($("#halo").style, {
+          opacity: drawn,
+          left: `${tx * zoom * picture.width - x - spread}px`,
+          top: `${ty * zoom * picture.height - y - spread}px`,
+          width: `${tw * zoom * picture.width + spread * 2}px`,
+          height: `${th * zoom * picture.height + spread * 2}px`,
+        });
+
+        const arrive = enter(part(local, 0, 800));
+        $("#window").style.transform =
+          `translateY(${(1 - arrive) * H * 0.7}px)`;
+        if (caption.dataset.index !== String(index)) {
+          caption.dataset.index = index;
+          write(caption, captions[index]);
+        }
+        reveal(caption, since, index ? 150 : 600, PROOF_MS - 380);
+      };
+
+      // The last target grows until it is the ground of the ending: a match cut.
+      const swell = (ms) => {
+        const k = travel(part(ms, CUTS.result - 350, 700));
+        const [x, y, w, h] = PRODUCT.proofs.at(-1).target;
+        const view = views.at(-1);
+        const size = k * Math.hypot(W, H) * 2.1;
+        Object.assign($("#swell").style, {
+          left: `${left + (x + w / 2) * view.zoom * picture.width - view.x}px`,
+          top: `${above + (y + h / 2) * view.zoom * picture.height - view.y}px`,
+          width: `${size}px`,
+          height: `${size}px`,
+        });
+      };
+
+      window.__setVideoTime = async (ms) => {
+        await Promise.all([...document.images].map((image) => image.decode()));
+        const between = (start, end) => ms >= start && ms < end;
+        show("#change", between(0, CUTS.reveal));
+        show("#reveal", between(CUTS.reveal, CUTS.proof));
+        show("#proof", between(CUTS.proof, CUTS.result + 350));
+        show("#result", between(CUTS.result, CUTS.lockup));
+        show("#lockup", ms >= CUTS.lockup);
+        // The first frame already holds the sentence: it is also the thumbnail.
+        reveal($("#change"), ms, -2000, CUTS.reveal - 450);
+        reveal($("#reveal"), ms, CUTS.reveal, CUTS.proof - 450);
+        reveal($("#result"), ms, CUTS.result + 200, CUTS.lockup - 450);
+        reveal($("#lockup"), ms, CUTS.lockup);
+        proof(ms);
+        swell(ms);
+      };
+      window.__videoCheckTimes = [
+        0,
+        CUTS.reveal + 1200,
+        ...PRODUCT.proofs.map((_, i) => CUTS.proof + (i + 0.78) * PROOF_MS),
+        CUTS.result + 1100,
+        END - 400,
+      ];
+      window.__setVideoTime(0);
+    </script>
+  </body>
+</html>

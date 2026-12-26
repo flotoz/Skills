@@ -1,12 +1,14 @@
 ---
 name: create-video
 description: >-
-  Creates or edits a video end to end: explainers, promos, motion graphics, 3D
-  animation, turnaround sheets, montage of raw footage, subtitles, free clips
-  with their licence. Use when the user asks to make, edit, cut or subtitle a
-  video, reel, short, TikTok, trailer or storyboard, or shares rushes (vidéo,
-  montage, sous-titres, vulgarisation, avatar, planche personnage). Not for a
-  screen capture of a bug (use illustrate-it).
+  Creates or edits a video end to end: product launch films, motion graphics,
+  explainers, 3D animation, montage of raw footage, subtitles, free clips with
+  their licence. Use when the user asks to make, edit, cut, animate or subtitle a
+  video, reel, short, TikTok, promo, trailer or storyboard, asks which style or
+  format to choose or which videos work (outliers), or shares rushes (vidéo,
+  montage, motion design, lancement produit, sous-titres, vulgarisation, avatar,
+  planche personnage). Not for a screen capture of a bug (use illustrate-it), nor
+  for the animation of a website that stays on the site.
 version: "1.0.0"
 author: Florian METOZ
 license: MIT
@@ -19,10 +21,9 @@ user-invocable: true
 
 Turn a brief, script, storyboard, HTML/React/3D scene, character concept, or raw
 footage into a verified video. Always answer in the user's language. Follow one
-strict pipeline: **route & clarify → probe → plan (fact-check) → preview
-(contact/turnaround sheet) → produce → check → verify**. Never render a full
-high-FPS/4K video or call a paid API before validating the plan and preview
-sheet with the user (they may delegate the creative choices, never the cost).
+strict pipeline: **route & clarify → probe → plan (fact-check) → preview (contact/turnaround sheet)
+→ produce → check → verify**. Never render a full high-FPS/4K video or call a paid API before validating
+the plan and preview sheet with the user (they may delegate the creative choices, never the cost).
 
 `<skill-dir>` in the commands is the folder holding this file
 (`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's project.
@@ -45,6 +46,12 @@ replaces them: 3 story pitches, then 3 boards ([`references/story-and-boards.md`
   **Explainer** (popular science, viral short, ideas joined by a line, 3 to 20 min YouTube film with sources):
   [`references/explainer-video.md`](./references/explainer-video.md). Both replace the pitches and boards.
   Retention curve to read: section 9 of the explainer guide, no pipeline
+- **Product launch, feature or app promo**: [`references/product-launch.md`](./references/product-launch.md); 3 promises replace the pitches and boards
+- **Page already animated** (GSAP, CSS, Lottie) → video: [`references/engines.md`](./references/engines.md), section 8. No creative question
+
+**Format, style or animation not settled?** Walk the tree of [`references/choose-direction.md`](./references/choose-direction.md):
+one recommended direction, not a list of styles. **For a feed**, it says if outliers are worth a study
+([`references/outlier-study.md`](./references/outlier-study.md)): never scrape, never invent a view count.
 
 Check these dimensions and ask only what is unspecified:
 
@@ -70,8 +77,8 @@ Check these dimensions and ask only what is unspecified:
    muted autoplay captions, and locale (`fr-FR`, `en-US`, bilingual).
 
 If invoked headlessly with no user present, refuse paid API calls and state every
-assumption in the plan. Visuals that section 1 routes to a native tool: deliver the sheet
-and keyframes, no clip (exception in the native guide). Else finish with local-first defaults.
+assumption in the plan. For native visuals (section 1), deliver the sheet and keyframes, no clip
+(exception in the native guide). Else finish with local-first defaults.
 
 ## 1. Pick the Right Engine
 
@@ -95,6 +102,7 @@ local/offline work. Without a native tool, use the table; see
 | Text, code, UI, KPIs, slides → video        | **HTML + Playwright → FFmpeg** or **HyperFrames**                        | Crisp typography, deterministic, zero AI text hallucination.           |
 | React motion graphics / templates           | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.              |
 | Serious film: data, process, product        | **Studio template** (`templates/style-studio-film.html`) or **Blender**  | Real light, depth of field, motion blur; no cartoon.                   |
+| Product launch, interface promo             | **Launch template** (`templates/launch-film.html`)                       | Real captures, camera on each proof, every ratio from one file.        |
 | Creator video: avatar or face + inserts     | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                 |
 | Studio 3D animation & 8-dir sprite sheets   | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.     |
 | Explainer with data and sources, any length | **`scripts/explainer_film.mjs`** (`film.json`)                           | Script, evidence and sources in one checked file, rendered by chapter. |
@@ -145,7 +153,7 @@ local/offline work. Without a native tool, use the table; see
 
    - **No locked style on a creative brief?** Make **3 boards** of the chosen story
      that differ in how the subject is filmed, or in character design and image style (starters in `templates/`),
-     and ask the user to pick or mix A/B/C. Delegated choices, creator video or explainer: one.
+     and ask the user to pick or mix A/B/C. Delegated choices, accepted direction, launch, creator video or explainer: one.
    - **Agent-native visuals**: the approved reference sheet is this gate; no clip
      is generated before it. Propose the 3 styles as native images.
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
@@ -155,8 +163,8 @@ local/offline work. Without a native tool, use the table; see
      native clips each checked with `scripts/check_drift.mjs`.
    - **HTML/WebGL**: [`scripts/render_html_video.mjs`](./scripts/render_html_video.mjs)
      (`--preset 480p|720p|1080p|1440p|4k|shorts|square|portrait|cinema|ultrawide|4:3|16:3`,
-     `--profile web|quality|youtube`, `--codec auto|h264|vp9|av1`, deterministic
-     `window.__setVideoTime(ms)`), HyperFrames, or Remotion.
+     `--profile web|quality|youtube`, `--codec auto|h264|vp9|av1`; time comes from
+     `window.__setVideoTime(ms)`, `window.__timelines` or CSS/Web Animations), HyperFrames, or Remotion.
    - **3D**: Blender CLI (`blender -b --python ...`) → PNG sequence → FFmpeg.
    - **Editing, Long-to-Shorts & film filters**: [`references/editing-and-audio.md`](./references/editing-and-audio.md)
      and [`scripts/whisper_to_ass.mjs`](./scripts/whisper_to_ass.mjs) (always

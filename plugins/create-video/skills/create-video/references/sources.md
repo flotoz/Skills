@@ -48,3 +48,16 @@ Editing practice behind [`raw-footage-editing.md`](./raw-footage-editing.md)
 - `https://github.com/Prateekiiitg56/video-editing-skills` (MIT) and `https://github.com/vidmoat/skills` (Apache-2.0) — range of kinds of video
 - `https://support.google.com/youtube/answer/15424877` — length and shape of YouTube Shorts
 - `https://www.pexels.com/api/documentation/` — Pexels API, link and credit guidelines
+
+Direction, launch and outlier practice behind [`choose-direction.md`](./choose-direction.md),
+[`product-launch.md`](./product-launch.md), [`outlier-study.md`](./outlier-study.md) and sections 8 and 9 of
+[`engines.md`](./engines.md) (read 2026-12-26, no code or text copied):
+
+- `https://www.skills.sh/heygen-com/hyperframes`, `/remotion-dev/skills`, `/greensock/gsap-skills` — the most installed motion skills, and how they divide the work (launch, short unnarrated graphic, explainer)
+- `https://hyperframes.heygen.com/guides/gsap-animation.md` — paused timeline registered on `window.__timelines`
+- `https://gsap.com/community/standard-license/`, `https://www.remotion.dev/docs/license` — licences
+- `https://motion.dev/docs/animate`, `https://animejs.com/documentation/timeline/timeline-methods/seek`, `https://github.com/airbnb/lottie-web/wiki/Usage` — how each library is moved to an instant
+- `https://www.overseeros.com/blog/youtube-outlier-reliability-study` — multiplier against the median of the same channel and format; a vendor's study, which measures no future success
+- `https://www.tiktok.com/legal/page/us/terms-of-service/en` (2026-07-15), `https://www.youtube.com/t/terms` — no automated collection without permission
+- `https://ads.tiktok.com/help/article/creative-center` — Top Ads, open without an account
+- `https://support.google.com/youtube/answer/10059070` — Shorts views counted at every start or replay since 2025-03-31

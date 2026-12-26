@@ -34,7 +34,7 @@ how the subject is filmed, not only in colour.
 | Direction               | What is filmed                                        | Suits                          | Engine                                               |
 | :---------------------- | :---------------------------------------------------- | :----------------------------- | :--------------------------------------------------- |
 | **Data sculpture**      | Quantities as physical matter in a dark studio        | Figures, processes, comparison | `templates/style-studio-film.html`, Blender          |
-| **Product film**        | The real interface or object, macro to wide, on a set | Launches, features             | Captures on planes in Three.js or Blender            |
+| **Product film**        | The real interface or object, macro to wide, on a set | Launches, features             | `templates/launch-film.html`, Three.js, Blender      |
 | **Technical blueprint** | Exploded view, section, fine lines and callouts       | Architecture, hardware, how-to | SVG or Three.js lines, Blender                       |
 | **Editorial type**      | Typography, grid and rhythm carry everything          | Opinions, manifestos, quotes   | HTML, Remotion                                       |
 | **Documentary**         | Real footage, archives, maps, sourced documents       | Investigations, reports        | FFmpeg edit, HTML for maps                           |
