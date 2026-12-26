@@ -141,6 +141,46 @@ describe("rankOutliers", () => {
     assert.equal(patterns.list[0].keep, false);
   });
 
+  it("does not conclude from a few ordinary videos", () => {
+    const videos = ["a", "b", "c"].flatMap((name) =>
+      account(name, "9000", "face", ""),
+    );
+    videos[0].pattern = "plain";
+    const { patterns } = rankOutliers(videos, { today: TODAY });
+    assert.equal(patterns.compared, 1);
+    assert.equal(patterns.unnamed, 29);
+    assert.equal(patterns.list[0].keep, false);
+  });
+
+  it("reads one name whatever its case and spaces", () => {
+    const names = ["Map", "map", " MAP "];
+    const { scored, patterns } = rankOutliers(
+      ["a", "b", "c"].flatMap((name, n) =>
+        account(name, "9000", names[n]).map((video, i) => ({
+          ...video,
+          account: i % 2 ? name : name.toUpperCase(),
+          format: i % 2 ? "short" : "Short ",
+        })),
+      ),
+      { today: TODAY },
+    );
+    assert.equal(scored.length, 33);
+    assert.deepEqual(
+      patterns.list.map(({ name, accounts, keep }) => [name, accounts, keep]),
+      [["Map", 3, true]],
+    );
+  });
+
+  it("knows the words for a paid video and refuses the others", () => {
+    const video = { account: "a", views: "9M", published: "2026-05-01" };
+    const run = (paid) =>
+      rankOutliers([{ ...video, line: 2, paid }], { today: TODAY }).skipped;
+    for (const word of ["yes", "Sponsored", "x"])
+      assert.equal(run(word).paid, 1);
+    for (const word of ["", "No", "0"]) assert.equal(run(word).paid, 0);
+    assert.throws(() => run("maybe"), /line 2: paid/);
+  });
+
   it("names the line of a value that it cannot read", () => {
     assert.throws(
       () =>

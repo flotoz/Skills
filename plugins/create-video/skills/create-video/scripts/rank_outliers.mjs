@@ -6,6 +6,18 @@ import { pathToFileURL } from "node:url";
 
 const MIN_AGE_DAYS = 7; // a younger video still gains views
 const MIN_BASELINE = 10; // other videos of the same account and format
+const MIN_ORDINARY = 6; // ordinary videos with a pattern, two for each account
+const PAID = new Set([
+  "yes",
+  "y",
+  "true",
+  "1",
+  "x",
+  "oui",
+  "paid",
+  "sponsored",
+]);
+const NOT_PAID = new Set(["", "no", "n", "false", "0", "non", "organic"]);
 const DEFAULT_RATIO = 3;
 const MIN_ACCOUNTS = 3; // a pattern of one account is that account's habit
 const MIN_LIFT = 2; // times more frequent among the outliers
@@ -74,11 +86,28 @@ const median = (values) => {
     : (sorted[half - 1] + sorted[half]) / 2;
 };
 
+// "Map", "map " and "MAP" are one name; the first spelling is the one shown.
+function sameNames(videos) {
+  const first = new Map();
+  const name = (field, text = "") => {
+    const shown = text.trim().replace(/\s+/g, " ");
+    const key = `${field}:${shown.toLowerCase()}`;
+    if (!first.has(key)) first.set(key, shown);
+    return first.get(key);
+  };
+  return videos.map((video) => ({
+    ...video,
+    account: name("account", video.account),
+    format: name("format", video.format),
+    pattern: name("pattern", video.pattern),
+  }));
+}
+
 export function rankOutliers(videos, { min = DEFAULT_RATIO, today }) {
   const now = Date.parse(today);
   const skipped = { young: 0, paid: 0, baseline: new Map() };
   const groups = new Map();
-  for (const video of videos) {
+  for (const video of sameNames(videos)) {
     const views = parseViews(video.views);
     const published = /^\d{4}-\d{2}-\d{2}$/.test(video.published)
       ? Date.parse(video.published)
@@ -87,7 +116,12 @@ export function rankOutliers(videos, { min = DEFAULT_RATIO, today }) {
       throw new Error(
         `line ${video.line}: views or published date not understood ("${video.views}", "${video.published}")`,
       );
-    if (/^(yes|true|1|oui)$/i.test(video.paid ?? "")) {
+    const paid = (video.paid ?? "").trim().toLowerCase();
+    if (!PAID.has(paid) && !NOT_PAID.has(paid))
+      throw new Error(
+        `line ${video.line}: paid must be yes or no, not "${video.paid}"`,
+      );
+    if (PAID.has(paid)) {
       skipped.paid += 1;
       continue;
     }
@@ -127,6 +161,8 @@ function findPatterns(scored, min) {
       : 0;
   return {
     compared: usual.length,
+    unnamed: scored.filter((video) => !video.pattern && video.ratio < min)
+      .length,
     list: [...new Set(high.map((video) => video.pattern))]
       .map((name) => {
         const mine = high.filter((video) => video.pattern === name);
@@ -143,7 +179,7 @@ function findPatterns(scored, min) {
             mine.length > 1 &&
             Math.max(...dates) - Math.min(...dates) < SAME_MOMENT_DAYS * DAY_MS,
           keep:
-            usual.length > 0 &&
+            usual.length >= MIN_ORDINARY &&
             accounts >= MIN_ACCOUNTS &&
             among >= elsewhere * MIN_LIFT,
         };
@@ -201,9 +237,12 @@ export function runCli(argv) {
       console.log(
         `${keep ? "KEEP " : "WEAK "} "${name}": ${videos} outlier(s), ${accounts} account(s), ${percent(among)} of the outliers against ${patterns.compared ? percent(elsewhere) : "?"} of the ordinary videos`,
       );
-    if (patterns.list.length && !patterns.compared)
+    if (patterns.list.length)
       console.log(
-        "NOTE  no ordinary video has a pattern: note it for some, or nothing tells a cause from a habit",
+        `NOTE  compared with ${patterns.compared} ordinary video(s) that have a pattern, ${patterns.unnamed} have none` +
+          (patterns.compared < MIN_ORDINARY
+            ? `: ${MIN_ORDINARY} needed before anything is kept`
+            : ""),
       );
     for (const { name } of patterns.list.filter((one) => one.sameMoment))
       console.log(

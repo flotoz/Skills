@@ -584,8 +584,9 @@ async function preparePage(page, inputPath) {
       await document.fonts.ready;
     }
   });
-  const { hook, error } = await page.evaluate(installSeekHook);
-  if (error) {
+  const { hook, error, warnings } = await page.evaluate(installSeekHook);
+  // A page that its script did not finish building must not pass for a film.
+  if (error || (hook !== "page" && errors.length > ZERO)) {
     throw new Error(
       errors.length > ZERO
         ? `The page failed to load: ${errors[FIRST_INDEX]}`
@@ -594,6 +595,9 @@ async function preparePage(page, inputPath) {
   }
   if (hook !== "page") {
     console.log(`TIME  the renderer moves ${hook}`);
+    for (const warning of warnings) {
+      console.warn(`WARN  ${warning}`);
+    }
   }
 }
 

@@ -105,7 +105,7 @@ watches, ask for the first 3 seconds and the structure: they carry most of it.
 
 ## 6. Rank and Compare
 
-One line per video: `account,format,views,published,paid,pattern,url`. Dates are `YYYY-MM-DD`;
+One line per video: `account,format,views,published,paid,pattern,url`. Dates are `YYYY-MM-DD`; `paid` is `yes` or `no`;
 views may be written `1.2M`. `format` separates shorts from long films.
 
 ```bash
@@ -117,6 +117,7 @@ videos, those under 7 days and groups under 11 videos, and says what it ignored.
 
 - `KEEP`: the pattern is on 3 accounts or more, and at least twice as frequent among outliers as
   among ordinary videos. Worth a test.
+- It needs a `pattern` on 6 ordinary videos or more, chosen without looking at their views, and says how many had none.
 - `WEAK`: everything else. An idea, not a finding: do not present it as a result.
 
 Then look yourself at the lines left out: a small account full of ordinary videos in the "kept" pattern is

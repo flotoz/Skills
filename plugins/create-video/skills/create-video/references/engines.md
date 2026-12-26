@@ -92,15 +92,15 @@ Read [`references/3d-animation-and-sheets.md`](./3d-animation-and-sheets.md) for
 `render_html_video.mjs` moves the time of the page itself, frame by frame. It never records the
 screen. What the page must offer:
 
-| Page made with                             | What to do                                                                                                  |
-| :----------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| CSS `@keyframes`, `el.animate()`           | Nothing, if every animation exists when the page has loaded                                                 |
-| **GSAP**                                   | One `gsap.timeline({ paused: true })`, then `window.__timelines = { main: timeline }`                       |
-| **Anime.js** (4 and later)                 | `autoplay: false`, then `window.__setVideoTime = (ms) => timeline.seek(ms)`                                 |
-| **Motion** (`motion.dev`)                  | `controls.pause()`, then `window.__setVideoTime = (ms) => { controls.time = ms / 1000 }`                    |
-| **Lottie**                                 | `autoplay: false`, wait for `DOMLoaded`, then `window.__setVideoTime = (ms) => anim.goToAndStop(ms, false)` |
-| **Three.js**, canvas                       | Draw the scene from `ms` alone inside `window.__setVideoTime`                                               |
-| React with Remotion, a HyperFrames project | Their own renderer                                                                                          |
+| Page made with                             | What to do                                                                                                       |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| CSS `@keyframes`, `el.animate()`           | Nothing, if every animation exists when the page has loaded                                                      |
+| **GSAP**                                   | One `gsap.timeline({ paused: true })` that holds **every** tween, then `window.__timelines = { main: timeline }` |
+| **Anime.js** (4 and later)                 | `autoplay: false`, then `window.__setVideoTime = (ms) => timeline.seek(ms)`                                      |
+| **Motion** (`motion.dev`)                  | `controls.pause()`, then `window.__setVideoTime = (ms) => { controls.time = ms / 1000 }`                         |
+| **Lottie**                                 | `autoplay: false`, wait for `DOMLoaded`, then `window.__setVideoTime = (ms) => anim.goToAndStop(ms, false)`      |
+| **Three.js**, canvas                       | Draw the scene from `ms` alone inside `window.__setVideoTime`                                                    |
+| React with Remotion, a HyperFrames project | Their own renderer                                                                                               |
 
 - A page with its own `__setVideoTime` must move **everything** in it: the renderer then touches nothing else.
 - These do not film: CSS `transition`, hover, scroll triggers, `setTimeout`, `requestAnimationFrame` loops,
