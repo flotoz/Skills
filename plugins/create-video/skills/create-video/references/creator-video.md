@@ -5,13 +5,10 @@ interfaces or clips take over while the voice goes on. Also for "avatar qui raco
 "style YouTubeur" and talking-head edits. Hooks, long films, data and sources, with or
 without a face: [`explainer-video.md`](./explainer-video.md).
 
-**Turns**, in place of the story pitches and the 3 boards:
-
-1. Questions, with who talks first, vertical or horizontal, and what "clips" means (the user's, made for the
-   video, or licensed). A short draft script may come with them.
-2. The script with its visual intentions. Check every claim, and tell the user when the
-   premise is only partly true.
-3. One contact sheet. Render after the yes, or at once if the choices were delegated.
+The questions, the card and the turns are those of [`choose-direction.md`](./choose-direction.md). Here, the
+**presenter** question comes first; the idea turn is the script with its visual intentions, every claim checked, and the
+user told when the premise is only partly true; the preview is one contact sheet. When "clips" are asked for, say what is assumed: made for the
+video, the user's own, or licensed. For EXPLAIN, the three hooks come before the script.
 
 The drawn presenter is allowed here, also on a professional subject.
 
@@ -27,8 +24,7 @@ The drawn presenter is allowed here, also on a professional subject.
 
 ## 1. Choose Who Talks
 
-The voice and the face carry the trust. Ask it with the format, at the top of the grouped questions,
-because it decides everything else. When someone must talk, recommend the highest line that the user can do. If they asked for
+The voice and the face carry the trust. When someone must talk, recommend the highest line that the user can do. If they asked for
 an avatar, recommend their voice with a drawn avatar and mention the filmed option:
 
 | Presenter                          | Result                               | Needs                                                                                                                  |
@@ -48,29 +44,13 @@ the platform's current help page before publishing
 targets realistic altered or generated content and exempts clearly unrealistic
 animation and minor edits).
 
-Ask it as a choice, never as an open question, and mark one as recommended:
-
-```text
-Presenter?  A. None, no voice: pictures, text and music
-            B. A voice alone, over pictures
-            C. You, filmed with a phone
-            D. Drawn avatar, human or animal, with your voice or a synthetic one
-            E. Realistic avatar: external service, cost and upload to approve first
-            F. Other: describe it
-```
-
-**Which one to recommend:** C or D when the user wants to be a creator, give an opinion or build a
-following; B for an explainer or a lesson too long to read on screen; A in every other case, above all for data, products and
-feeds watched without sound. Skip the menu when the user already chose. An animal suits a light tone: on a
+**Which one to recommend:** the user filmed, or their voice with a drawn avatar, when they want to be a creator, give an opinion or
+build a following. For the other goals, step 4 of the tree decides. In the question, the avatar option always names its kinds, drawn or
+animal (free) and realistic (outside service, cost and upload to approve). An animal suits a light tone: on a
 serious subject, say so and let the user decide.
 
-**What follows:** C to E: this file (script, then one sheet). B:
-[`explainer-video.md`](./explainer-video.md), also for an explainer without a voice. A:
-[`story-and-boards.md`](./story-and-boards.md), with the pictures of [`professional-motion.md`](./professional-motion.md)
-on a serious subject. Until the user answers, announce only the next step (an explainer: its turns).
-
-**Format:** recommend vertical for "social networks" without more detail, horizontal for YouTube or a web
-page, `4:5` when LinkedIn is the main target. Both means two compositions, not one crop.
+**What follows:** a face or an avatar: this file, on top of the guide of the goal. EXPLAIN without a
+face: [`explainer-video.md`](./explainer-video.md). Any other goal with a voice alone, or nobody: the guide of the goal, with section 3 for the text to say.
 
 **A channel rather than one video:** no precise topic given? Offer three, each with its first sentence. Keep
 the avatar, colours and caption style in the project, so that the next episode reuses them.

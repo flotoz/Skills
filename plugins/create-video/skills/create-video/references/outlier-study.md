@@ -1,6 +1,6 @@
 # Outlier Study: What Works in This Style, and When to Look
 
-Read this file before choosing the format of a video for a feed (TikTok, Reels, Shorts,
+Read this file for a series, a new account, a paid test or stalled results on a feed (TikTok, Reels, Shorts,
 YouTube), or when the user says "outliers", "what goes viral", "study the competition",
 "dans le même style". An **outlier** is a video that did far better than the usual
 result **of its own account**. It shows an idea or a form that travelled further than the
@@ -18,18 +18,18 @@ audience its maker already had.
 
 ## 1. Is It Worth It?
 
-| Situation                                        | Study                                 | Why                                               |
-| :----------------------------------------------- | :------------------------------------ | :------------------------------------------------ |
-| New account or new series on a feed              | **Full**                              | The choice of format is repeated in every video   |
-| Results have stopped growing for weeks           | **Full**, the user's own videos first | Their own outliers are the closest evidence       |
-| Unknown field, language or audience              | **Full** or quick                     | Its codes cannot be guessed                       |
-| One video for a feed                             | **Quick**: 5 to 8 references          | Enough for the hook and the rhythm                |
-| Paid advertisement                               | **Ad library**, not outliers          | Paid reach says nothing of organic reach          |
-| Several creative tests planned                   | **Quick**, to choose what to test     | It sorts the ideas, the test decides              |
-| Product film for a site, a conference, investors | None; 3 references of taste           | The audience is given, nothing competes in a feed |
-| Internal, documentation, tutorial, PR, bug       | None                                  | Clarity decides                                   |
-| Edit of existing footage, brand with fixed codes | None, except for the hook             | The form is settled                               |
-| News of the day                                  | None                                  | The moment is over before the study               |
+| Situation                                        | Study                                                | Why                                               |
+| :----------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------ |
+| New account or new series on a feed              | **Full**                                             | The choice of format is repeated in every video   |
+| Results have stopped growing for weeks           | **Full**, the user's own videos first                | Their own outliers are the closest evidence       |
+| Unknown field, language or audience              | **Full** or quick                                    | Its codes cannot be guessed                       |
+| One video for a feed                             | None. **Quick** (5 to 8 references) if the user asks | One hook does not repay the time                  |
+| Paid advertisement                               | **Ad library**, not outliers                         | Paid reach says nothing of organic reach          |
+| Several creative tests planned                   | **Quick**, to choose what to test                    | It sorts the ideas, the test decides              |
+| Product film for a site, a conference, investors | None; 3 references of taste                          | The audience is given, nothing competes in a feed |
+| Internal, documentation, tutorial, PR, bug       | None                                                 | Clarity decides                                   |
+| Edit of existing footage, brand with fixed codes | None, except for the hook                            | The form is settled                               |
+| News of the day                                  | None                                                 | The moment is over before the study               |
 
 Two lines apply? The first one in the table wins. Say the answer in a sentence. When the user asks for a study that is not worth it,
 tell them why and go on with the brief.
@@ -63,7 +63,7 @@ permission (read 2026-12-26). Do not download the videos, do not open an account
 propose a tool that gets round this. A web search finds accounts and public analyses, not
 reliable counts. **Without figures, say so**, and never
 write an invented count. Do not leave the user with homework only: in the same answer, give one format as a
-**hypothesis**, from references that could really be watched or from the job in
+**hypothesis**, from references that could really be watched or from the goal in
 [`choose-direction.md`](./choose-direction.md), with the short list of what the study would confirm. They choose to
 start with it or to collect first; the direction is revised after the study.
 
@@ -89,7 +89,7 @@ what is supposed:
 First frame:  what is on screen, words shown
 First 3 s:    promise, and the kind of hook (explainer-video.md, section 2)
 Structure:    beats with their times
-Look:         filmed, captures, drawn, type; ground and accent
+Style:        filmed, captures, drawn, type; ground and accent
 Rhythm:       shots in the first 10 s, then usual length of a shot
 Movement:     the one that comes back
 Sound:        voice, music, silence, text alone

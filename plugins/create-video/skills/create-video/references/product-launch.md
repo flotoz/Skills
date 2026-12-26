@@ -1,13 +1,13 @@
 # Product Launch Film
 
 Read this file for a launch, a new feature, an app or site promo, a teaser ("product
-launch", "lancement", "like the big tech launches"). It replaces the
-story pitches and the 3 boards when the subject is a product: propose **3 promises**, not 3 plots, then one preview sheet.
+launch", "lancement", "like the big tech launches"). The goal is LAUNCH: the
+questions and the card come from [`choose-direction.md`](./choose-direction.md), the idea turn offers **3 promises**, not 3 plots, then one preview sheet.
 
 ## 1. Before Any Picture
 
-Get, in one turn, only what is missing: the link or the captures, who it is for, where it is shown, what
-the viewer must do next, and what exists for the brand (logo, colours, type). Then write:
+Of the common questions, **material** counts most here: the link or the captures, then the brand (logo,
+colours, type). Then write:
 
 ```text
 Before:  what the user does today, in their words

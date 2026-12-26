@@ -165,7 +165,9 @@ Prefer sidecar `.vtt` / `.srt` tracks for web accessibility (`<track kind="capti
 ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,MarginV=48'" -c:a copy subtitled.mp4
 ```
 
-### Long-to-Shorts Pipeline (16:9 Long-Form → Viral 9:16 with Dynamic `.ass` Captions)
+### Long-to-Shorts Commands (16:9 → 9:16 with `.ass` Captions)
+
+The choice of the clips is a paper edit ([`raw-footage-editing.md`](./raw-footage-editing.md)); these are its commands. Transcribe again after a cut.
 
 1. **Transcribe with word timestamps** (local, zero cloud egress): run `faster-whisper` / `whisper.cpp` exporting JSON with `segments[].words[]`.
 2. **Pick 1–3 high-retention clips** (30–60 s) matching `Hook → Problem → Solution → CTA`, and trim each segment cleanly with `ffmpeg` + strip dead air via `auto-editor`.

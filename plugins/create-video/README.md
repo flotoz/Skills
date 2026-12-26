@@ -1,7 +1,7 @@
 # Create Video
 
 Routes and executes end-to-end video creation from scratch or editing of
-existing footage using one strict pipeline: **route & clarify → probe → plan
+existing footage using one strict pipeline: **direction → probe → plan
 (fact-check) → preview (contact/turnaround sheet) → produce → check → verify**.
 
 Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
@@ -85,8 +85,9 @@ install methods, run the same command again (`npx skills update` with npx).
 /create-video Turn these figures into a serious, studio-quality film, no cartoon
 ```
 
-- Asks only what is missing (format, duration, presenter), then shows a plan and
-  a preview sheet before the full render.
+- Asks four questions at most, always in the same form, with a recommended answer, and
+  proposes one direction (goal, format, style, movement, engine). Then come three ideas and
+  a preview sheet, before the full render.
 - Checks each figure and quote against a source, or labels it as illustrative.
 - Works locally by default; a paid API needs your explicit approval.
 - Never overwrites your footage: every edit goes to a new file.

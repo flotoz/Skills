@@ -70,7 +70,7 @@ const REQUIRED_DECISIONS = [
   "duration",
   "story",
   "characters",
-  "imageStyle",
+  "style",
   "audio",
 ];
 const DECISION_MAKERS = new Set(["user", "brief", "assumed"]);
@@ -358,14 +358,20 @@ function validateScenes(plan, errors, warnings) {
 }
 
 function validateDecisions(plan, errors, warnings) {
-  const { decisions } = plan;
-  if (decisions === undefined) {
+  if (plan.decisions === undefined) {
     return;
   }
-  if (!decisions || typeof decisions !== "object" || Array.isArray(decisions)) {
+  if (
+    !plan.decisions ||
+    typeof plan.decisions !== "object" ||
+    Array.isArray(plan.decisions)
+  ) {
     errors.push("decisions must be an object");
     return;
   }
+  // Plans written before the style catalogue say imageStyle.
+  const { imageStyle, ...decisions } = plan.decisions;
+  decisions.style ??= imageStyle;
   for (const key of REQUIRED_DECISIONS) {
     if (!isNonEmptyString(decisions[key]?.value)) {
       errors.push(`decisions.${key}.value must be a non-empty string`);

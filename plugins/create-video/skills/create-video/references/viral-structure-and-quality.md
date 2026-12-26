@@ -11,7 +11,7 @@
 
 ## 1. Opt-In Viral Video Blueprint
 
-A viral or popular-science **explainer** follows [`explainer-video.md`](./explainer-video.md) (hooks, payoff, `film.json`). For the other social shorts and product launches, offer this structure in the first questions (never for technical edits or bug demos):
+A viral or popular-science **explainer** follows [`explainer-video.md`](./explainer-video.md) (hooks, payoff, `film.json`). For the other social shorts and product launches, this structure is opt-in: use it when the user asks for "viral" or for retention, or name it as the structure of the direction card. It is not one more question, and never for technical edits or bug demos:
 
 | Beat                                 | Timing (30–60 s short) | Role in `video-plan.json` | Goal & Execution Rules                                                                                                                                                              |
 | :----------------------------------- | :--------------------: | :-----------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,4 +80,4 @@ node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-she
 - **Contrast**: `≥ 4.5:1` for text (add a dark scrim/pill behind captions over video or busy 3D renders) and `≥ 3:1` for UI/chart graphics.
 - **Zero overflow or clipping**: no truncated headlines, no text touching frame edges, no overlapping labels or colliding SVG nodes.
 - **Safe zones**: all titles, logos, and captions stay strictly inside the platform safe zones defined in `references/destinations-and-specs.md`.
-- **Reading time**: hold every text card at least `1.5 s` + `0.3 s` per word beyond 5 words so viewers can read comfortably without pausing.
+- **Reading time**: about 3 words per second plus 0.5 to 1 s, and never under `1.5 s`.

@@ -21,60 +21,52 @@ user-invocable: true
 
 Turn a brief, script, storyboard, HTML/React/3D scene, character concept, or raw
 footage into a verified video. Always answer in the user's language. Follow one
-strict pipeline: **route & clarify → probe → plan (fact-check) → preview (contact/turnaround sheet)
+strict pipeline: **direction → probe → plan (fact-check) → preview (contact/turnaround sheet)
 → produce → check → verify**. Never render a full high-FPS/4K video or call a paid API before validating
 the plan and preview sheet with the user (they may delegate the creative choices, never the cost).
 
 `<skill-dir>` in the commands is the folder holding this file
 (`${CLAUDE_SKILL_DIR}` in Claude Code). Run them from the user's project.
 
-## 0. Mode Router (Aiguilleur) & Missing Questions
+## 0. Direction: One Tree, One Set of Questions
 
-Classify the request first, then ask **only the missing questions** for that
-path in **one grouped turn** (recommendation first; skip anything already
-stated in the prompt or repo context). A creative brief takes two more turns, unless a path below
-replaces them: 3 story pitches, then 3 boards ([`references/story-and-boards.md`](./references/story-and-boards.md)).
+Go down this tree before anything else. What the brief, the project or an approved bible settles is not asked.
 
-- **Path A — Create from scratch** (prompt, script, slides, HTML/Remotion, 3D,
-  turnaround sheet, or GenAI)
-- **Path B — Edit existing footage** (cut, scene split, reframe, film filters,
-  audio, subtitles) — _no art-direction or viral script questions unless requested_
-- **Path C — Hybrid** (existing footage + motion graphics / 3D / GenAI B-roll)
-- **Rushes to a finished video** (B or C): follow [`references/raw-footage-editing.md`](./references/raw-footage-editing.md);
-  its paper edit replaces the pitches and boards. Missing clip, image or music: [`references/media-sources.md`](./references/media-sources.md)
-- **Creator video** (a script told by a presenter or avatar, not yet shot): [`references/creator-video.md`](./references/creator-video.md).
-  **Explainer** (popular science, viral short, ideas joined by a line, 3 to 20 min YouTube film with sources):
-  [`references/explainer-video.md`](./references/explainer-video.md). Both replace the pitches and boards.
-  Retention curve to read: section 9 of the explainer guide, no pipeline
-- **Product launch, feature or app promo**: [`references/product-launch.md`](./references/product-launch.md); 3 promises replace the pitches and boards
-- **Page already animated** (GSAP, CSS, Lottie) → video: [`references/engines.md`](./references/engines.md), section 8. No creative question
+```text
+1 START: what exists?
+  Cut, silence, subtitles .............. editing-and-audio.md        no question, no plan, no sheet
+  Rushes → a film, long video → clips .. raw-footage-editing.md      its paper edit is the plan
+  Animated page → video ................ engines.md section 8        no creative question
+  Character or sprite sheet ............ 3d-animation-and-sheets.md  the sheet is the delivery
+  Retention curve to read .............. explainer-video.md section 9, no pipeline
+  Figures of other videos to compare ... outlier-study.md section 6, no pipeline
+  A song or a recording leads .......... 2: it sets the length and the cuts (find_beats.mjs), no presenter question
+  Idea, text, figures, captures ........ 2
+2 GOAL: what must the viewer do after it?
+  Want, try, join, come, give .......... LAUNCH   product-launch.md
+  Understand something, a rule, a process EXPLAIN  explainer-video.md
+  Believe a figure, a result ........... PROVE    professional-motion.md
+  Do a task, on a screen or by hand .... SHOW     choose-direction.md section 6
+  Feel, remember a story ............... TELL     story-and-boards.md
+  Come back to a person ................ PRESENT  creator-video.md
+  Notice a name, a message ............. SIGN     choose-direction.md section 6
+3-7 PLACE, PRESENTER, STYLE, MOVEMENT, ENGINE → choose-direction.md section 2
+```
 
-**Format, style or animation not settled?** Walk the tree of [`references/choose-direction.md`](./references/choose-direction.md):
-one recommended direction, not a list of styles. **For a feed**, it says if outliers are worth a study
-([`references/outlier-study.md`](./references/outlier-study.md)): never scrape, never invent a view count.
+**Creating (step 2 and after)? Read [`references/choose-direction.md`](./references/choose-direction.md) first**: it holds the wording of the
+questions, the direction card and the turns. Then read the guide of the goal, and
+[`references/styles-catalog.md`](./references/styles-catalog.md) if no style is given. In short:
 
-Check these dimensions and ask only what is unspecified:
-
-1. **Format & destination**: offer **vertical** (`9:16`: Shorts/Reels/TikTok), **horizontal**
-   (`16:9`: YouTube/web) or both, unless stated. Others: LinkedIn (`1:1` or `4:5`), Cinema (`2.39:1`), Ultrawide (`21:9`),
-   Retro (`4:3`), Panoramic (`16:3` — warn that it letterboxes on YouTube/TikTok),
-   web article (`.webm`), or PR/doc (`.webm`).
-2. **Duration, resolution & FPS**: Target length in seconds (recommend one), quality
-   (`480p` to `4K`, default `1080p`) and FPS (`24` cinema, `30` default, `60` action;
-   challenge `100`/`120`/`240` fps for social delivery — capture/slow-mo only,
-   see [`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
-3. **Presenter _(Path A/C)_**: offer none, a voice alone, the user filmed, a drawn or animal avatar,
-   a realistic avatar, or other ([choices and costs](./references/creator-video.md)). **Message**: audience, one idea, and explainer, story, or opt-in [**viral structure**](./references/viral-structure-and-quality.md).
-4. **Register & look**: **Professional** by default for business, technical, data or
-   product subjects: no mascot, face on an object or cartoon; follow
-   [`references/professional-motion.md`](./references/professional-motion.md). **Illustrated**
-   when characters, humour or children are asked for. Ask only if the brief leaves a real
-   doubt, or for a brand to keep; the boards settle the rest. Film filters: [`references/editing-and-audio.md`](./references/editing-and-audio.md).
-5. **Engine & budget**: Agent-native generation when available (section 1),
-   else free/local-first (**default**: HTML/Playwright, HyperFrames, Remotion,
-   Blender CLI, Three.js, Manim, FFmpeg/Auto-Editor) vs. paid/external GenAI API (video, voice or music provider).
-6. **Audio & language**: whose voice, if the presenter choice has one; music/SFX,
-   muted autoplay captions, and locale (`fr-FR`, `en-US`, bilingual).
+- **Questions**: one message, four at most, two to four lettered options each, the recommended one first. Only what is missing
+  and changes the result. Resolution (`1080p`), rate (30 fps, 24 for a trailer), sound and zero cost are stated, not asked.
+- **Card**: one recommended direction and one alternative, in the same message.
+- **Three choices, then the film**: direction, idea (three promises, hooks or pitches), preview. No question left? The ideas come with the card.
+- **Professional register by default** (business, technical, data, product): no mascot, no face on an object. Illustrated only when characters, humour,
+  children or fiction are asked for.
+- **Challenge** `100` fps and more for a delivery, `16:3` on YouTube or TikTok, and a realistic avatar without a tool
+  ([`references/destinations-and-specs.md`](./references/destinations-and-specs.md)).
+- **Mixed job** (footage and motion graphics): the footage leads, the other shots follow its style. A missing clip, image or music:
+  [`references/media-sources.md`](./references/media-sources.md), never scrape, never invent a view count.
 
 If invoked headlessly with no user present, refuse paid API calls and state every
 assumption in the plan. For native visuals (section 1), deliver the sheet and keyframes, no clip
@@ -99,14 +91,15 @@ local/offline work. Without a native tool, use the table; see
 
 | Request                                     | Primary Engine                                                           | Why                                                                    |
 | :------------------------------------------ | :----------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| Text, code, UI, KPIs, slides → video        | **HTML + Playwright → FFmpeg** or **HyperFrames**                        | Crisp typography, deterministic, zero AI text hallucination.           |
-| React motion graphics / templates           | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.              |
+| Text, code, UI, KPIs, slides → video        | **HTML + Playwright → FFmpeg**; **HyperFrames** if the project uses it   | Crisp typography, deterministic, zero AI text hallucination.           |
+| Project already in React, or many variants  | **Remotion** (`@remotion/three` for 3D)                                  | Frame-accurate `useCurrentFrame()`, springs, OTIO export.              |
 | Serious film: data, process, product        | **Studio template** (`templates/style-studio-film.html`) or **Blender**  | Real light, depth of field, motion blur; no cartoon.                   |
 | Product launch, interface promo             | **Launch template** (`templates/launch-film.html`)                       | Real captures, camera on each proof, every ratio from one file.        |
 | Creator video: avatar or face + inserts     | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                 |
 | Studio 3D animation & 8-dir sprite sheets   | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.     |
 | Explainer with data and sources, any length | **`scripts/explainer_film.mjs`** (`film.json`)                           | Script, evidence and sources in one checked file, rendered by chapter. |
 | Math, algorithms, 3Blue1Brown explainers    | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                     |
+| Animation made in After Effects             | **Lottie** export, moved by the HTML page                                | Keeps the original curves.                                             |
 | Rushes → story, transitions, figures        | **`scripts/assemble_edit.mjs`** (`edit.json`)                            | One readable edit file for every length and format.                    |
 | One operation on footage (cut, silence…)    | **FFmpeg** + **Auto-Editor** / **PySceneDetect** / **MLT** / **Whisper** | Lossless/local, deterministic, zero cloud cost.                        |
 | Photorealistic B-roll / animate stills      | **External GenAI I2V/T2V** (or FFmpeg Ken Burns)                         | Locked 3×3 keyframe grid; never render body text in diffusion pixels.  |
@@ -122,11 +115,12 @@ local/offline work. Without a native tool, use the table; see
 
 ## 2. Pipeline: `probe → plan → preview → produce → check → verify`
 
-1. **Probe** _(Path B/C)_: Inspect every input with `ffprobe` (codec, W×H, FPS,
+1. **Probe** _(any footage)_: Inspect every input with `ffprobe` (codec, W×H, FPS,
    duration, audio, VFR vs. CFR). Never guess stream geometry.
 2. **Plan & Fact-Check**: Write `video-plan.json`, or `film.json` alone for an explainer
    (`title`, `destination`, `aspectRatio`, `format`, `fps`, `targetDurationSec`, `engine`, optional `structure: "viral"`,
    `factChecked: true`, `scenes`, audio, `estimatedCostUsd`, and for a creative brief `decisions`: who chose the story, characters and style).
+   - Generated visuals: complete the plan once the sheet is approved.
    - **Fact-check gate**: Verify every stat, chart, quote, code snippet, and
      illustration against a source before rendering, or label it explicitly as
      synthetic/illustrative ([`references/viral-structure-and-quality.md`](./references/viral-structure-and-quality.md)).
@@ -151,11 +145,10 @@ local/offline work. Without a native tool, use the table; see
      node "<skill-dir>/scripts/render_html_video.mjs" scene.html --lint --contact-sheet sheet.png --frames 6 --duration 6
      ```
 
-   - **No locked style on a creative brief?** Make **3 boards** of the chosen story
-     that differ in how the subject is filmed, or in character design and image style (starters in `templates/`),
-     and ask the user to pick or mix A/B/C. Delegated choices, accepted direction, launch, creator video or explainer: one.
+   - **One sheet** when the card or the user settled the style. **3 boards** (A/B/C, mixable) for characters or fiction
+     without a given style, or when the user still hesitates after the card ([`references/story-and-boards.md`](./references/story-and-boards.md)).
    - **Agent-native visuals**: the approved reference sheet is this gate; no clip
-     is generated before it. Propose the 3 styles as native images.
+     is generated before it. Three boards are three native images.
    - For character/3D work on local engines, preview the **4- or 8-direction turnaround sheet**
      (`scripts/render_turnaround_bpy.py`) or 4–6 keyframes before full render.
 4. **Produce**:

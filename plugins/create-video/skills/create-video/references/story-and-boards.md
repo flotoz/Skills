@@ -1,17 +1,13 @@
 # Story & Boards: Let the User Direct
 
-Read this file when the video tells a story or shows characters, and for any
-creative brief without a chosen look. Skip it for cuts, subtitles, UI demos and
-data clips.
+Read this file when the goal is TELL, for the 3 pitches of PROVE, and whenever 3 boards are needed. The questions, the
+card and the turns are in [`choose-direction.md`](./choose-direction.md), the styles in [`styles-catalog.md`](./styles-catalog.md).
 
-**Register first.** Story does not mean cartoon. For a business, technical or data
-subject, stay professional unless the user asked for characters or humour: the
-pitches follow an object and an event, and the boards show the directions of
-[`professional-motion.md`](./professional-motion.md). Everything below about
-heroes, opponents and character drawing is for the illustrated register.
+**Story does not mean cartoon.** In the professional register, the pitches follow an object and an event
+([`professional-motion.md`](./professional-motion.md), section 3). Heroes, opponents and character drawing below are for
+the illustrated register.
 
-The user directs, you propose. Their choices are the inputs of the video, and
-each one is easier to make on something concrete than on a list of style names.
+The user directs, you propose: each choice is easier to make on something concrete than on a list of style names.
 
 ## Contents
 
@@ -23,21 +19,16 @@ each one is easier to make on something concrete than on a list of style names.
 
 ## 1. The Three Decisions
 
-One turn each, in this order: a board drawn before the story is chosen is wasted.
+For TELL, in this order: a board drawn before the story is chosen is wasted. The other goals and the turns that can be joined are
+in [`choose-direction.md`](./choose-direction.md), section 5.
 
-| Turn          | You show                               | The user decides                                                                              |
-| :------------ | :------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| **1. Brief**  | One grouped set of questions           | Vertical or horizontal, presenter or not, duration, audience, idea to remember, audio, budget |
-| **2. Story**  | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                                                |
-| **3. Boards** | 3 boards of that story, in one picture | What is filmed or characters, and image style, mixable ("characters of A, image of C")        |
+| Turn             | You show                               | The user decides                                                                 |
+| :--------------- | :------------------------------------- | :------------------------------------------------------------------------------- |
+| **1. Direction** | The questions and the card             | Goal, place, presenter, length                                                   |
+| **2. Idea**      | 3 pitches in text                      | One story, or a mix ("2 with the ending of 1")                                   |
+| **3. Preview**   | 3 boards of that story, in one picture | Characters or what is filmed, and style, mixable ("characters of A, image of C") |
 
-- At most six questions: format, presenter, duration, audience and idea, sound, then what the source
-  leaves open. State the rest as defaults (1080p, 30 fps, look, zero cost) that the user can change.
 - "My article" without a link: look for it in the project, else ask for it with the questions.
-- Stop after each turn and wait. Use the host's question tool when it has one,
-  with your recommendation first.
-- Say how many decisions are left, so the user can answer "you choose" at any point.
-- Never ask again for what the prompt, the project or an earlier answer settles.
 - Change the story after the boards? Redo only the frames that it touches.
 
 ## 2. Story Pitches
@@ -82,19 +73,19 @@ A. <Title> (<story engine>, <tone>)
 
 Make **3 boards**, A, B and C, each with the **same three moments** of the chosen
 story (hook, turn, ending) plus the hero and the opponent standing. Same moments,
-so that the user compares looks and nothing else.
+so that the user compares styles and nothing else.
 
 Vary two things, and name both under each board:
 
 - **Characters**: how they are drawn. Heroic proportions, small big-headed
   figures, flat geometric shapes, objects brought to life (a padlock, a server),
   animals, paper puppets, ink silhouettes, minimal stick figures.
-- **Image style**: from the catalog in [`styles-catalog.md`](./styles-catalog.md),
-  limited to what the engine can deliver.
+- **Style**: three of [`styles-catalog.md`](./styles-catalog.md) that suit the tone and that the
+  engine can deliver.
 
 A colour filter over the same drawing is **one** option, not two: at least the
 character design and the setting change from one board to the next. No characters
-in the story? Vary the image style and the composition.
+in the story? Vary the style and the composition.
 
 How to make them:
 
@@ -115,18 +106,20 @@ yes on it before producing.
 
 ## 4. Record the Choices
 
-Once the boards are answered, write them in `video-plan.json`, so that a later turn or another agent keeps them:
+Write them in `video-plan.json` as they come, and complete it once the preview is answered, so that a later turn or another agent keeps them:
 
 ```json
 "decisions": {
   "duration": { "value": "30 s", "by": "user" },
   "story": { "value": "Duel: the hero against the Lock", "by": "user" },
   "characters": { "value": "Heroic proportions, one colour per role", "by": "user" },
-  "imageStyle": { "value": "Comic cel-shaded, night city", "by": "user" },
+  "style": { "value": "Comic cel, night city", "by": "user" },
   "audio": { "value": "Music and effects, no voice", "by": "brief" }
 }
 ```
 
+These five keys are required: `story` is the idea chosen, whatever the goal, and `style` a name of the catalogue. `goal`, `place`, `presenter`
+and `movement` may be added in the same form.
 `by` is `user` (they chose), `brief` (already in the request) or `assumed` (you
 chose). `check_video_plan.mjs` lists the assumed ones. Before a full render with
 an assumed choice, ask, unless section 5 applies. Write "none" as the value of
@@ -138,9 +131,10 @@ an assumed choice, ask, unless section 5 applies. Write "none" as the value of
   one board for your own check, record them as `assumed`, and list them in the final
   answer with an offer to change one. Paid calls and uploads still need a yes.
 - **No user present**: same, within the limits of SKILL.md section 0.
-- **The brief already tells the story** (conflict and ending; a subject with an activity is only a premise): skip the pitches and show
-  the timed beats with the brief questions or the boards, whichever comes first.
+- **One scene, a teaser or a trailer whose action is given** ("a hero lands in a stormy city"): no pitches, show the timed beats with the
+  boards or the sheet. **A tale or a cartoon with only a premise** ("a robot tidies its room"): pitches.
+- **The brief already tells the story** (conflict and ending): no pitches; show the timed beats with the questions or the boards, whichever comes first.
 - **A mixed story** needs no turn of its own: restate its beats above the boards.
-- **The look is given** (a style, a brand, an approved bible): skip the boards and
+- **The style is given** (a style, a brand, an approved bible): skip the boards and
   make one preview sheet, or none with a bible.
-- **Two decisions left at most, all small**: put them in one turn.
+- **Only small decisions left** (place, presenter): ask them with the beats or the pitches, in one message.
