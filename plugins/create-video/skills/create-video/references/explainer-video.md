@@ -2,8 +2,8 @@
 
 Read this file to explain a subject with a hook, a story, data, sources and rhythm: a
 vertical short made to travel, or a horizontal film of 3 to 20 minutes. When a presenter is on
-screen, read [`creator-video.md`](./creator-video.md) too. This file replaces the story pitches and
-the 3 boards.
+screen, read [`creator-video.md`](./creator-video.md) too. The goal is EXPLAIN: the questions and the card
+come from [`choose-direction.md`](./choose-direction.md); the idea turn is the hooks, then the script.
 
 **Never promise views.** Nobody controls distribution. Say it in one sentence, then work on what the
 maker controls: the promise, the first seconds, clarity, rhythm, the ending, and learning
@@ -23,14 +23,14 @@ from the curve of the last video.
 
 ## 1. Turns With the User
 
-| Turn                | Short                                                   | Long film                                                                 |
-| :------------------ | :------------------------------------------------------ | :------------------------------------------------------------------------ |
-| **1. Promise**      | 3 hooks, one payoff, the source of the claim, who talks | Title, thumbnail idea, main question, 3 hooks, sources to read, who talks |
-| **2. Script**       | Every sentence with its picture                         | Outline in chapters first, then the script                                |
-| **3. Preview**      | One contact sheet                                       | Contact sheet, then the first chapter finished, before the others         |
-| **4. Film and kit** | Video, caption, credits                                 | Video, chapters, sources, subtitles, thumbnail                            |
+| Turn                   | Short                                                   | Long film                                                                 |
+| :--------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------ |
+| **1. Direction**       | 3 hooks, one payoff, the source of the claim, who talks | Title, thumbnail idea, main question, 3 hooks, sources to read, who talks |
+| **2. Idea: script**    | Every sentence with its picture                         | Outline in chapters first, then the script                                |
+| **3. Preview**         | One contact sheet                                       | Contact sheet, then the first chapter finished, before the others         |
+| **Then: film and kit** | Video, caption, credits                                 | Video, chapters, sources, subtitles, thumbnail                            |
 
-Turn 1 also states the defaults that the user can change: audience, format, length, look, sound, zero cost. For
+The hooks come with the card, unless the goal, the length or the source is still open: then they follow the answers. For
 the voice, recommend the user's own recording over the pictures, and a filmed face when they build a
 following. No voice at all keeps this file: the script becomes the text on screen, in shorter scenes.
 Announce the turns, so that a long film is no surprise. "You choose, I check the preview" goes straight to turn 3:

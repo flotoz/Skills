@@ -117,12 +117,12 @@ reference sheet. Ask for one approval, not two.
 1. Say how many images come before the approval, then generate **one reference
    sheet**: each character (front, 3/4, side, back, two expressions), the main set,
    and palette swatches. No labels in the pixels. A named style, even broad
-   ("painterly"), counts as locked. With no style at all, generate 3 style variants
+   ("painterly"), counts as locked, and so does the style of
+   the card. When 3 boards are due ([`choose-direction.md`](./choose-direction.md), section 5), generate 3 style variants
    of the same hero in the same set instead and let the user pick.
 2. Inspect it against the bible, fix mismatches, copy it into the bible folder,
    then show it with the shot list. Write `video-plan.json` after the approval.
-3. **Stop for approval.** Ask the remaining questions in this same message; ask
-   before the sheet only if the answer would change it. State what is left to generate, depth layers and retries included (up to 2 per
+3. **Stop for approval.** The questions and the card came first; ask here only what the pictures raise. State what is left to generate, depth layers and retries included (up to 2 per
    shot, layers sharing them): the number of **images**, and for
    native clips their number and total seconds. Both consume the user's plan quota,
    and one image can cost several times a text reply.

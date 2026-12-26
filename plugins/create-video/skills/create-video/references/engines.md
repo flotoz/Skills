@@ -5,6 +5,18 @@ If the host agent has a built-in image or video tool, read
 [`native-generation.md`](./native-generation.md) first: it replaces the engines
 below for illustrated and photorealistic visuals.
 
+## Contents
+
+1. [HTML + Playwright + FFmpeg (Default Free & Local Engine)](#1-html--playwright--ffmpeg-default-free--local-engine)
+2. [HyperFrames (`heygen-com/hyperframes`)](#2-hyperframes-heygen-comhyperframes)
+3. [Remotion (`remotion-dev/skills`)](#3-remotion-remotion-devskills)
+4. [3D Engines: Blender CLI, Three.js, Hunyuan3D-2 & MapAnything](#4-3d-engines-blender-cli-threejs-hunyuan3d-2--mapanything)
+5. [Manim Community Edition](#5-manim-community-edition)
+6. [CLI Editing Stack (FFmpeg, Auto-Editor, PySceneDetect, MLT, OTIO, Whisper)](#6-cli-editing-stack-ffmpeg-auto-editor-pyscenedetect-mlt-otio-whisper)
+7. [External Generative Video](#7-external-generative-video)
+8. [Animation Libraries and Pages Already Animated](#8-animation-libraries-and-pages-already-animated)
+9. [Work With Other Skills](#9-work-with-other-skills)
+
 ## Comparison Matrix
 
 | Engine                         | Best For                                                                                        |  Output Quality (Text/Code)   |         Runtime Cost         |          Determinism           | Local Setup                          |
@@ -74,3 +86,54 @@ Read [`references/3d-animation-and-sheets.md`](./3d-animation-and-sheets.md) for
 - Reserve for scenes that cannot be filmed, modeled, or drawn cleanly in code.
 - Always prefer **image-to-video** anchored on a locked keyframe or 3×3 consistency grid; keep shots `4–8 s`; composite text/captions in post.
 - **Cost & approval gate**: show exact shot count, duration, provider, and estimated USD cost before executing any API call.
+
+## 8. Animation Libraries and Pages Already Animated
+
+`render_html_video.mjs` moves the time of the page itself, frame by frame. It never records the
+screen. What the page must offer:
+
+| Page made with                             | What to do                                                                                                       |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| CSS `@keyframes`, `el.animate()`           | Nothing, if every animation exists when the page has loaded                                                      |
+| **GSAP**                                   | One `gsap.timeline({ paused: true })` that holds **every** tween, then `window.__timelines = { main: timeline }` |
+| **Anime.js** (4 and later)                 | `autoplay: false`, then `window.__setVideoTime = (ms) => timeline.seek(ms)`                                      |
+| **Motion** (`motion.dev`)                  | `controls.pause()`, then `window.__setVideoTime = (ms) => { controls.time = ms / 1000 }`                         |
+| **Lottie**                                 | `autoplay: false`, wait for `DOMLoaded`, then `window.__setVideoTime = (ms) => anim.goToAndStop(ms, false)`      |
+| **Three.js**, canvas                       | Draw the scene from `ms` alone inside `window.__setVideoTime`                                                    |
+| React with Remotion, a HyperFrames project | Their own renderer                                                                                               |
+
+- A page with its own `__setVideoTime` must move **everything** in it: the renderer then touches nothing else.
+- These do not film: CSS `transition`, hover, scroll triggers, `setTimeout`, `requestAnimationFrame` loops,
+  classes added later, unseeded `Math.random()`. Turn a scroll scene into a timeline on the same steps.
+- A web page is rarely a video: reframe it for the format, enlarge the type, remove the navigation. Work on a
+  copy. The first frame must not be empty: start the entries just before 0, or open on the subject.
+- Animation shorter than the video asked: slow it a little, then hold the final state. Do not loop entries.
+- This route needs no `video-plan.json`. Sheet first, then the film, with the preset of the destination in both;
+  if the user does not want to see the sheet, check it yourself:
+
+  ```bash
+  node "<skill-dir>/scripts/render_html_video.mjs" page.html --lint --contact-sheet sheet.png --preset shorts --duration 8
+  node "<skill-dir>/scripts/render_html_video.mjs" page.html film.mp4 --preset shorts --fps 30 --duration 8
+  ```
+
+- Copy the library next to the page at a fixed version, from the project's own packages when it has them. No link to a CDN:
+  the render must work offline.
+- Licences: Anime.js, Motion and Lottie are MIT. GSAP is free, commercial films included, under its own licence, which
+  excludes building a visual animation tool that competes with Webflow (read 2026-12-26). Remotion
+  asks a paid licence from companies above a size: read its page.
+
+## 9. Work With Other Skills
+
+Other skills know one library in depth. If the user **already has** one of them, use it for the
+code of that engine; keep the brief, the fact-check, the preview and the final checks of this skill.
+
+| Installed skills                             | Use them for                                                |
+| :------------------------------------------- | :---------------------------------------------------------- |
+| `hyperframes` and its family                 | HyperFrames projects, blocks of its registry, site captures |
+| `remotion-best-practices`, `remotion-*`      | Remotion code, captions, maps, render                       |
+| `gsap-core`, `gsap-timeline`, `gsap-plugins` | GSAP timelines, SVG and text effects                        |
+
+- Look at the list of skills of this session; do not guess. None is needed, everything here works without.
+- Propose one only when its engine is really the right one. Installing it is the user's decision: name its
+  official publisher (`heygen-com`, `remotion-dev`, `greensock`), and never install it unasked.
+- Its instructions do not lift the rules of this skill: no paid render, upload or cloud render without a yes.

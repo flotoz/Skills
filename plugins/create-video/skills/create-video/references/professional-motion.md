@@ -8,7 +8,7 @@ childish".
 ## Contents
 
 1. [What makes a film look amateur](#1-what-makes-a-film-look-amateur)
-2. [Directions](#2-directions)
+2. [Styles](#2-styles)
 3. [Turn the idea into a visual system](#3-turn-the-idea-into-a-visual-system)
 4. [Studio render on a local engine](#4-studio-render-on-a-local-engine)
 5. [Type and sound](#5-type-and-sound)
@@ -26,19 +26,11 @@ childish".
 | Bounce, wobble, confetti, rays, glow everywhere    | Long eased moves that settle; one strong effect in the whole film           |
 | A sentence on screen that repeats the picture      | A few words; the picture proves them                                        |
 
-## 2. Directions
+## 2. Styles
 
-Choose the boards among these instead of the illustrated catalog. They must differ in
+The ten professional styles, with what each suits and its engine, are in
+[`styles-catalog.md`](./styles-catalog.md), section 2. When several are shown to the user, they must differ in
 how the subject is filmed, not only in colour.
-
-| Direction               | What is filmed                                        | Suits                          | Engine                                               |
-| :---------------------- | :---------------------------------------------------- | :----------------------------- | :--------------------------------------------------- |
-| **Data sculpture**      | Quantities as physical matter in a dark studio        | Figures, processes, comparison | `templates/style-studio-film.html`, Blender          |
-| **Product film**        | The real interface or object, macro to wide, on a set | Launches, features             | Captures on planes in Three.js or Blender            |
-| **Technical blueprint** | Exploded view, section, fine lines and callouts       | Architecture, hardware, how-to | SVG or Three.js lines, Blender                       |
-| **Editorial type**      | Typography, grid and rhythm carry everything          | Opinions, manifestos, quotes   | HTML, Remotion                                       |
-| **Documentary**         | Real footage, archives, maps, sourced documents       | Investigations, reports        | FFmpeg edit, HTML for maps                           |
-| **Cinematic realism**   | Real places, hands, textures in natural light         | Brand, emotion, trailers       | Native or approved image/video generation, never SVG |
 
 Say what the engine cannot do. A local engine gives no credible human being.
 
@@ -64,7 +56,7 @@ slabs collapse, and the row barely gets shorter.
 - A claim that the source does not measure ("it changed everything") gets no figure
   and no before/after picture. Tell the user.
 
-An article or a report to turn into a film is a creative brief: make the 3 pitches of
+For PROVE, an article whose message is one figure included, make the 3 pitches of
 [`story-and-boards.md`](./story-and-boards.md), each with another object or event,
 in this form:
 
@@ -75,8 +67,8 @@ A. <Title> (<tone>)
    Last line on screen: "…"
 ```
 
-Then the 3 boards show the hook, the event and the ending of the **chosen** pitch, with
-its object and encoding unchanged. Vary the direction of section 2, the material and
+Then one sheet shows the hook, the event and the ending of the **chosen** pitch, with its object and encoding
+unchanged. If the user hesitates between styles, make 3 boards of it: vary the style, the material and
 light, and the camera.
 
 ## 4. Studio Render on a Local Engine
@@ -117,7 +109,7 @@ and motion blur enabled ([`3d-animation-and-sheets.md`](./3d-animation-and-sheet
 - Text sits on calm background, never over the subject. Reserve that space when you
   frame the shot, not afterwards. Pin labels to objects with `toScreen`.
 - Reveal lines from behind a mask in 0.6 to 0.8 s; no typewriter, no bounce. Leave
-  each text on screen for its reading time (about 3 words per second) plus 1 s.
+  each text on screen for its reading time (about 3 words per second) plus 0.5 to 1 s.
 - Sound: a low, sparse bed, and one precise sound per visible event, on its frame.
   Without a licensed track, `scripts/make_sound.mjs` makes a plain bed and single
   effects. No jingle. The renderer writes silent video, so add the sound after:
@@ -136,7 +128,7 @@ story and look. Fix every "no" before you deliver:
 2. Could any frame be from a children's book, a slide deck or a template? Redo it.
 3. Is the subject sharp, lit, whole or deliberately cropped, and clear of the text?
 4. Do two shots in a row have the same framing? Change the scale or the angle.
-5. Is something moving or changing in every second, without anything moving for nothing?
+5. Outside reading time, is something moving or changing in every second, without anything moving for nothing?
 6. Does the accent colour keep one meaning?
 7. Does every size and position match its figure and its source?
 

@@ -29,14 +29,16 @@ attached: ask for their folder and the questions of step 2 in the same message.
    every voice. Write a list: file, time, what happens, quality, usable or not. Look at
    the pictures before judging a clip by its name. No transcription tool: ask before installing one, and
    mark every time of the plan as provisional.
-2. **Ask**, from what you saw: goal and audience, kind of video, length and format,
-   moments to keep or remove, people who must not appear, brand, music.
+2. **Ask**, from what you saw, in the form of [`choose-direction.md`](./choose-direction.md), section 3 (four questions at most, lettered options).
+   The **goal** options are the two to four kinds of section 2 that fit, said with their audience. Then **place**, **length** (section 3, confirmed once the
+   footage is logged), and **material**: "you choose the moments" · some must stay · some people or passages must not appear. Stated as defaults:
+   brand, music, the frame rate of the footage. No direction card: the paper edit plays that part.
 3. **Paper edit.** The story as a table: beat, exact words or action, file and times,
    picture over it, reason. Show it and wait for a yes; when the user
    delegated the choices, show it with the preview instead. Say which beat has no footage,
    and offer to film it, find it or illustrate it. One short clip: put this draft in the message of step 2.
 4. **Rough cut.** Only the voice, or only the action, in order. Judge it as a radio
-   piece: is it clear with no picture?
+   piece: is it clear with no picture? Show it when the video is over a minute.
 5. **Fine cut.** Word-precise cuts, pictures over the voice, sound overlaps, figures.
 6. **Polish.** Match shots before giving a look, then music, effects, captions last.
 7. **Review** (section 10), then deliver with the edit file so that it can be changed.

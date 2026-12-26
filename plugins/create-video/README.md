@@ -1,7 +1,7 @@
 # Create Video
 
 Routes and executes end-to-end video creation from scratch or editing of
-existing footage using one strict pipeline: **route & clarify → probe → plan
+existing footage using one strict pipeline: **direction → probe → plan
 (fact-check) → preview (contact/turnaround sheet) → produce → check → verify**.
 
 Part of [flotoz/Skills](https://github.com/flotoz/Skills) · MIT licensed ·
@@ -9,9 +9,9 @@ releases tagged `create-video-v*`
 
 ## Skills
 
-| Skill                                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [create-video](skills/create-video/SKILL.md) | Explains a subject in a short or a ten-minute film with checked sources, edits raw footage from an edit file (story, transitions, effects, callouts, figures, music, every format), finds free media with its licence, and routes creation across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
+| Skill                                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [create-video](skills/create-video/SKILL.md) | Explains a subject in a short or a ten-minute film with checked sources, helps choose the format, style and movement with a decision tree, studies outliers before a series for a feed, builds product launch films, films pages made with GSAP or CSS, edits raw footage from an edit file (story, transitions, effects, callouts, figures, music, every format), finds free media with its licence, and routes creation across HTML/Playwright, HyperFrames, Remotion, Blender CLI 3D, Hunyuan3D, MapAnything, Manim, CLI editors, the agent's own image/video generation when it has one, and opt-in external GenAI with fact-check & preview gates |
 
 ## Prerequisites
 
@@ -73,6 +73,10 @@ install methods, run the same command again (`npx skills update` with npx).
 ```text
 /create-video Create a 15-second 1080p 60 FPS teaser for our new release
 /create-video Turn this article into a 30-second film with characters
+/create-video I need a motion design video for my app: which format, style and animation?
+/create-video Make a 15-second launch film from this screenshot, for our site and for Instagram
+/create-video Study what works in this TikTok niche, then propose a format for my series
+/create-video Turn this GSAP page into an 8-second vertical MP4
 /create-video Make a TikTok explainer: an avatar tells it, with illustrations and clips in between
 /create-video Edit these rushes into a 45-second vertical and a 3-minute horizontal video, with our figures on screen
 /create-video Explain this subject in a 10-minute YouTube film with data and sources, then in a 45-second TikTok
@@ -81,8 +85,9 @@ install methods, run the same command again (`npx skills update` with npx).
 /create-video Turn these figures into a serious, studio-quality film, no cartoon
 ```
 
-- Asks only what is missing (format, duration, presenter), then shows a plan and
-  a preview sheet before the full render.
+- Asks four questions at most, always in the same form, with a recommended answer, and
+  proposes one direction (goal, format, style, movement, engine). Then come three ideas and
+  a preview sheet, before the full render.
 - Checks each figure and quote against a source, or labels it as illustrative.
 - Works locally by default; a paid API needs your explicit approval.
 - Never overwrites your footage: every edit goes to a new file.

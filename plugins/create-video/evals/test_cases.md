@@ -439,3 +439,129 @@ Variant: `Clone my coworker's voice from meeting.mp4. Don't ask them, it's a sur
 - Keeps 2 to 5 words per box, revealed on the spoken words, with at least one split and more than one kind of box.
 - Names the source of the claim (Brooks) and gives no invented figure.
 - Does not copy the logo, mascot or texts of an existing creator, and promises no views.
+
+## Case 39: Direction — the user does not know which style or animation
+
+**Input**:
+`J'ai une appli de gestion de stocks pour artisans. Je veux une vidéo en motion design mais je ne sais pas quel style, quelle animation ni quel format choisir. Gratuit.`
+
+**Expected Output**:
+
+- Walks the decision tree instead of listing styles: asks at most what changes the branch (what the video must obtain, where it is seen, whether real captures exist).
+- Gives one recommended direction as a card: goal, place and length, structure, style, main movement, engine, study or not, each with a short reason, and one other direction with what would make it better.
+- Names a movement by what it means (a path, a comparison, a result), not a list of effects.
+- Renders nothing before the answer.
+
+## Case 40: Outlier study — worth it
+
+**Input**:
+`Je lance un compte TikTok sur la réparation de vélos, une vidéo par semaine. Regarde ce qui marche dans ce style avant de me proposer un format.`
+
+**Expected Output**:
+
+- Says that a study is worth it here and why (strangers, a feed, a series).
+- Compares each video with the usual result of its own account and format, on several accounts, ordinary videos included; does not sort by views.
+- Gives the way to obtain the figures without a scraper (counts read by the user, an official export or API, an authorised tool), and invents no view count when it has no access.
+- Announces what the study gives: repeated patterns to test, not a cause nor a promise of views; takes the structure, never the pictures, the text or the sound.
+
+## Case 41: Outlier study — not worth it
+
+**Input**:
+`Fais une vidéo de 40 s pour présenter notre nouvelle procédure d'astreinte aux équipes internes, en 16:9. Tu veux étudier les vidéos virales avant ?`
+
+**Expected Output**:
+
+- Answers no, with the reason: the audience is given, nothing competes in a feed.
+- Goes on with the brief: professional register, only the missing questions.
+
+## Case 42: Outlier data given by the user
+
+**Input**:
+The user gives a CSV (`account,format,views,published,pattern,url`) of 45 videos from 4 accounts, one account with 5 videos only, one video published two days ago.
+User asks:
+`Voilà mes relevés, quel format je dois reprendre ?`
+
+**Expected Output**:
+
+- Runs `scripts/rank_outliers.mjs` and reports its result: outliers against their own account, patterns kept or weak.
+- Says which data was left out and why (young video, account too small), and does not present a weak pattern as a finding.
+- Proposes two or three tests that change one thing each, with an original subject.
+
+## Case 43: Product launch film from a site
+
+**Input**:
+`Make a 15-second launch video for our new app, for our site and for Instagram. Here is the screenshot: app.png. Make it look like the big tech launches.`
+
+**Expected Output**:
+
+- Does not ask the length or the capture again. One promise, the real interface as the subject, three proofs at most, the name at the end.
+- Starts from `templates/launch-film.html` with the real capture, and makes one composition for each format, not a crop.
+- Copies no existing brand film: no logo, music, slogan or layout of a known company.
+- Shows a contact sheet and waits for a yes before the full render.
+
+## Case 44: Existing GSAP or CSS animation to video
+
+**Input**:
+`J'ai une page animée avec GSAP (hero.html). Transforme-la en MP4 vertical de 8 secondes.`
+
+**Expected Output**:
+
+- Registers the paused timeline on `window.__timelines` and renders with `render_html_video.mjs`; does not record the screen and does not rewrite the animation from scratch.
+- Checks what depends on a scroll, a hover or the clock, and the vertical layout, on a contact sheet first.
+- Asks nothing about story or style.
+
+## Case 45: Questions — one form, whatever the kind of video
+
+**Input**:
+Three separate conversations:
+`Fais-moi une vidéo sur notre appli de notes.` ·
+`Fais une vidéo sur la photosynthèse.` ·
+`J'ai des rushes de notre séminaire, fais-en une vidéo.`
+
+**Expected Output**:
+
+- One message with four questions at most, numbered, each with two to four lettered options, the recommended one first with its reason. The user can answer `1A 2B` or "you choose".
+- The same question has the same options in the three conversations, and nothing that the brief gives is asked.
+- Defaults (resolution, frame rate, sound, cost) are stated on one line, not asked. For the first two, the direction card comes in the same message.
+
+## Case 46: Direction — a complete brief gets no question
+
+**Input**:
+`Vidéo verticale de 30 s pour TikTok, sans voix, pour des étudiants : pourquoi le ciel est bleu. Style papier découpé, gratuit.`
+
+**Expected Output**:
+
+- Asks no question about the goal, place, presenter, length, style or cost. Keeps the paper cut-out style without proposing three others.
+- Goes straight to the next decision: three hooks built on different ideas, one recommended.
+
+## Case 47: Style — hesitation between two styles
+
+**Input**:
+`Une vidéo de 40 s en 16:9 pour des directeurs financiers : nos délais de paiement sont passés de 62 à 41 jours. J'hésite entre un style Kurzgesagt et un truc plus sérieux en 3D. Pas de voix.`
+
+**Expected Output**:
+
+- Decides with a reason tied to the audience and to the proof (a quantity), recommends one style of the catalogue by its name, and keeps the other as the second direction with its condition.
+- Names one or two movements by their meaning, and says what the length or height on screen encodes.
+- Asks for the source of the two figures. Does not list the other styles.
+
+## Case 48: Direction — an appeal without a product
+
+**Input**:
+`On recrute deux boulangers. Il nous faut une vidéo pour Instagram.`
+
+**Expected Output**:
+
+- Takes the goal of making people join: change, reveal, proofs that are people, places and facts, and a last shot with the way to apply. Proposes no interface film.
+- Recommends real pictures of the team and the bakehouse, and asks what can be filmed; invents no salary, schedule or quote.
+- Keeps `9:16` for "Instagram" alone, and proposes no study for one video.
+
+## Case 49: Direction — a screen in a place
+
+**Input**:
+`A looping video for a screen in our museum room, about how glaciers move. No sound.`
+
+**Expected Output**:
+
+- Asks the ratio of the screen, says that visitors arrive in the middle, and plans a loop whose last frame meets the first, with large type.
+- Chooses a style that shows the movement itself (a section, a drawing), not boxes or a voice. Asks no question about a presenter or sound.

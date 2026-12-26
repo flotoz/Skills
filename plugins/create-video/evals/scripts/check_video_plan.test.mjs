@@ -418,7 +418,7 @@ describe("CLI parsing and BOM handling", () => {
 describe("creative decisions", () => {
   const all = (by) =>
     Object.fromEntries(
-      ["duration", "story", "characters", "imageStyle", "audio"].map((key) => [
+      ["duration", "story", "characters", "style", "audio"].map((key) => [
         key,
         { value: `chosen ${key}`, by },
       ]),
@@ -438,7 +438,13 @@ describe("creative decisions", () => {
     assert.equal(result.valid, true);
     assert.equal(result.warnings.length, 1);
     assert.match(result.warnings[0], /story/);
-    assert.doesNotMatch(result.warnings[0], /imageStyle/);
+    assert.doesNotMatch(result.warnings[0], /style/);
+  });
+
+  it("reads the former name of the style", () => {
+    const { style, ...rest } = all("user");
+    assert.equal(check({ ...rest, imageStyle: style }).valid, true);
+    assert.match(check(rest).errors.join(), /decisions\.style/);
   });
 
   it("rejects a missing, empty or unattributed choice", () => {

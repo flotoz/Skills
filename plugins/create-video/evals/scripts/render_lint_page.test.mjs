@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -47,7 +48,7 @@ const lint = (body, ...args) => {
 
 const missing = async () => {
   try {
-    const { chromium } = await import("playwright");
+    const { chromium } = createRequire(SCRIPT)("playwright");
     return existsSync(chromium.executablePath())
       ? false
       : "Chromium is not installed";
@@ -134,6 +135,23 @@ describe("lint on real pages", { skip: await missing() }, () => {
   });
 });
 
+describe("page with a broken script", { skip: await missing() }, () => {
+  it("is refused even when something in it moves", () => {
+    const file = join(dir, "broken.html");
+    writeFileSync(
+      file,
+      `<!doctype html><style>@keyframes go{to{opacity:0}}p{animation:go 1s}</style><p>x</p><script>missingLibrary.go()</script>`,
+    );
+    const run = spawnSync(
+      process.execPath,
+      [SCRIPT, file, "--contact-sheet", join(dir, "broken.png")],
+      { encoding: "utf8" },
+    );
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /failed to load: missingLibrary/);
+  });
+});
+
 describe("script dependencies", () => {
   it("install from the skill folder alone", () => {
     const read = (name) =>
@@ -151,7 +169,12 @@ describe("script dependencies", () => {
 });
 
 describe("shipped templates", { skip: await missing() }, () => {
-  const template = (name, change = (html) => html) => {
+  const template = (
+    name,
+    change = (html) => html,
+    duration = "8",
+    preset = "480p",
+  ) => {
     const html = readFileSync(join(SCRIPTS_DIR, "../templates", name), "utf8");
     const changed = change(html);
     const file = join(dir, `template-${(count += 1)}.html`);
@@ -165,28 +188,62 @@ describe("shipped templates", { skip: await missing() }, () => {
         "--frames",
         "3",
         "--duration",
-        "8",
+        duration,
         "--preset",
-        "480p",
+        preset,
       ],
       { encoding: "utf8" },
     );
     return { status: run.status, text: `${run.stdout}${run.stderr}` };
   };
 
-  for (const [name, change] of [
+  for (const [name, change, duration] of [
     ["creator-explainer.html"],
     ["overlay-metrics.html"],
+    ["launch-film.html", undefined, "15"],
     [
       "style-studio-film.html",
       (html) => html.replace(/const SAMPLES = \d+/, "const SAMPLES = 1"),
     ],
   ]) {
     it(`${name} passes the lint as shipped`, () => {
-      const { status, text } = template(name, change);
+      const { status, text } = template(name, change, duration);
       assert.equal(status, 0, text);
     });
   }
+
+  it("launch-film.html keeps long captions off the window, and wide targets whole", () => {
+    for (const preset of ["shorts", "square", "portrait", "1080p"]) {
+      const { status, text } = template(
+        "launch-film.html",
+        (html) =>
+          html
+            .replace(
+              '["First proof"]',
+              '["A first proof with a long sentence", "on two lines"]',
+            )
+            .replace(
+              "window.__setVideoTime(0);",
+              `const real = window.__setVideoTime;
+              window.__setVideoTime = async (ms) => {
+                await real(ms);
+                // At rest: the window comes in from below, over the caption.
+                const rest = (id) => {
+                  const { offsetTop: top, offsetHeight } = document.querySelector(id);
+                  return { top, bottom: top + offsetHeight };
+                };
+                const [c, r] = ["#caption", "#window"].map(rest);
+                if (c.bottom > r.top && c.top < r.bottom) throw new Error("caption over the window");
+                const [w, h] = ["#window", "#halo"].map((id) => document.querySelector(id).getBoundingClientRect());
+                if (ms > 8200 && ms < 8500 && (h.left < w.left || h.right > w.right)) throw new Error("target cut");
+              };`,
+            ),
+        "15",
+        preset,
+      );
+      assert.equal(status, 0, `${preset}: ${text}`);
+    }
+  });
 
   it("names the word that the creator script does not say", () => {
     const { text } = template("creator-explainer.html", (html) =>

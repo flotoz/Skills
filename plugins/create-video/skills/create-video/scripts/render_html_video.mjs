@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { installSeekHook, rememberAnimations } from "./seek_bridge.mjs";
+
 const require = createRequire(import.meta.url);
 
 async function loadPlaywright() {
@@ -573,21 +575,29 @@ function startFfmpeg(options, binary) {
 async function preparePage(page, inputPath) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(rememberAnimations);
   await page.goto(pathToFileURL(resolve(inputPath)).href, {
     waitUntil: "networkidle",
   });
-  const hasHook = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
     }
-    return typeof window.__setVideoTime === "function";
   });
-  if (!hasHook) {
+  const { hook, error, warnings } = await page.evaluate(installSeekHook);
+  // A page that its script did not finish building must not pass for a film.
+  if (error || (hook !== "page" && errors.length > ZERO)) {
     throw new Error(
       errors.length > ZERO
         ? `The page failed to load: ${errors[FIRST_INDEX]}`
-        : "Input HTML must expose window.__setVideoTime(elapsedMs) for deterministic frame stepping",
+        : error,
     );
+  }
+  if (hook !== "page") {
+    console.log(`TIME  the renderer moves ${hook}`);
+    for (const warning of warnings) {
+      console.warn(`WARN  ${warning}`);
+    }
   }
 }
 

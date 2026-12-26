@@ -32,6 +32,7 @@ describe("scripts reached through a linked folder", () => {
     "find_beats.mjs",
     "find_media.mjs",
     "production_bible.mjs",
+    "rank_outliers.mjs",
     "render_html_video.mjs",
     "voice_track.mjs",
     "whisper_to_ass.mjs",
