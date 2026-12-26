@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-26)
+
+- feat(create-video): choose the direction, study outliers and film launches (#41) (a33a2d4)
+
 ## 1.0.0 (2026-12-25)
 
 - feat(create-video)!: rename the article destination and drop site-specific content (83e0e25)

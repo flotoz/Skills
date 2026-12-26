@@ -9,7 +9,7 @@ description: >-
   montage, motion design, lancement produit, sous-titres, vulgarisation, avatar,
   planche personnage). Not for a screen capture of a bug (use illustrate-it), nor
   for the animation of a website that stays on the site.
-version: "1.0.0"
+version: "1.1.0"
 author: Florian METOZ
 license: MIT
 effort: high
