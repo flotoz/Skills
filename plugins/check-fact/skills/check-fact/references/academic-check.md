@@ -12,14 +12,14 @@ Use it when the claim cites a study, or when only a study could settle it.
   frequent sign of an invented reference. The claim itself may still be true:
   judge the two separately.
 
-| Script status     | Meaning                                        | Do                                                                                             |
-| ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `RETRACTED`       | Withdrawn by the publisher or authors          | Exclude it as support; open the notice for the reason                                          |
-| `CONCERN`         | The journal published an expression of concern | Keep it only as weak evidence and say so                                                       |
-| `CORRECTED`       | A correction exists                            | Open the correction: does it touch the figure used?                                            |
-| `NO NOTICE FOUND` | Neither index lists one                        | Say "no retraction found", never "reliable"                                                    |
-| `NOT FOUND`       | Unknown to both indexes                        | Check `https://doi.org/<doi>`: other agencies register DOIs too. If it fails, the DOI is wrong |
-| `CHECK FAILED`    | Network or service error                       | Say the check was not done                                                                     |
+| Script status     | Meaning                                        | Do                                                                                              |
+| ----------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `RETRACTED`       | Withdrawn by the publisher or authors          | Exclude it as support; open the notice for the reason                                           |
+| `CONCERN`         | The journal published an expression of concern | Keep it only as weak evidence and say so                                                        |
+| `CORRECTED`       | A correction exists                            | Open the correction: does it touch the figure used?                                             |
+| `NO NOTICE FOUND` | Neither index lists one                        | Say "no retraction found", never "reliable"                                                     |
+| `NOT FOUND`       | Unknown to both indexes                        | Check `https://doi.org/<doi>`: other agencies register DOIs too. If it fails, the DOI is wrong  |
+| `CHECK FAILED`    | Network or service error                       | Say the check was incomplete; if a `Notice:` line is printed, report it and apply its row above |
 
 Without Node.js or shell access, open `https://api.crossref.org/works/<doi>`
 and read `title` and `updated-by`, or read the publisher's page for a

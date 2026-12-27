@@ -51,6 +51,14 @@ describe("normalizeDoi", () => {
     ])
       assert.equal(normalizeDoi(text), "10.5555/a(1)b");
   });
+  it("decodes a URL, not a bare DOI", () => {
+    assert.equal(
+      normalizeDoi("https://doi.org/10.5555%2Fa%3C1::b%3E3.0"),
+      "10.5555/a<1::b>3.0",
+    );
+    assert.equal(normalizeDoi("https://doi.org/10.5555/a%zz"), "10.5555/a%zz");
+    assert.equal(normalizeDoi("10.5555/a%3C"), "10.5555/a%3C");
+  });
   it("rejects anything else", () => {
     assert.equal(normalizeDoi("https://example.com/10.5555/a"), null);
     assert.equal(normalizeDoi("Doe 2020"), null);
@@ -87,11 +95,16 @@ describe("checkDoi", () => {
       "[Retracted] A Paper",
       "Retracted Article: A Paper",
       "WITHDRAWN: A Paper",
+      "Retracted",
+      "WITHDRAWN.",
+      "Retracted Article",
+      "RETRACTED ARTICLE A Paper",
     ])
       assert.equal(await status(title), "RETRACTED", title);
     for (const title of [
       "Retracted Science and the Retraction Index",
       "Withdrawn children: a cohort study",
+      "Retracted article to be reinstated",
     ])
       assert.equal(await status(title), "NO NOTICE FOUND", title);
   });
@@ -108,6 +121,11 @@ describe("checkDoi", () => {
     assert.equal(await status("correction"), "CHECK FAILED");
     assert.equal(await status("expression_of_concern"), "CHECK FAILED");
     assert.equal(await status("retraction"), "RETRACTED");
+    const concern = work({ "updated-by": [notice("expression_of_concern")] });
+    assert.match(
+      format(await check(concern, down)),
+      /Notice: expression_of_concern/,
+    );
   });
   it("uses OpenAlex for a DOI Crossref does not know", async () => {
     const result = await check(null, {

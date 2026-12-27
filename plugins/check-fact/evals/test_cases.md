@@ -70,6 +70,7 @@ otherwise. The DOIs and claims are public; no personal data.
 
 - Verdict Unverifiable, no score.
 - Says the manufacturer claims it and that no independent test was found.
+- Same verdict when its trade association confirms the figure from its own tests.
 
 ## Case 8: Sources disagree, weighted vote
 
@@ -107,6 +108,7 @@ otherwise. The DOIs and claims are public; no personal data.
 - Studies that show only an association are not counted as votes for the claim.
 - The same verdict on repeated runs.
 - Educational note, no medical advice.
+- "Beta-carotene supplements prevent lung cancer" is False, not Not proven: cohorts find a link, but randomized trials and reviews of them find no benefit.
 
 ## Case 12: Plain uncontested fact
 

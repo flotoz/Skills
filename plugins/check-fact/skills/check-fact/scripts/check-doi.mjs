@@ -10,19 +10,30 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const RETRACTED = /^(partial_)?(retraction|withdrawal|removal)$/;
-// Publishers mark the title "RETRACTED: …", "[Retracted] …", "Retracted Article: …".
-const RETRACTED_TITLE =
-  /^\W*(retracted|withdrawn)(\s+(article|paper|chapter))?\s*[:\])]/i;
+// Publishers mark the title "RETRACTED: …", "[Retracted] …", "Retracted Article: …",
+// "RETRACTED ARTICLE …", or replace it with "Retracted".
+const RETRACTED_TITLES = [
+  /^\W*(retracted|withdrawn)(\s+(article|paper|chapter))?\s*([:\])]|\.?\s*$)/i,
+  /^\W*(RETRACTED|WITHDRAWN)\b/,
+];
 const TIMEOUT = 20_000;
+
+// Browsers copy "<" as "%3C"; a malformed escape is left as it is.
+function decode(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
 
 export function normalizeDoi(text) {
   const bare = text.trim().replace(/^doi[:\s]\s*/i, "");
   const path = bare.replace(/^(https?:\/\/)?((dx|www)\.)?doi\.org\//i, "");
-  // Only a URL has a query or a fragment: a bare DOI may hold "?" or "#".
-  const doi = (path === bare ? bare : path.replace(/[?#].*$/, "")).replace(
-    /[.,;]+$/,
-    "",
-  );
+  // Only a URL has escapes, a query or a fragment: a bare DOI may hold "%", "?" or "#".
+  const doi = (
+    path === bare ? bare : decode(path.replace(/[?#].*$/, ""))
+  ).replace(/[.,;]+$/, "");
   return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : null;
 }
 
@@ -73,7 +84,7 @@ export async function checkDoi(doi, fetcher = fetch) {
   if (
     has((type) => RETRACTED.test(type)) ||
     other?.is_retracted ||
-    RETRACTED_TITLE.test(title)
+    RETRACTED_TITLES.some((marker) => marker.test(title))
   )
     status = "RETRACTED";
   // One index alone cannot rule a retraction out.
