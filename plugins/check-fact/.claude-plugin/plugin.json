@@ -1,0 +1,20 @@
+{
+  "name": "check-fact",
+  "displayName": "Check Fact",
+  "version": "0.1.0",
+  "description": "Fact-checks claims, quotes, figures, articles and citations on the web: verdict, one explained confidence score out of 100, independent sources counted and linked, and a DOI retraction check.",
+  "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "fact-check",
+    "verification",
+    "sources",
+    "confidence",
+    "citations",
+    "retraction",
+    "doi",
+    "research"
+  ]
+}

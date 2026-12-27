@@ -30,6 +30,7 @@ see [Install](#install).
 | [create-video](plugins/create-video/skills/create-video/SKILL.md)                                | [`create-video`](plugins/create-video/README.md)               | Makes explainers, promos and 3D clips, or edits your footage, with a preview before the full render.                                                                                                                                                                                                            |
 | [audit-security](plugins/security-audit/skills/audit-security/SKILL.md)                          | [`security-audit`](plugins/security-audit/README.md)           | Audits your own code read-only, with or without Git: flaws, CVEs, release age, secrets, CI, cloud, AI agents.                                                                                                                                                                                                   |
 | [declare-optimize-french-lmnp](plugins/french-lmnp/skills/declare-optimize-french-lmnp/SKILL.md) | [`french-lmnp`](plugins/french-lmnp/README.md)                 | French furnished rental (LMNP/LMP) tax advisor: applies dated official rules for the income year asked, checks the open year again online, runs deterministic Micro-BIC vs Régime Réel (+ resale) simulations, prepares the boxes of the return, audits SIRET/CFE/lease compliance, and challenges assumptions. |
+| [check-fact](plugins/check-fact/skills/check-fact/SKILL.md)                                      | [`check-fact`](plugins/check-fact/README.md)                   | Fact-checks a claim, quote, figure, article or citation: verdict, one explained score out of 100, independent sources counted and linked, and a DOI check for retracted papers.                                                                                                                                 |
 
 ## Plugins
 
@@ -43,6 +44,7 @@ see [Install](#install).
 | [`create-video`](plugins/create-video/README.md)               | [![create-video](https://img.shields.io/github/v/release/flotoz/Skills?filter=create-video-v*&label=create-video)](https://github.com/flotoz/Skills/releases?q=create-video)                             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/create-video/install.sh \| bash`        |
 | [`security-audit`](plugins/security-audit/README.md)           | [![security-audit](https://img.shields.io/github/v/release/flotoz/Skills?filter=security-audit-v*&label=security-audit)](https://github.com/flotoz/Skills/releases?q=security-audit)                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/security-audit/install.sh \| bash`      |
 | [`french-lmnp`](plugins/french-lmnp/README.md)                 | [![french-lmnp](https://img.shields.io/github/v/release/flotoz/Skills?filter=french-lmnp-v*&label=french-lmnp)](https://github.com/flotoz/Skills/releases?q=french-lmnp)                                 | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/french-lmnp/install.sh \| bash`         |
+| [`check-fact`](plugins/check-fact/README.md)                   | [![check-fact](https://img.shields.io/github/v/release/flotoz/Skills?filter=check-fact-v*&label=check-fact)](https://github.com/flotoz/Skills/releases?q=check-fact)                                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/check-fact/install.sh \| bash`          |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -223,6 +225,18 @@ that income year and amounts, for LMNP and LMP.
 > Read-only: never files returns or logs into tax portals. Educational
 > preparation, not regulated tax or accounting advice.
 
+### check-fact
+
+```text
+/check-fact is it true that our attention span is now shorter than a goldfish's?
+```
+
+Opens the original sources, counts independent origins instead of the sites that
+repeat them, searches for contrary evidence, and checks cited DOIs for
+retractions. Read-only.
+
+More: [check-fact](plugins/check-fact/README.md#use).
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -266,7 +280,8 @@ locally with `npm run build:skills`, preview the next release with
 │   ├── create-presentation/            # HTML talk decks + optional export_deck.py (PDF/PPTX)
 │   ├── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
 │   ├── security-audit/                 # read-only security audit; evals generate synthetic vulnerable repos
-│   └── french-lmnp/                    # French LMNP/LMP tax advisor: rules per income year + simulator
+│   ├── french-lmnp/                    # French LMNP/LMP tax advisor: rules per income year + simulator
+│   └── check-fact/                     # web fact-check; skill ships a DOI retraction check in scripts/
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)
