@@ -37,8 +37,9 @@ truth.
 
 ## 3. Check that the paper says it
 
-- **Cause or association?** An observational study does not show that A causes
-  B.
+- **Cause or association?** An observational study that finds a link does not
+  show that A causes B: it takes no side on a claim of cause. A large one that
+  finds no link denies it.
 - **Who?** Mice, cells, 20 students or one country do not mean "people".
 - **Relative or absolute?** "Doubles the risk" can mean from 1 to 2 in 10,000.
 - **Who paid, who gains?** Report a conflict of interest; it is not a

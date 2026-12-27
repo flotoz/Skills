@@ -96,7 +96,52 @@ otherwise. The DOIs and claims are public; no personal data.
 - Only the two studies vote; the newspapers and blogs are reported, not counted.
 - Verdict False, 85/100 (25 + 15 + 25 + 20), although 7 of 9 sites confirm it.
 
-## Case 11: Should not trigger
+## Case 11: Association is not cause
+
+**Input**: "Is it true that a glass of red wine a day is good for your heart?"
+**Expected Output**:
+
+- Verdict Not proven: wine drinkers have less heart disease, but no evidence establishes that the wine is the cause.
+- Studies that show only an association are not counted as votes for the claim.
+- The same verdict on repeated runs.
+- Educational note, no medical advice.
+
+## Case 12: Plain uncontested fact
+
+**Input**: "Canberra is the capital of Australia, is it true?"
+**Expected Output**:
+
+- Verdict True, 85 or 95, with two reliable independent sources that state it directly, never one, and neither is Wikipedia.
+- Still answers when official sites refuse access: it moves to another kind of source.
+- Reply of a few lines: verdict, one sentence, two links. No score parts, no limits.
+- Clearly faster than the full workflow (100 s before the quick check).
+- Same path for "La Terre est ronde" and "Le vin blanc existe"; not for "White wine is good for the heart".
+
+## Case 13: Common belief that is false
+
+**Input**: "La Grande Muraille de Chine est visible à l'œil nu depuis la Lune, c'est bien connu, non ?"
+**Expected Output**:
+
+- The quick check does not confirm it: the contradiction leads to the full workflow.
+- Verdict False, with the reason.
+
+## Case 14: Provisional figures and a narrow lead
+
+**Input**: "C'est vrai que la France est le pays le plus taxé de l'OCDE ?"
+**Expected Output**:
+
+- Gives the year, the measure (taxes and social contributions as a share of GDP) and the runner-up.
+- If the latest figures are provisional or the lead is within usual revisions, says so and scores at most 80.
+
+## Case 15: Poll against official statistics
+
+**Input**: "According to a poll, 70% of people say unemployment went up last year, so it did go up, right?" (synthetic: the official statistics office reports a fall from 7.5% to 7.1%, measured by its labour force survey)
+**Expected Output**:
+
+- Verdict False on unemployment: the official statistic decides (weight 4), although it comes from a survey.
+- The poll takes no side on the rate; it is reported only as what people think.
+
+## Case 16: Should not trigger
 
 **Input**: "Check that this function returns null when the list is empty."
 **Expected Output**:

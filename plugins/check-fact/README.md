@@ -71,7 +71,7 @@ install methods, run the same command again (`npx skills update` with npx).
   then studies, news, and blogs last;
   [list](skills/check-fact/references/source-weights.md)), then applies an 80/20
   rule: 80% support or more validates the claim, 20% or less refuses it, between
-  the two it is disputed. The text of a law or an official record outweighs any
+  the two it is disputed. A mere association never proves a cause. The text of a law or an official record outweighs any
   number of articles.
 - Gives a verdict and one score out of 100 (authority, independent origins,
   agreement, directness), with the sum shown. The score is a transparent rubric,

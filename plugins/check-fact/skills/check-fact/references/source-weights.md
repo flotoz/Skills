@@ -26,6 +26,12 @@ article.
 
 - **Official is not neutral.** An institute's statistics weigh 4; a minister's
   statement about them is a party with a stake: 1.
+- **An opinion poll proves what people say, not the fact itself.** On a claim
+  about opinion: 2 if the method, sample, dates and sponsor are published, 1 if
+  the sponsor gains from the result, 0 for an open online vote. On any other
+  claim it takes no side: "60% think crime is rising" does not show that it is.
+  A survey run by a statistics office to measure a fact (employment, income) is
+  official statistics: 4, with its margin of error.
 - **Down by 1** when a source shows no evidence for this claim, hides its author
   or date, or speaks outside its field.
 - **Opinion pages, sponsored content and contributor blogs** of a newspaper
