@@ -136,6 +136,22 @@
         "amortization",
         "cfe"
       ]
+    },
+    {
+      "name": "check-fact",
+      "source": "./plugins/check-fact",
+      "description": "Fact-checks claims, quotes, figures, articles and citations on the web: verdict, one explained confidence score out of 100, independent sources counted and linked, and a DOI retraction check.",
+      "category": "productivity",
+      "tags": [
+        "fact-check",
+        "verification",
+        "sources",
+        "confidence",
+        "citations",
+        "retraction",
+        "doi",
+        "research"
+      ]
     }
   ]
 }
