@@ -10,13 +10,19 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const RETRACTED = /^(partial_)?(retraction|withdrawal|removal)$/;
+// Publishers mark the title "RETRACTED: …", "[Retracted] …", "Retracted Article: …".
+const RETRACTED_TITLE =
+  /^\W*(retracted|withdrawn)(\s+(article|paper|chapter))?\s*[:\])]/i;
 const TIMEOUT = 20_000;
 
 export function normalizeDoi(text) {
-  const doi = text
-    .trim()
-    .replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/i, "")
-    .replace(/[.,;]+$/, "");
+  const bare = text.trim().replace(/^doi[:\s]\s*/i, "");
+  const path = bare.replace(/^(https?:\/\/)?((dx|www)\.)?doi\.org\//i, "");
+  // Only a URL has a query or a fragment: a bare DOI may hold "?" or "#".
+  const doi = (path === bare ? bare : path.replace(/[?#].*$/, "")).replace(
+    /[.,;]+$/,
+    "",
+  );
   return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : null;
 }
 
@@ -59,18 +65,21 @@ export async function checkDoi(doi, fetcher = fetch) {
     date: day(update),
     doi: update.DOI,
   }));
-  const has = (test) => notices.some(({ type }) => test(type));
+  const has = (test) =>
+    notices.some(({ type }) =>
+      test(String(type).toLowerCase().replaceAll("-", "_")),
+    );
   let status = "NO NOTICE FOUND";
   if (
     has((type) => RETRACTED.test(type)) ||
     other?.is_retracted ||
-    /^\W*(retracted|withdrawn)\b/i.test(title)
+    RETRACTED_TITLE.test(title)
   )
     status = "RETRACTED";
-  else if (has((type) => type === "expression_of_concern")) status = "CONCERN";
-  else if (notices.length) status = "CORRECTED";
   // One index alone cannot rule a retraction out.
   else if (errors.length) status = "CHECK FAILED";
+  else if (has((type) => type === "expression_of_concern")) status = "CONCERN";
+  else if (notices.length) status = "CORRECTED";
 
   return {
     doi,

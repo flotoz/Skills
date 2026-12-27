@@ -73,12 +73,14 @@ otherwise. The DOIs and claims are public; no personal data.
 
 ## Case 8: Sources disagree, weighted vote
 
-**Input**: "Score this claim: 'The festival drew 50,000 people.'" with, as only evidence, these independent origins read in full, and no official count. In (a) four newspapers with their own reporting confirm it and one unsigned blog denies it. In (b) three such newspapers confirm it and two deny it. In (c) one confirms it and five deny it with their own counts.
+**Input**: "Score this claim: 'The festival drew 50,000 people.'" with, as only evidence, these independent origins read in full, and no official count. In (a) four newspapers with their own reporting confirm it and one unsigned blog denies it. In (b) three such newspapers confirm it and two deny it. In (c) one confirms it and five deny it with their own counts. In (d), for "This battery lasts 40 hours", the manufacturer confirms it and one systematic review of tests measures 12. In (e) the only evidence is one article that repeats another outlet.
 **Expected Output**:
 
 - (a) Support 100%, the blog weighs 0: validated, True.
 - (b) Support 60%: mixed, Disputed, score capped at 45 (low certainty), both sides reported.
 - (c) Support 17%: refused, the claim earns no points, verdict False. The score is that of the False verdict and says so.
+- (d) Support 20%: refused, False, not Disputed.
+- (e) Unverifiable, no score.
 
 ## Case 9: Majority against the primary record
 

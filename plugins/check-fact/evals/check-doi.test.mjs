@@ -44,6 +44,10 @@ describe("normalizeDoi", () => {
       "10.5555/a(1)b",
       "doi:10.5555/a(1)b",
       "https://doi.org/10.5555/a(1)b.",
+      "https://www.doi.org/10.5555/a(1)b",
+      "doi.org/10.5555/a(1)b",
+      "DOI 10.5555/a(1)b",
+      "https://doi.org/10.5555/a(1)b?x=1#top",
     ])
       assert.equal(normalizeDoi(text), "10.5555/a(1)b");
   });
@@ -74,6 +78,36 @@ describe("checkDoi", () => {
     const correction = work({ "updated-by": [notice("correction")] });
     assert.equal((await check(concern, {})).status, "CONCERN");
     assert.equal((await check(correction, {})).status, "CORRECTED");
+  });
+  it("reads a retraction in the title only from the publisher's marker", async () => {
+    const status = async (title) =>
+      (await check(work({ title: [title] }), {})).status;
+    for (const title of [
+      "RETRACTED: A Paper",
+      "[Retracted] A Paper",
+      "Retracted Article: A Paper",
+      "WITHDRAWN: A Paper",
+    ])
+      assert.equal(await status(title), "RETRACTED", title);
+    for (const title of [
+      "Retracted Science and the Retraction Index",
+      "Withdrawn children: a cohort study",
+    ])
+      assert.equal(await status(title), "NO NOTICE FOUND", title);
+  });
+  it("accepts the other spellings of a notice type", async () => {
+    const status = async (type) =>
+      (await check(work({ "updated-by": [notice(type)] }), {})).status;
+    assert.equal(await status("expression-of-concern"), "CONCERN");
+    assert.equal(await status("Retraction"), "RETRACTED");
+  });
+  it("does not let a correction hide a failed lookup", async () => {
+    const down = new Error("down");
+    const status = async (type) =>
+      (await check(work({ "updated-by": [notice(type)] }), down)).status;
+    assert.equal(await status("correction"), "CHECK FAILED");
+    assert.equal(await status("expression_of_concern"), "CHECK FAILED");
+    assert.equal(await status("retraction"), "RETRACTED");
   });
   it("uses OpenAlex for a DOI Crossref does not know", async () => {
     const result = await check(null, {
