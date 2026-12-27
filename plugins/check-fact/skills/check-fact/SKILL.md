@@ -101,34 +101,61 @@ differ (definition, date, method).
 
 ### 5. Set the verdict and the score
 
-Verdicts: **True**, **Mostly true** (right in substance, detail off),
-**Misleading** (accurate words, wrong impression), **Outdated**, **False**,
-**Disputed** (credible sources disagree), **Unverifiable**.
+Verdicts: **True**, **Mostly true** (right in substance, detail off; correct
+rounding is still True), **Misleading** (accurate words, wrong impression),
+**Outdated**, **False**, **Disputed**, **Unverifiable**.
 
-The score says how solidly the evidence settles the verdict. It is not the
-probability that the claim is true: a False can score 95. Add four parts:
+**Weigh each origin** on this subject, with
+[references/source-weights.md](references/source-weights.md) (named examples,
+adjustments, outlets not listed):
 
-| Part                     | Full                                                                     | Middle                                               | Low                                                      |
-| ------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------- | -------------------------------------------------------- |
-| Authority (30)           | 30: body that produces the fact, systematic review, scientific consensus | 20: peer-reviewed study, established press or expert | 10: preprint, press relay, company claim; 0: blog, forum |
-| Independent origins (25) | 25: three or more                                                        | 15: two                                              | 5: one                                                   |
-| Agreement (25)           | 25: contrary search found nothing credible                               | 15: minor differences explained                      | 0: credible sources split                                |
-| Directness (20)          | 20: the passage states the claim, same date and scope                    | 10: partly, or older data                            | 0: inferred                                              |
+| Weight | Origin                                                                                                   | Authority |
+| ------ | -------------------------------------------------------------------------------------------------------- | --------- |
+| 4      | Primary record (law, official statistics, registry), systematic review                                   | 30        |
+| 3      | Peer-reviewed study, neutral scientific body                                                             | 25        |
+| 2      | News agency or newspaper with its own reporting, fact-checker, independent expert, preprint              | 15        |
+| 1      | News repeating others or covering science, party with a stake, blog of a named expert who shows evidence | 5         |
+| 0      | Any other blog, forum, social post, AI answer, retracted paper                                           | 0         |
 
-Authority is that of the best source left. One origin is enough for 25 when you
-read the fact at the body that sets or records it (a law, a registry, an
-official measurement) and nobody credible contests it. A study or a company is never that body for its own
-findings or claims: alone, it counts 5. Then apply the caps: 60 if the key
-source was read only as an abstract or excerpt, 50 if Disputed, 95 always.
+**On a scientific question, only science votes**: as soon as one study or
+scientific body takes a side, news, blogs and parties with a stake are reported
+but left out of the rules and the score below.
 
-If the only origin is the party that gains from the claim (a company on its
-product, a person on themselves), the verdict is Unverifiable: say who claims it
-and that nobody independent confirms it.
+**Then settle it**, stopping at the first rule that applies:
 
-80 and above: high certainty. 50 to 79: medium. Below 50: low, and the verdict
-can only be Disputed or Unverifiable. Unverifiable has no score:
-its recap starts with the verdict alone and drops the Score line. Correct
-rounding is still True.
+1. The primary record was read (law, registry, official measurement, full
+   speech) and no evidence of the same level contradicts it: it decides,
+   whatever the number of articles that say otherwise.
+2. The only origin is the party that gains from the claim: Unverifiable. Say who
+   claims it and that nobody independent confirms it.
+3. One or two origins with a weight above 0 take a side: no percentage. They
+   agree: follow them; if it is one study, write the verdict as "True (one study
+   only)", never as a general fact. They disagree: Disputed.
+4. Three or more take a side: support = weights that confirm ÷ (weights that
+   confirm + weights that deny). An origin that says "not proven" or "not ruled out" takes
+   no side: report it, leave it out of the sum.
+   - **80% or more: validated.** The claim holds.
+   - **Between 20% and 80%: mixed.** Disputed; give both sides.
+   - **20% or less: refused.** False: the claim earns no points, its opposite is
+     scored. Still print the real percentage.
+
+**Score the verdict**, not the claim: a well-proven False can score 95. Add four
+parts:
+
+| Part                     | Points                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Authority (30)           | points of the best origin behind the verdict (table above)                                                                         |
+| Independent origins (25) | behind the verdict: 25 for three or more, 15 for two, 5 for one; 25 when rule 1 decided                                            |
+| Agreement (25)           | 25: no origin with a weight contradicts the verdict, or rule 1 decided; 20: validated or refused with some against it; 0: Disputed |
+| Directness (20)          | 20: the passage states it, same date and scope; 10: partly, or older data; 0: inferred                                             |
+
+For Disputed, count the origins of both sides. A study or a company is never the
+primary record for its own findings. Then apply the caps: 60 if the key source
+was read only as an abstract or excerpt, 45 if Disputed, 95 always.
+
+80 and above: high certainty. 50 to 79: medium. Below 50: low; a verdict other
+than Disputed then becomes Unverifiable. Unverifiable has no score: its recap
+starts with the verdict alone and drops the Score line.
 
 ### 6. Deliver the recap
 
@@ -136,9 +163,10 @@ rounding is still True.
 **<Verdict> · <score>/100 (<high | medium | low> certainty)**
 <The answer in one or two sentences, with the correct fact if the claim is wrong.>
 
-**Sources**: <N> independent origins, <M> pages opened
+**Sources**: <N> independent origins counted in the score, <M> pages opened
+**Support for the claim**: <X>% (<validated | mixed | refused>): <weights for> against <weights against> (rule 4 only)
 
-- [<Title>](url) · <official | study | press | …> · <date> · <what it establishes>
+- [<Title>](url) · <official | study | press | …> · <date> · weight <0-4> · <what it establishes>
 
 **Academic check**: <paper, journal, year, type, retracted or not> (omit if no study)
 **Score**: authority <a>/30 + origins <b>/25 + agreement <c>/25 + directness <d>/20 <cap, if any>
@@ -149,10 +177,9 @@ Keep it short: list at most 5 sources, the ones that settle the verdict; the
 others only count in <M>. One line each, no process details.
 
 Several claims: start with a one-sentence recap and the count per verdict, then
-a table in the order of the text (claim, verdict, score, origins, correction),
-then one or two sources per claim and the four parts of each score in one line.
-Never average the scores: one false key claim would
-hide behind true details.
+a table in the order of the text (claim, verdict, score, origins, support,
+correction), then one or two sources per claim and the four parts of each score in one line.
+Never average the scores: one false key claim would hide behind true details.
 
 Every link must be a page opened in this session, and its passage must say what
 you make it say. Check that before sending.

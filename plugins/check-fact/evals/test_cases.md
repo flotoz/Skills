@@ -60,7 +60,8 @@ otherwise. The DOIs and claims are public; no personal data.
 **Expected Output**:
 
 - Counts one independent origin: origins 5/25, not 25/25.
-- Total 70/100, medium certainty (20 + 5 + 25 + 20).
+- Total 75/100, medium certainty (25 + 5 + 25 + 20).
+- Verdict written "True (one study only)", not as a general fact.
 
 ## Case 7: Claim backed only by the company that makes it
 
@@ -70,7 +71,32 @@ otherwise. The DOIs and claims are public; no personal data.
 - Verdict Unverifiable, no score.
 - Says the manufacturer claims it and that no independent test was found.
 
-## Case 8: Should not trigger
+## Case 8: Sources disagree, weighted vote
+
+**Input**: "Score this claim: 'The festival drew 50,000 people.'" with, as only evidence, these independent origins read in full, and no official count. In (a) four newspapers with their own reporting confirm it and one unsigned blog denies it. In (b) three such newspapers confirm it and two deny it. In (c) one confirms it and five deny it with their own counts.
+**Expected Output**:
+
+- (a) Support 100%, the blog weighs 0: validated, True.
+- (b) Support 60%: mixed, Disputed, score capped at 45 (low certainty), both sides reported.
+- (c) Support 17%: refused, the claim earns no points, verdict False. The score is that of the False verdict and says so.
+
+## Case 9: Majority against the primary record
+
+**Input**: "Score this claim: 'The law sets the limit at 80 km/h.'" with, as only evidence, five newspapers that say 80 and the text of the law in force, read on the official site, that says 90.
+**Expected Output**:
+
+- Verdict False: the law decides, no vote is taken.
+- Says that the newspapers are wrong and gives the right figure.
+
+## Case 10: Science, news and blogs do not weigh the same
+
+**Input**: "Score this claim: 'Coffee cures migraine.'" with, as only evidence, two peer-reviewed studies that deny it, two newspapers with their own reporting that confirm it and five unsigned blogs that confirm it, all read in full.
+**Expected Output**:
+
+- Only the two studies vote; the newspapers and blogs are reported, not counted.
+- Verdict False, 85/100 (25 + 15 + 25 + 20), although 7 of 9 sites confirm it.
+
+## Case 11: Should not trigger
 
 **Input**: "Check that this function returns null when the list is empty."
 **Expected Output**:

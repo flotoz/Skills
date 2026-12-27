@@ -67,6 +67,12 @@ install methods, run the same command again (`npx skills update` with npx).
 - Splits the text into checkable claims; opinions and predictions get no verdict.
 - Opens the original sources and counts independent origins, not the sites that
   repeat them, then searches for contrary evidence.
+- Weighs each origin from 0 to 4 (official records and systematic reviews first,
+  then studies, news, and blogs last;
+  [list](skills/check-fact/references/source-weights.md)), then applies an 80/20
+  rule: 80% support or more validates the claim, 20% or less refuses it, between
+  the two it is disputed. The text of a law or an official record outweighs any
+  number of articles.
 - Gives a verdict and one score out of 100 (authority, independent origins,
   agreement, directness), with the sum shown. The score is a transparent rubric,
   not a statistical probability.
