@@ -1,0 +1,23 @@
+{
+  "name": "grill-idea",
+  "displayName": "Grill Idea",
+  "version": "0.1.0",
+  "description": "Grills an idea for an app, game, product or business: finds what could kill it, asks hard questions, then writes a sourced market study with market size, competitors, platform costs, pricing, free launch, break-even and a go/no-go verdict.",
+  "author": {
+    "name": "Florian METOZ",
+    "url": "https://github.com/flotoz"
+  },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "idea-validation",
+    "market-research",
+    "market-study",
+    "competitive-analysis",
+    "pricing",
+    "go-to-market",
+    "business-plan",
+    "startup"
+  ]
+}

@@ -152,6 +152,22 @@
         "doi",
         "research"
       ]
+    },
+    {
+      "name": "grill-idea",
+      "source": "./plugins/grill-idea",
+      "description": "Grills an idea for an app, game, product or business: finds what could kill it, asks hard questions, then writes a sourced market study with market size, competitors, platform costs, pricing, free launch, break-even and a go/no-go verdict.",
+      "category": "productivity",
+      "tags": [
+        "idea-validation",
+        "market-research",
+        "market-study",
+        "competitive-analysis",
+        "pricing",
+        "go-to-market",
+        "business-plan",
+        "startup"
+      ]
     }
   ]
 }
