@@ -3,7 +3,7 @@
 //
 //   node probe_video.mjs <video> --out <folder>
 //
-// Prints size, length, first cut, black, frozen picture, silence and loudness. Writes, in a new
+// Prints size, length, first cut, black, little or no motion, silence and loudness. Writes, in a new
 // subfolder of --out, opening.png (one frame every half second, first 3 s) and overview.png
 // (up to 12 frames over the whole length). It never replaces a file.
 // Needs ffmpeg and ffprobe on the PATH. The video is only read; nothing is sent.
@@ -38,8 +38,26 @@ function withMuteEnd(silence, soundEnd, duration) {
     : [...silence, [soundEnd, duration]];
 }
 
+// The same for a track that starts after the picture.
+function withMuteStart(silence, soundStart) {
+  if (soundStart < 0.4) return silence;
+  const [first, ...rest] = silence;
+  return first && first[0] <= soundStart + 0.2
+    ? [[0, first[1]], ...rest]
+    : [[0, soundStart], ...silence];
+}
+
+// MKV and WebM give the length of a stream only in a tag: 00:00:03.000000000.
+export function streamLength({ duration, tags = {} }) {
+  if (duration) return Number(duration);
+  const tag = Object.keys(tags).find((name) => /^duration/i.test(name));
+  return tag
+    ? tags[tag].split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
+    : undefined;
+}
+
 // Reads the log lines of the blackdetect, silencedetect, ebur128 and showinfo filters.
-export function parseLog(log, duration) {
+export function parseLog(log, duration, soundStart = 0) {
   const frozen = numbers(log, /freeze_start: ([\d.]+)/g).flat();
   const moving = numbers(log, /freeze_end: ([\d.]+)/g).flat();
   const starts = numbers(log, /silence_start: (-?[\d.]+)/g).flat();
@@ -54,10 +72,13 @@ export function parseLog(log, duration) {
     cuts: numbers(log, /showinfo.*? pts_time:([\d.]+)/g).flat(),
     black: numbers(log, /black_start:([\d.]+) black_end:([\d.]+)/g),
     frozen: frozen.map((start, i) => [start, moving[i] ?? duration]),
-    silence: withMuteEnd(
-      starts.map((start, i) => [Math.max(0, start), ends[i] ?? duration]),
-      soundEnd,
-      duration,
+    silence: withMuteStart(
+      withMuteEnd(
+        starts.map((start, i) => [Math.max(0, start), ends[i] ?? duration]),
+        soundEnd,
+        duration,
+      ),
+      soundStart,
     ),
     soundEnd,
     loudness: loudness ? Number(loudness[1]) : null,
@@ -80,7 +101,7 @@ export function report({ width, height, fps, duration, audio, measures }) {
     `Length: ${seconds(duration)}${soundEnd - duration > 0.5 ? `, but the sound lasts ${seconds(soundEnd)}` : ""}`,
     `Cuts: ${cuts.length} found, ${early} in the first 3 s, first at ${cuts.length ? seconds(cuts[0]) : "none"} (hard cuts only)`,
     `Black: ${ranges(black)}`,
-    `Frozen picture (1 s or more): ${ranges(frozen)}`,
+    `Little or no motion (1 s or more): ${ranges(frozen)}`,
     audio
       ? `Silence: ${ranges(silence)}`
       : "Sound: no audio track, the video is mute",
@@ -109,9 +130,11 @@ export function probe(file, out) {
       codec_type === "video" && !disposition?.attached_pic,
   );
   // The picture's own length: the sound can last longer, and the container counts both.
-  const duration = Number(video?.duration ?? format.duration);
+  const duration = video && (streamLength(video) || Number(format.duration));
   if (!video || !(duration > 0)) throw new Error("no video in this file");
-  const audio = streams.some(({ codec_type }) => codec_type === "audio");
+  const audio = streams.find(({ codec_type }) => codec_type === "audio");
+  const soundStart =
+    Number(audio?.start_time || 0) - Number(video.start_time || 0);
   const rotation = Math.abs(
     Number(
       video.side_data_list?.find((data) => "rotation" in data)?.rotation ?? 0,
@@ -128,7 +151,7 @@ export function probe(file, out) {
     "-map",
     stream,
     "-vf",
-    "scale=320:-2,freezedetect=n=-60dB:d=1,blackdetect=d=0.1,select='gt(scene,0.3)',showinfo",
+    "scale=320:-2,freezedetect=n=-70dB:d=1,blackdetect=d=0.1,select='gt(scene,0.3)',showinfo",
     ...(audio
       ? ["-map", "0:a:0", "-af", "silencedetect=n=-45dB:d=0.4,ebur128"]
       : []),
@@ -173,8 +196,8 @@ export function probe(file, out) {
     height: turned ? video.width : video.height,
     fps: bottom ? top / bottom : 0,
     duration,
-    audio,
-    measures: parseLog(stderr, duration),
+    audio: Boolean(audio),
+    measures: parseLog(stderr, duration, soundStart),
     sheets,
   };
 }

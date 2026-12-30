@@ -12,7 +12,8 @@
 
 - **Video file**: run `scripts/probe_video.mjs`, then open `opening.png` (first 3 seconds, one
   frame every half second) and `overview.png` (twelve frames over the whole length). Read the
-  timings printed: first cut, black, frozen picture, silence, loudness.
+  timings printed: first cut, black, little or no motion, silence, loudness.
+  A tiny object can move during "little or no motion": say "frozen" only if the sheets show it.
 - **Link**: open it if a browser is allowed. Often only the page is readable, not the pictures:
   say so and ask for the file or captures. Never download it from the network.
 - **Script or idea only**: review the promise and the opening; say that the picture was not judged.

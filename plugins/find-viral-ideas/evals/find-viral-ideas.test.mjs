@@ -11,6 +11,7 @@ import {
 import {
   parseLog,
   report,
+  streamLength,
 } from "../skills/find-viral-ideas/scripts/probe_video.mjs";
 
 // Synthetic answers with the shape of the public services: no network.
@@ -144,6 +145,20 @@ describe("probe_video", () => {
     assert.deepEqual(parseLog(at("4.9"), 5).silence, []);
     const quiet = "silence_start: 1\nsilence_end: 1.95\n";
     assert.deepEqual(parseLog(quiet + at("1.9"), 5).silence, [[1, 5]]);
+  });
+  it("counts as silence a sound that starts after the picture", () => {
+    assert.deepEqual(parseLog("", 5, 1.5).silence, [[0, 1.5]]);
+    assert.deepEqual(parseLog("", 5, 0.1).silence, []);
+    const quiet = "silence_start: 1.5\nsilence_end: 2\n";
+    assert.deepEqual(parseLog(quiet, 5, 1.5).silence, [[0, 2]]);
+  });
+  it("reads the length of an MKV stream in its tag", () => {
+    assert.equal(streamLength({ duration: "3.5" }), 3.5);
+    assert.equal(
+      streamLength({ tags: { DURATION: "00:01:03.500000000" } }),
+      63.5,
+    );
+    assert.equal(streamLength({}), undefined);
   });
   it("says that a video is mute", () => {
     const text = report({
