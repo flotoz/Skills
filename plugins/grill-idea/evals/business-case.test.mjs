@@ -112,6 +112,7 @@ describe("business-case", () => {
       business: { upfront: 500, stockUnits: 50, customersPerMonth: 1 },
     });
     near(result.cashNeed, 2500);
+    assert.equal(result.breakEvenCustomers, 42);
   });
 
   it("warns when the sales pace and the market disagree", () => {
@@ -124,6 +125,17 @@ describe("business-case", () => {
     assert.match(warnings(0.05)[0], /SOM holds 50/);
     assert.match(warnings(0.5)[0], /only 120 are planned/);
     assert.deepEqual(warnings(0.12), []);
+  });
+
+  it("refuses amounts that would vanish from the result", () => {
+    assert.throws(() => run({ service: { costMonthly: 5 } }), /service.months/);
+    assert.throws(
+      () => run({ free: { conversionRate: 0.05, costMonthly: 2 } }),
+      /free.months/,
+    );
+    assert.throws(() => run({ subscription: { price: 5 } }), /months/);
+    assert.throws(() => run({ free: { costPerSignup: 2 } }), /nobody converts/);
+    assert.match(base({ sale: { price: 9 } }).warnings[0], /customersPerMonth/);
   });
 
   it("applies each scenario over the shared inputs", () => {

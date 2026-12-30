@@ -101,7 +101,7 @@ Used by `scripts/business-case.mjs`; all rates are fractions.
 - Cost to win a paying customer = given; or, with a free phase, (cost per signup +
   months × (monthly cost − ads revenue)) ÷ conversion
 - Profit per customer = lifetime margin − cost to win them
-- Break-even customers = (upfront + fixed monthly × horizon) ÷ profit per customer
+- Break-even customers = (upfront + stock + fixed monthly × horizon) ÷ profit per customer
 
 Check that the platform takes its commission on the price without tax; if it uses
 the price with tax, add it to the card rate instead. Stock is cash: put the
@@ -110,4 +110,6 @@ minimum order in `business.stockUnits`, not in `upfront`. For a yearly plan, set
 month, use `subscription.unitCost` with `attachRate` 1. The model assumes constant
 sales and immediate conversion of free users: say so, since a slow start needs more
 cash than the table shows. For ads only, set prices to zero, put the ads in
-`service`, and the cost per install in `acquisition`.
+`service`, and the cost per install in `acquisition`. The script refuses a monthly amount
+without its number of months, and a free phase where nobody converts: for a pessimistic
+scenario, use a low rate.

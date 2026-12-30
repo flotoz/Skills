@@ -20,6 +20,16 @@ releases tagged `grill-idea-v*`
   (`business-case.mjs`, `score-idea.mjs`), which have no dependency and work offline.
   Without it there is no score.
 
+## Compatibility
+
+| Where                        | What works                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| Claude Code                  | Everything; the skill is developed and evaluated there                                         |
+| Codex, Cursor, other agents  | Same files, standard skill format, no agent-specific tool needed; not evaluated there yet      |
+| claude.ai                    | Release zip, not tested; without files, the study is given in the reply                        |
+| Windows, macOS, Linux        | Scripts are plain Node.js; files written by Windows PowerShell 5.1 are read                    |
+| No Node.js, or no web access | Still challenges and asks; no score without Node.js, no market figure or score without the web |
+
 ## Install
 
 Claude Code plugin:
@@ -75,6 +85,8 @@ install methods, run the same command again (`npx skills update` with npx).
   Unknowns count at their worst and widen the range. The criteria come from published
   research; the weights are a judgement ([details](skills/grill-idea/references/scoring.md)).
 - Marks every figure as sourced, estimated or assumed.
+- Tells you when an idea is too vague or too wide, and helps you narrow it first.
+- Compares 2 to 5 ideas with the same criteria: "which of my three ideas is best?"
 - Come back with test results: it updates the study and the verdict.
 
 It contacts nobody and buys nothing. The study is educational, not legal, tax or

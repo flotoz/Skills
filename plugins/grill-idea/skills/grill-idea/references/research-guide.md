@@ -100,6 +100,7 @@ serves. Then argue the opposite: maybe it is empty because it does not pay.
 
 Read the official page the same day; these change often. Record the rate, the
 conditions (size, first year, country), the base (with or without tax) and the date.
+If the page only shows another country or currency, use that figure as **[E]** and say so.
 
 | Idea             | Pages to open                                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

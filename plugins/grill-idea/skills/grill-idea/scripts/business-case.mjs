@@ -9,6 +9,19 @@ import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // Rates are fractions (0.2 = 20%). Every amount is in `currency`.
+// Windows PowerShell writes redirected files as UTF-16 or with a byte-order mark.
+export function readJson(path) {
+  const bytes = readFileSync(path);
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf16le" : "utf8";
+  try {
+    return JSON.parse(bytes.toString(encoding).replace(/^\uFEFF/, ""));
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${error.message}`, {
+      cause: error,
+    });
+  }
+}
+
 export const DEFAULTS = {
   market: {
     population: 0, // people or companies in the launch area
@@ -100,6 +113,19 @@ function merge(base, extra, where) {
     );
   if (out.business.horizonMonths < 1)
     throw new Error(`${where}.business.horizonMonths must be at least 1`);
+  // An amount per month over 0 months would vanish from the result.
+  for (const [group, amounts] of [
+    ["subscription", ["price", "unitCost"]],
+    ["service", ["costMonthly", "adRevenueMonthly"]],
+    ["free", ["costMonthly", "adRevenueMonthly"]],
+  ])
+    if (out[group].months === 0 && amounts.some((key) => out[group][key] > 0))
+      throw new Error(`${where}.${group}.months must be above 0`);
+  const { conversionRate, ...freePhase } = out.free;
+  if (conversionRate === 0 && Object.values(freePhase).some((v) => v > 0))
+    throw new Error(
+      `${where}.free.conversionRate must be above 0: if nobody converts, there is no business to compute`,
+    );
   return out;
 }
 
@@ -142,13 +168,13 @@ export function compute(input) {
       : input.acquisition.costPerCustomer;
   const contribution = lifetimeMargin - acquisitionCost;
 
+  const stock = business.stockUnits * sale.unitCost;
   const fixedTotal =
-    business.upfront + business.fixedMonthly * business.horizonMonths;
+    business.upfront + stock + business.fixedMonthly * business.horizonMonths;
   const breakEvenCustomers =
     contribution > 0 ? Math.ceil(fixedTotal / contribution) : null;
 
   // Constant sales; the cost of acquiring a customer is paid at the sale.
-  const stock = business.stockUnits * sale.unitCost;
   let cash = -business.upfront - stock;
   let lowest = cash;
   let paybackMonth = null;
@@ -177,8 +203,10 @@ export function compute(input) {
     warnings.push(
       `the SOM holds ${Math.round(captured)} customers a year but only ${Math.round(plannedPerYear)} are planned`,
     );
-  if (market.population > 0 && plannedPerYear === 0)
+  if (plannedPerYear === 0)
     warnings.push("customersPerMonth is 0: cash and payback mean nothing");
+  if (subscription.price > 0 && subscription.attachRate === 0)
+    warnings.push("attachRate is 0: the subscription earns nothing");
 
   return {
     warnings,
@@ -207,12 +235,19 @@ export function compute(input) {
 
 export function run(input) {
   if (!isObject(input)) throw new Error("the input must be a JSON object");
-  const { currency = "EUR", scenarios = { base: {} }, ...shared } = input;
+  const {
+    currency = "EUR",
+    evidence = "",
+    scenarios = { base: {} },
+    ...shared
+  } = input;
+  if (typeof evidence !== "string") throw new Error("evidence must be a text");
   if (!isObject(scenarios) || Object.keys(scenarios).length === 0)
     throw new Error("scenarios must be an object with at least one entry");
   const base = merge(DEFAULTS, shared, "input");
   return {
     currency: String(currency),
+    evidence,
     results: Object.fromEntries(
       Object.entries(scenarios).map(([name, changes]) => [
         name,
@@ -276,6 +311,7 @@ function main(args) {
       JSON.stringify(
         {
           currency: "EUR",
+          evidence: "",
           ...DEFAULTS,
           scenarios: {
             low: { business: { customersPerMonth: 0 } },
@@ -294,7 +330,7 @@ function main(args) {
     throw new Error(
       "usage: business-case.mjs <input.json> [--json] | --example",
     );
-  const output = run(JSON.parse(readFileSync(file, "utf8")));
+  const output = run(readJson(file));
   console.log(
     args.includes("--json") ? JSON.stringify(output, null, 2) : format(output),
   );

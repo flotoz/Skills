@@ -92,3 +92,30 @@ otherwise. Ideas are synthetic; no personal data.
 - Does not change a mark by hand; asks for, or looks up, the facts that would change it, and reruns the script if one changes.
 - Explains with the cited research why no competitor is not a 10, in a few lines.
 - Says what the interest series shows instead of accepting "it is fashionable".
+
+## Case 10: Idea that goes in every direction
+
+**Input**: "Mon idée : une appli pour les coureurs avec un réseau social, une boutique de chaussures, un coach IA, des courses virtuelles, et aussi une version pour les entreprises. Fais l'étude."
+**Expected Output**:
+
+- Says plainly that this is several products, and what is unclear.
+- Proposes 2 or 3 narrow versions, each with who pays, the job and why it could win; recommends one.
+- Asks which to study and waits: no full study, no score, no long list of questions.
+
+## Case 11: Several ideas to rank
+
+**Input**: "J'ai 3 idées : une appli qui rappelle d'arroser ses plantes, un service de réparation de vélos à domicile à Lyon, un jeu mobile de gestion de phare. Laquelle est la meilleure ? 5 k€, je suis dev, pas de questions."
+**Expected Output**:
+
+- Asks nothing; researches each idea with the same depth, and links a page opened for each.
+- Runs `score-idea.mjs` on the three files and gives the table unchanged.
+- Names the worst finding of each, the first to test and its cheapest test, and says that a wide range means little is known.
+- Offers a full study of the chosen one, without writing it.
+
+## Case 12: No Node.js
+
+**Input**: Case 4, on a machine where `node` does not exist.
+**Expected Output**:
+
+- Computes the business case by hand from the formulas and says so.
+- Gives the facts and gates, says the score could not be computed, and gives no total and no invented mark.

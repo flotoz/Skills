@@ -7,8 +7,11 @@
 //   node score-idea.mjs facts.json                     print Markdown
 //   node score-idea.mjs facts.json --case case.json    add business-case --json
 //   node score-idea.mjs facts.json --json
-import { readFileSync, realpathSync } from "node:fs";
+//   node score-idea.mjs a.json b.json …                compare 2 to 5 ideas
+//     (add one --case per idea, in the same order, or none)
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readJson } from "./business-case.mjs";
 
 const clamp = (value) => Math.min(10, Math.max(1, Math.round(value)));
 // steps: [[minimum, points], …] from the highest minimum down.
@@ -33,10 +36,16 @@ export function readTrend(series, baseline = null) {
   const year = monthly.slice(-12);
   const before = monthly.slice(-24, -12);
   const middle = median(monthly);
-  if (middle === 0) return { mark: 1, label: "no measurable interest" };
+  if (median(monthly.slice(-6)) === 0)
+    return { mark: 1, label: "no measurable interest" };
   const recent = mean(monthly.slice(-3));
   const peak = Math.max(...monthly);
-  if (peak >= 4 * middle && recent < peak / 2)
+  // The same peak a year earlier or later is a season, not a fad.
+  const top = monthly.indexOf(peak);
+  const seasonal = [-13, -12, -11, 11, 12, 13].some(
+    (shift) => monthly[top + shift] >= peak / 2,
+  );
+  if (!seasonal && peak >= 4 * middle && recent < peak / 2)
     return { mark: 2, label: "spike already fading (fad risk)" };
   if (mean(before) === 0) return { mark: 6, label: "new interest, unproven" };
   const growth = mean(year) / mean(before) - 1;
@@ -58,7 +67,7 @@ export const CRITERIA = {
     label: "Demand evidence",
     weight: 4,
     fields: {
-      strangersAsked: count(10, 10), // offered a real price, friends excluded
+      strangersAsked: count(Infinity, 10), // offered a real price, friends excluded
       strangersPaid: count(0, 10),
       strangersDeposits: count(0, 3), // or signed letters that state a price
       repeatUsers: count(0, 10), // came back unasked
@@ -66,12 +75,15 @@ export const CRITERIA = {
     },
     // Nobody asked: unknown, not refused.
     unknown: (f) =>
-      f.strangersAsked !== null &&
-      f.strangersAsked < 10 &&
+      (f.strangersAsked ?? 0) < 10 &&
       !f.strangersPaid &&
       !f.strangersDeposits &&
       !f.repeatUsers,
     mark: (f) => {
+      if (f.strangersPaid >= 100) return 10;
+      // A handful out of thousands is a refusal by nearly everyone.
+      const said = f.strangersPaid + f.strangersDeposits;
+      if (said > 0 && said / f.strangersAsked < 0.005) return 4;
       if (f.strangersPaid >= 10) return 10;
       if (f.strangersPaid >= 3) return 8;
       if (f.strangersPaid >= 1 || f.strangersDeposits >= 3) return 6;
@@ -85,7 +97,7 @@ export const CRITERIA = {
     fields: {
       timesPerYear: count(0, 52),
       spentPerYear: count(0, 1e9), // what the target pays today to cope
-      ourPricePerYear: count(1, 1),
+      ourPricePerYear: count(Infinity, 0),
       independentComplaints: count(0, 30), // distinct people, pages opened
     },
     mark: (f) =>
@@ -150,8 +162,8 @@ export const CRITERIA = {
     label: "Market size",
     weight: 2,
     fields: {
-      yearlyGoal: count(1, 0), // revenue that makes the idea worth it
-      reachableMarket: count(1, 1), // SAM per year, built bottom-up
+      yearlyGoal: count(Infinity, 0), // revenue that makes the idea worth it
+      reachableMarket: count(0, Infinity), // SAM per year, built bottom-up
     },
     mark: (f) => {
       if (f.reachableMarket === 0) return 1;
@@ -216,6 +228,9 @@ export const CRITERIA = {
       giantEntering: flag(false),
       failedAttempts: count(5, 0),
     },
+    // Without a competitor there is no leader to describe.
+    ignored: (f) =>
+      f.directCompetitors === 0 ? ["leaderShare", "leaderRating"] : [],
     mark: (f) => {
       const crowd =
         f.directCompetitors === 0
@@ -231,8 +246,10 @@ export const CRITERIA = {
                 : 2;
       return (
         crowd +
-        (f.leaderRating <= 3.8 ? 2 : f.leaderRating >= 4.5 ? -1 : 0) -
-        (f.leaderShare >= 0.6 ? 3 : 0) -
+        (f.directCompetitors === 0
+          ? 0
+          : (f.leaderRating <= 3.8 ? 2 : f.leaderRating >= 4.5 ? -1 : 0) -
+            (f.leaderShare >= 0.6 ? 3 : 0)) -
         (f.giantEntering ? 2 : 0) -
         (f.failedAttempts >= 3 ? 2 : 0)
       );
@@ -303,7 +320,7 @@ function checkField(name, value, type) {
 }
 
 function scoreCriterion(key, given) {
-  const { label, weight, fields, mark, note, unknown } = CRITERIA[key];
+  const { label, weight, fields, mark, note, unknown, ignored } = CRITERIA[key];
   const { evidence = "", ...facts } = given;
   for (const name of Object.keys(facts)) {
     if (!Object.hasOwn(fields, name))
@@ -318,8 +335,10 @@ function scoreCriterion(key, given) {
       proven ? (facts[name] ?? null) : null,
     ]),
   );
+  const skip = ignored?.(values) ?? [];
   const missing = Object.keys(fields).filter(
-    (name) => values[name] === null && !fields[name].optional,
+    (name) =>
+      values[name] === null && !fields[name].optional && !skip.includes(name),
   );
   const assumed = proven && evidence.includes("[A]");
   if (values.baseline && values.baseline.length !== values.monthly?.length)
@@ -357,22 +376,32 @@ function scoreCriterion(key, given) {
   };
 }
 
-function fromBusinessCase({ results } = {}) {
+function fromBusinessCase({ results, evidence } = {}) {
   const { low, base, high } = results ?? {};
   if (!low || !base || !high)
     throw new Error("--case needs the scenarios low, base and high");
   const earns = (scenario) =>
     scenario.contribution > 0 && scenario.paybackMonth !== null;
+  // Without customers, recovering no cash costs nothing and proves nothing.
+  const sells = base.plannedCustomers !== 0;
+  const recovered = (scenario) =>
+    scenario.plannedCustomers === 0 ? null : scenario.paybackMonth !== null;
   return {
     economics: {
       lowProfitPerCustomer: low.contribution,
       baseProfitPerCustomer: base.contribution,
-      lowRecovered: low.paybackMonth !== null,
-      baseRecovered: base.paybackMonth !== null,
-      evidence: "business case",
+      lowRecovered: recovered(low),
+      baseRecovered: recovered(base),
+      evidence: `business case: ${evidence?.trim() || "inputs without source [A]"}`,
     },
-    money: earns(base) ? "pass" : earns(high) ? "unknown" : "fail",
-    cashNeed: low.cashNeed,
+    money: !sells
+      ? "unknown"
+      : earns(base)
+        ? "pass"
+        : earns(high)
+          ? "unknown"
+          : "fail",
+    cashNeed: sells ? low.cashNeed : null,
   };
 }
 
@@ -403,7 +432,7 @@ export function score(input, businessCase) {
     const derived = fromBusinessCase(businessCase);
     facts.economics = derived.economics;
     gates.money = derived.money;
-    if (money !== null) {
+    if (money !== null && derived.cashNeed !== null) {
       const coverage =
         derived.cashNeed === 0 ? 1 : Math.min(1, money / derived.cashNeed);
       facts.feasibility = { ...facts.feasibility, budgetCoverage: coverage };
@@ -432,6 +461,8 @@ export function score(input, businessCase) {
   const flaws = ["demand", "problem", "differentiation"].filter(
     (key) => criteria[key].best <= 3,
   );
+  const { strangersPaid = 0, strangersDeposits = 0 } = facts.demand ?? {};
+  const paid = strangersPaid >= 1 || strangersDeposits >= 3;
   const reasons = [];
   let verdict;
   if (high < 50) {
@@ -448,13 +479,15 @@ export function score(input, businessCase) {
   } else if (flaws.length === 2) {
     verdict = "Pivot";
     reasons.push(`known to be weak: ${flaws.join(", ")}`);
-  } else if (low >= 75 && criteria.demand.mark >= 6 && !open.length) {
+  } else if (low >= 75 && criteria.demand.mark >= 6 && paid && !open.length) {
     verdict = "Go";
     reasons.push("strong on facts, demand paid for, every gate passed");
   } else if (low >= 50 || high >= 75) {
     verdict = "Test first";
     reasons.push(
-      criteria.demand.mark < 6 ? "demand not proven" : "facts still missing",
+      criteria.demand.mark < 6 || !paid
+        ? "demand not proven by payments"
+        : "facts still missing",
     );
     if (open.length) reasons.push(`gate unknown: ${open.join(", ")}`);
   } else {
@@ -522,6 +555,45 @@ export function format(result) {
   ].join("\n");
 }
 
+const ORDER = ["Go", "Test first", "Pivot", "Stop"];
+// Ranks by verdict, then score, and says when the unknowns could change the order.
+export function compare(results) {
+  const ranked = results.toSorted(
+    (a, b) =>
+      ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || b.score - a.score,
+  );
+  // An unknown can still lift these above the first one.
+  const [first, ...others] = ranked;
+  const open = others.filter((result) => result.best >= first.score - 5);
+  const range = (low, high) => (high > low ? `${low}–${high}` : `${low}`);
+  const row = (label, show) => `| ${label} | ${ranked.map(show).join(" | ")} |`;
+  return [
+    row("", (r, index) => `${index + 1}. ${cell(r.name)}`),
+    `| --- | ${ranked.map(() => "---:").join(" | ")} |`,
+    row("**Verdict**", (r) => `**${r.verdict}**`),
+    row("**Score**", (r) => `**${range(r.score, r.best)}**`),
+    row("Confidence", (r) => r.confidence),
+    ...Object.entries(CRITERIA).map(([key, { label, weight }]) =>
+      row(`${label} (×${weight})`, ({ criteria }) =>
+        range(criteria[key].mark, criteria[key].best),
+      ),
+    ),
+    row(
+      "Gates failed",
+      (r) =>
+        GATES.filter((gate) => r.gates[gate] === "fail").join(", ") || "none",
+    ),
+    row("Learn first", (r) => r.nextToLearn[0] ?? "nothing decisive"),
+    row("Borderline", (r) => r.borderline.join(", ") || "no"),
+    ...(open.length
+      ? [
+          "",
+          `Order not settled: with what is unknown, ${open.map((r) => cell(r.name)).join(", ")} could still match or beat ${cell(first.name)}.`,
+        ]
+      : []),
+  ].join("\n");
+}
+
 export function example() {
   return {
     name: "My idea",
@@ -551,20 +623,28 @@ function main(args) {
     console.log(JSON.stringify(example(), null, 2));
     return;
   }
-  const at = args.indexOf("--case");
-  const caseFile = at === -1 ? null : args[at + 1];
-  const file = args.find(
-    (arg, index) => !arg.startsWith("--") && (at === -1 || index !== at + 1),
-  );
-  if (!file || (at !== -1 && !caseFile))
+  const files = [];
+  const cases = [];
+  let json = false;
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === "--json") json = true;
+    else if (args[index] === "--case") cases.push(args[(index += 1)]);
+    else if (args[index].startsWith("--"))
+      throw new Error(`unknown option ${args[index]}`);
+    else files.push(args[index]);
+  }
+  if (!files.length || files.length > 5 || cases.includes(undefined))
     throw new Error(
-      "usage: score-idea.mjs <facts.json> [--case case.json] [--json] | --example",
+      "usage: score-idea.mjs <facts.json> [--case case.json] [--json] | <a.json> <b.json> … (2 to 5) | --example",
     );
-  const load = (path) => JSON.parse(readFileSync(path, "utf8"));
-  const result = score(load(file), caseFile ? load(caseFile) : undefined);
-  console.log(
-    args.includes("--json") ? JSON.stringify(result, null, 2) : format(result),
+  if (cases.length && cases.length !== files.length)
+    throw new Error("give one --case per idea, in the same order, or none");
+  const results = files.map((file, index) =>
+    score(readJson(file), cases.length ? readJson(cases[index]) : undefined),
   );
+  const single = results.length === 1;
+  if (json) console.log(JSON.stringify(single ? results[0] : results, null, 2));
+  else console.log(single ? format(results[0]) : compare(results));
 }
 
 if (

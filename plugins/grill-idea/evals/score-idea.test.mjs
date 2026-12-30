@@ -1,9 +1,14 @@
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { run } from "../skills/grill-idea/scripts/business-case.mjs";
 import {
   CRITERIA,
+  compare,
   example,
   format,
   readTrend,
@@ -79,6 +84,7 @@ const scenario = (contribution, paybackMonth, cashNeed = 10000) => ({
   cashNeed,
 });
 const goodCase = {
+  evidence,
   results: {
     low: scenario(5, 20),
     base: scenario(20, 10),
@@ -245,6 +251,130 @@ describe("score-idea", () => {
       score({ ...strong, founderMoney: 5000 }, goodCase).gates.means,
       "unknown",
     );
+  });
+
+  it("keeps the range open when one side of a ratio is unknown", () => {
+    const range = (key, changes) => {
+      const { mark, best } = score({
+        ...strong,
+        [key]: { ...strong[key], ...changes },
+      }).criteria[key];
+      return [mark, best];
+    };
+    assert.deepEqual(range("size", { yearlyGoal: null }), [1, 10]);
+    assert.deepEqual(range("size", { reachableMarket: null }), [1, 10]);
+    assert.deepEqual(range("problem", { ourPricePerYear: null }), [6, 10]);
+  });
+
+  it("asks for payments, not repeat use, before Go", () => {
+    const demand = { ...strong.demand, strangersPaid: 0, repeatUsers: 10 };
+    const result = score({ ...strong, demand }, goodCase);
+    assert.equal(result.verdict, "Test first");
+    assert.match(result.reasons[0], /payments/);
+  });
+
+  it("reads demand against the number of people asked", () => {
+    const demand = (strangersAsked, strangersPaid) => {
+      const { mark, best } = score({
+        ...strong,
+        demand: {
+          ...strong.demand,
+          strangersAsked,
+          strangersPaid,
+          precedentPaid: false,
+        },
+      }).criteria.demand;
+      return [mark, best];
+    };
+    assert.deepEqual(demand(20, 3), [8, 8]);
+    assert.deepEqual(demand(5000, 3), [4, 4]);
+    assert.deepEqual(demand(null, 0), [1, 10]);
+    assert.deepEqual(demand(null, 3), [4, 8]);
+    assert.deepEqual(demand(null, 500), [10, 10]);
+  });
+
+  it("does not describe the leader of an empty market", () => {
+    const { criteria } = score({
+      ...strong,
+      competition: {
+        ...strong.competition,
+        directCompetitors: 0,
+        leaderShare: null,
+        leaderRating: null,
+      },
+    });
+    assert.deepEqual(
+      [criteria.competition.mark, criteria.competition.best],
+      [6, 6],
+    );
+    assert.ok(criteria.competition.known);
+  });
+
+  it("tells a season and a new subject from a fad", () => {
+    const year = [10, 10, 10, 10, 10, 10, 10, 10, 12, 20, 45, 100];
+    const long = [...year, ...year, ...year];
+    for (let start = 0; start < 12; start += 1)
+      assert.match(readTrend(long.slice(start, start + 24)).label, /stable/);
+    const fresh = [
+      ...Array.from({ length: 13 }, () => 0),
+      5,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+    ];
+    assert.match(readTrend(fresh).label, /new interest/);
+  });
+
+  it("learns nothing from a business case without customers or sources", () => {
+    const scenarios = { low: {}, base: {}, high: {} };
+    const sale = { price: 30 };
+    const empty = score(strong, run({ sale, scenarios }));
+    assert.equal(empty.gates.money, "unknown");
+    assert.equal(empty.gates.means, "unknown");
+    assert.ok(empty.criteria.economics.mark < 10);
+    const business = { customersPerMonth: 5 };
+    const known = (text) =>
+      score(strong, run({ sale, business, scenarios, evidence: text })).criteria
+        .economics.known;
+    assert.equal(known(""), false);
+    assert.equal(known("price list read today"), true);
+  });
+
+  it("ranks several ideas and says when the order is not settled", () => {
+    const strongest = score({ ...strong, name: "A" }, goodCase);
+    const twin = { ...strongest, name: "B", score: strongest.score - 3 };
+    const unknown = score({ name: "C", sector: "consumer" });
+    const table = compare([unknown, twin, strongest]);
+    assert.match(table, /1\. A \| 2\. B \| 3\. C/);
+    assert.match(table, /not settled: .* B, C could still match or beat A\./);
+    const weak = { ...strongest, name: "D", score: 20, best: 30 };
+    assert.doesNotMatch(compare([strongest, weak]), /not settled/);
+  });
+
+  it("reads the files Windows PowerShell writes, and several ideas", () => {
+    const folder = mkdtempSync(join(tmpdir(), "grill-idea-"));
+    try {
+      const text = JSON.stringify({ ...strong, name: "Été" });
+      const files = ["utf8", "utf16le"].map((encoding) => {
+        const file = join(folder, `${encoding}.json`);
+        writeFileSync(file, `\uFEFF${text}`, encoding);
+        return file;
+      });
+      const cli = (...args) =>
+        spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+      for (const file of files) assert.match(cli(file).stdout, /Été/);
+      assert.match(cli(...files).stdout, /\*\*Verdict\*\*/);
+      assert.match(cli(...files, "--case", files[0]).stderr, /one --case/);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("limits confidence outside hard tech", () => {

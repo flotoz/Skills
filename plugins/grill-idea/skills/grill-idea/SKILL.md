@@ -7,7 +7,8 @@ description: >-
   free launch, ads, break-even, go/no-go). Use when the user says "grill my idea",
   "is this a good idea?", "market study", "would people pay for this?", "challenge
   mon idée", "étude de marché", "étude comparative", "j'ai une idée d'app / de
-  jeu". Not for reviewing code or a technical plan, nor for defining a term.
+  jeu", "which of my ideas is best?", "compare mes idées". Not for reviewing code or
+  a technical plan, nor for defining a term.
 version: "0.1.0"
 author: Florian METOZ
 license: MIT
@@ -46,6 +47,8 @@ delivers one study whose figures can be traced and recomputed.
   mind. No praise, no "interesting". Attack the strongest version of the idea.
 - **Interest is not demand.** Friends' praise, likes and waitlists prove nothing.
   Payment, a deposit, a signed order or repeated use does.
+- **Say when you doubt.** Name what you are unsure of and why. When the idea is vague
+  or goes several ways at once, narrow it with the user before studying it.
 - **Never write toward a conclusion** ("prove the market is huge"). Offer the
   honest study, which also survives an investor's questions better.
 - **Refuse** to size, price or plan an idea whose purpose is illegal or harms
@@ -61,7 +64,7 @@ translate the template's headings.
 ## Workflow
 
 ```text
-- [ ] 1. Idea restated, first search for killers
+- [ ] 1. Idea narrowed and restated, first search for killers
 - [ ] 2. Grilling: killers, position, questions → wait
 - [ ] 3. Research, section by section
 - [ ] 4. Price, launch and business case computed
@@ -69,7 +72,18 @@ translate the template's headings.
 - [ ] 6. Study written and checked, summary given
 ```
 
-### 1. Restate and look for killers
+### 1. Narrow, restate and look for killers
+
+**Too vague or too wide?** It is when you cannot name one payer and one job, or when it
+joins several products ("a social network, shop and coach for runners"). Then do not
+study it all. Say in one sentence what is unclear, propose 2 or 3 narrow versions
+(who pays, what job, why it could win), recommend one, ask which, and wait: under
+300 words, after one short search pass. "Do the study" does not skip this question; if
+the user does skip questions, take your recommendation and say so.
+
+**Several ideas?** Follow "Comparing ideas" in
+[references/scoring.md](references/scoring.md): a short, equal search for each, one
+table, then a full study of the one the user picks.
 
 Restate the idea in one line: **who** pays, **who** uses, **what job** it does,
 **what they do today** instead. Payer and user often differ (parent and child).
@@ -123,7 +137,7 @@ Read [references/pricing-and-launch.md](references/pricing-and-launch.md) to cho
 you rejected. "Free at the beginning" is a cost with an end: always set what is
 free, the limit, the trigger that ends it and what early users keep.
 
-Compute with the script; do not do this arithmetic by hand:
+Compute with the script (Node.js 20 or later); do not do this arithmetic by hand:
 
 ```bash
 node <skill-folder>/scripts/business-case.mjs --example   # input to adapt
@@ -132,7 +146,7 @@ node <skill-folder>/scripts/business-case.mjs input.json  # Markdown table
 
 Write the input in a temporary folder with three scenarios: `low`, `base`,
 `high`. `high` must rest on a result a comparable has reached, not on hope. Change several inputs in each: price, conversion, cost to win a customer,
-sales pace. Copy the figures unchanged (labels may be translated) and resolve any
+sales pace. In `evidence`, name the sources, or write `[A]` if key inputs are assumed. Copy the figures unchanged (labels may be translated) and resolve any
 warning it prints. If it contradicts the story you were about to tell, the story
 changes. Without Node.js, compute by hand from the formulas in
 the pricing reference and say so.
@@ -149,7 +163,7 @@ node <skill-folder>/scripts/score-idea.mjs facts.json --case case.json
 
 `case.json` is the output of `business-case.mjs input.json --json`. Leave `null` what
 you do not know and write the evidence of the rest: unknowns count at their worst and
-widen the range. Never set or change a mark by hand. For a Pivot, score each proposed
+widen the range. Never set or change a mark by hand, even without Node.js. For a Pivot, score each proposed
 version the same way.
 
 ### 6. Write the study

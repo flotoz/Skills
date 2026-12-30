@@ -248,6 +248,7 @@ More: [check-fact](plugins/check-fact/README.md#use).
 Searches for what could kill the idea, asks at most five questions with a
 recommended answer for each, then writes one study: market size, competitors,
 costs, price, launch, break-even over three scenarios, verdict and next tests.
+Narrows a vague idea first, and compares up to five ideas with the same criteria.
 
 More: [grill-idea](plugins/grill-idea/README.md#use).
 

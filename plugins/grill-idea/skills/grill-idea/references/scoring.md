@@ -12,6 +12,7 @@ and run it again.
 - Gates
 - Verdict
 - Comparing versions
+- Comparing ideas
 
 ## Run it
 
@@ -26,11 +27,14 @@ node <skill-folder>/scripts/score-idea.mjs facts.json --case case.json
 - `evidence` is a short text with the source or the calculation. **Facts without
   evidence are treated as unknown**: an opinion earns nothing.
 - `sector`: `hard-tech`, `consumer`, `software` or `service`.
+- The scripts also read the UTF-16 files that `>` creates in Windows PowerShell.
 - `founderMoney`: what the founder can lose. With `--case`, unit economics, budget
-  coverage and the money and means gates are computed.
+  coverage and the money and means gates are computed. They count as known only if the
+  case has an `evidence` text without `[A]`.
 
-Without Node.js, say the score could not be computed; give the facts and the gates,
-and no total.
+**Without Node.js**, say the score could not be computed. Give the facts and the gates, no
+mark, range or total, here and in the study. The verdict is then provisional: "Pivot" if a
+gate fails, otherwise "Test first"; add that the script could still turn it into a Stop.
 
 ## The ten criteria and their facts
 
@@ -50,12 +54,14 @@ and no total.
 How to count, so that two people find the same thing:
 
 - **Strangers asked**: shown a real price and able to pay. Under 10, demand is
-  _untested_ (unknown), not _refused_.
+  _untested_ (unknown), not _refused_. Above, fewer than 5 buyers per 1,000 asked is
+  weak (4), until 100 have paid.
 - **Precedent paid**: strangers bought something doing the same job in the same way,
-  even if it later stopped. A novelty bought once is a precedent for a one-off, not
+  even if it later stopped or sells on another platform (say which). A novelty bought once is a precedent for a one-off, not
   for a subscription.
 - **Proven advantages**: each needs buyers asking for it (reviews, forums,
-  interviews) **and** the check that no competitor offers it. A brand counts under
+  interviews) **and** the check that no competitor offers it. Searched and found none is 0;
+  not searched is `null`. A brand counts under
   `monthsToCopy`, only if the target already knows it.
 - **Money already spent** (`spentPerYear`): what a typical target pays in a year for
   the closest substitutes, those who spend nothing included.
@@ -67,11 +73,16 @@ How to count, so that two people find the same thing:
   the product before choosing, on sale in the launch area. List them. Neither narrow the
   job until nobody is left, nor widen it to the whole category. Stop counting at 60.
 - **Leader's share**: a proxy is allowed if the evidence says so; otherwise `null`.
+  With no direct competitor, leave the leader's facts at `null`: they are ignored.
 - **Technology and permission**: true only for the product as described.
 - **Trigger**: a dated change of the last two years that helps this product. A threat
   to it is not a trigger.
 - **Assumptions**: write `[A]` in the evidence when a fact rests on one (often the goal
   or the reachable share). The mark stays, but it no longer counts as known.
+
+Unit economics and the money gate only say that a customer earns more than they cost and
+that the cash comes back. **A tiny profit passes**: compare the cash at the end of the
+horizon with the founder's goal, and say it when it is not worth their time.
 
 The exact points and limits are in `CRITERIA`, at the top of `score-idea.mjs`: open it to
 explain a mark to the user.
@@ -144,7 +155,9 @@ If you disagree with the verdict, keep it, and write your view and its reason ne
 it. When it prints "Borderline", say which fact would tip it.
 
 A **Pivot** names two or three concrete versions, each with who, what, the problem it
-avoids and the cheapest test. Recommend one.
+avoids and the cheapest test. Recommend one. If every version researched is also a
+Pivot, say that none is worth building today; do not prefer the least researched one
+because its unknowns print "Test first".
 
 ## Comparing versions
 
@@ -152,3 +165,32 @@ One facts file per version, same evidence for what does not change, `null` for w
 was not researched. Show score and range for each. A version whose range is wide is
 not better, only less known. When scores are within 5 points, they do not decide:
 prefer the version whose first test risks the least money, and say so.
+
+## Comparing ideas
+
+For 2 to 5 ideas from the same person; with more, ask which five matter most.
+
+1. Restate each in one line. Ask at most 3 questions, only on what they share: goal,
+   money to lose, time, skills, contacts. Recommend an answer to each, then wait, unless
+   the user skips questions.
+2. Give each idea the **same** short search: the law or rule that could block it, the
+   closest three competitors with a price, the free substitute, one sign that people pay.
+   Unequal research produces an unfair ranking.
+3. Fill one facts file per idea with the same `founderMoney`, then run:
+
+   ```bash
+   node <skill-folder>/scripts/score-idea.mjs a.json b.json c.json
+   ```
+
+   Without business cases, money and means stay unknown for all. Add one `--case` per
+   idea, in the same order, only if you computed them all.
+
+   Without a case, set `budgetCoverage` when a sourced cost shows that the founder's
+   money is far too little or enough; otherwise `null` for every idea.
+
+4. Reply with the table (labels translated, figures unchanged), then for each idea its
+   worst finding with a link, and the one to test first with its cheapest test. When the
+   script says the order is not settled, which is usual after a short search, choose
+   among those ideas by the cheapest, fastest test and say so. An idea with a wide range
+   is less known, not better. If you recommend a variant of an idea, score it too.
+5. Offer the full study of the chosen idea. Do not write it unasked.
