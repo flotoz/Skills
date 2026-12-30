@@ -36,8 +36,7 @@ export function readTrend(series, baseline = null) {
   const year = monthly.slice(-12);
   const before = monthly.slice(-24, -12);
   const middle = median(monthly);
-  if (median(monthly.slice(-6)) === 0)
-    return { mark: 1, label: "no measurable interest" };
+  if (sum(year) === 0) return { mark: 1, label: "no measurable interest" };
   const recent = mean(monthly.slice(-3));
   const peak = Math.max(...monthly);
   // The same peak a year earlier or later is a season, not a fad.
@@ -68,7 +67,7 @@ export const CRITERIA = {
     weight: 4,
     fields: {
       strangersAsked: count(Infinity, 10), // offered a real price, friends excluded
-      strangersPaid: count(0, 10),
+      strangersPaid: count(0, 100),
       strangersDeposits: count(0, 3), // or signed letters that state a price
       repeatUsers: count(0, 10), // came back unasked
       precedentPaid: flag(), // strangers already paid for a close precedent
@@ -81,14 +80,15 @@ export const CRITERIA = {
       !f.repeatUsers,
     mark: (f) => {
       if (f.strangersPaid >= 100) return 10;
+      const unpaid = f.repeatUsers >= 10 ? 6 : f.precedentPaid ? 3 : 1;
       // A handful out of thousands is a refusal by nearly everyone.
       const said = f.strangersPaid + f.strangersDeposits;
-      if (said > 0 && said / f.strangersAsked < 0.005) return 4;
+      if (said > 0 && said / f.strangersAsked < 0.005)
+        return Math.max(4, unpaid);
       if (f.strangersPaid >= 10) return 10;
       if (f.strangersPaid >= 3) return 8;
       if (f.strangersPaid >= 1 || f.strangersDeposits >= 3) return 6;
-      if (f.repeatUsers >= 10) return 6;
-      return f.precedentPaid ? 3 : 1;
+      return unpaid;
     },
   },
   problem: {
@@ -369,6 +369,7 @@ function scoreCriterion(key, given) {
     weight,
     mark: low,
     best: high,
+    assumed,
     known: missing.length === 0 && !untested && !assumed,
     points: (low * weight) / 2,
     evidence: proven ? evidence.trim() : "",
@@ -401,7 +402,8 @@ function fromBusinessCase({ results, evidence } = {}) {
         : earns(high)
           ? "unknown"
           : "fail",
-    cashNeed: sells ? low.cashNeed : null,
+    // Selling faster can need more cash: customers cost before they pay back.
+    cashNeed: sells ? Math.max(low.cashNeed, base.cashNeed) : null,
   };
 }
 
@@ -463,6 +465,8 @@ export function score(input, businessCase) {
   );
   const { strangersPaid = 0, strangersDeposits = 0 } = facts.demand ?? {};
   const paid = strangersPaid >= 1 || strangersDeposits >= 3;
+  // Go commits money: assumptions cannot carry it.
+  const solid = knownWeight >= 0.5 && !criteria.demand.assumed;
   const reasons = [];
   let verdict;
   if (high < 50) {
@@ -479,7 +483,13 @@ export function score(input, businessCase) {
   } else if (flaws.length === 2) {
     verdict = "Pivot";
     reasons.push(`known to be weak: ${flaws.join(", ")}`);
-  } else if (low >= 75 && criteria.demand.mark >= 6 && paid && !open.length) {
+  } else if (
+    low >= 75 &&
+    criteria.demand.mark >= 6 &&
+    paid &&
+    solid &&
+    !open.length
+  ) {
     verdict = "Go";
     reasons.push("strong on facts, demand paid for, every gate passed");
   } else if (low >= 50 || high >= 75) {
@@ -487,7 +497,9 @@ export function score(input, businessCase) {
     reasons.push(
       criteria.demand.mark < 6 || !paid
         ? "demand not proven by payments"
-        : "facts still missing",
+        : solid
+          ? "facts still missing"
+          : "too much rests on assumptions",
     );
     if (open.length) reasons.push(`gate unknown: ${open.join(", ")}`);
   } else {
@@ -562,9 +574,14 @@ export function compare(results) {
     (a, b) =>
       ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || b.score - a.score,
   );
-  // An unknown can still lift these above the first one.
+  // An unknown can still lift these above the first one; a failed gate cannot.
   const [first, ...others] = ranked;
-  const open = others.filter((result) => result.best >= first.score - 5);
+  const open = others.filter(
+    (result) =>
+      result.best >= first.score - 5 &&
+      result.verdict !== "Stop" &&
+      !Object.values(result.gates).includes("fail"),
+  );
   const range = (low, high) => (high > low ? `${low}–${high}` : `${low}`);
   const row = (label, show) => `| ${label} | ${ranked.map(show).join(" | ")} |`;
   return [

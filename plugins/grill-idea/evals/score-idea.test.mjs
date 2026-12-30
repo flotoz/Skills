@@ -291,6 +291,47 @@ describe("score-idea", () => {
     assert.deepEqual(demand(null, 0), [1, 10]);
     assert.deepEqual(demand(null, 3), [4, 8]);
     assert.deepEqual(demand(null, 500), [10, 10]);
+    assert.deepEqual(demand(5000, null), [1, 10]);
+  });
+
+  it("never lowers demand because someone paid", () => {
+    const mark = (strangersPaid) =>
+      score({
+        ...strong,
+        demand: {
+          ...strong.demand,
+          strangersAsked: 1000,
+          repeatUsers: 10,
+          strangersPaid,
+        },
+      }).criteria.demand.mark;
+    assert.deepEqual([0, 1, 5].map(mark), [6, 6, 8]);
+  });
+
+  it("does not give Go on assumptions", () => {
+    const assume = (keys) =>
+      score(
+        {
+          ...strong,
+          ...Object.fromEntries(
+            keys.map((key) => [key, { ...strong[key], evidence: "[A]" }]),
+          ),
+        },
+        goodCase,
+      );
+    const all = Object.keys(CRITERIA).filter((key) => key !== "economics");
+    assert.equal(assume(all).verdict, "Test first");
+    assert.match(assume(all).reasons[0], /assumptions/);
+    assert.equal(assume(["demand"]).verdict, "Test first");
+    assert.equal(assume(["size"]).verdict, "Go");
+  });
+
+  it("compares the founder's money with the higher cash need", () => {
+    const fast = {
+      ...goodCase,
+      results: { ...goodCase.results, base: scenario(20, 10, 200000) },
+    };
+    assert.equal(score(strong, fast).gates.means, "fail");
   });
 
   it("does not describe the leader of an empty market", () => {
@@ -315,6 +356,11 @@ describe("score-idea", () => {
     const long = [...year, ...year, ...year];
     for (let start = 0; start < 12; start += 1)
       assert.match(readTrend(long.slice(start, start + 24)).label, /stable/);
+    // Zero from April to September, studied at the end of September.
+    const winter = [30, 70, 100, 80, 60, 20, 0, 0, 0, 0, 0, 0];
+    assert.match(readTrend([...winter, ...winter]).label, /stable/);
+    const gone = [...flat.slice(0, 12), ...flat.slice(12).map(() => 0)];
+    assert.equal(readTrend(gone).mark, 1);
     const fresh = [
       ...Array.from({ length: 13 }, () => 0),
       5,
@@ -356,6 +402,13 @@ describe("score-idea", () => {
     assert.match(table, /not settled: .* B, C could still match or beat A\./);
     const weak = { ...strongest, name: "D", score: 20, best: 30 };
     assert.doesNotMatch(compare([strongest, weak]), /not settled/);
+    const banned = score({
+      name: "E",
+      sector: "consumer",
+      gates: { legal: "fail" },
+    });
+    const stopped = { ...unknown, name: "F", verdict: "Stop" };
+    assert.doesNotMatch(compare([unknown, banned, stopped]), /not settled/);
   });
 
   it("reads the files Windows PowerShell writes, and several ideas", () => {

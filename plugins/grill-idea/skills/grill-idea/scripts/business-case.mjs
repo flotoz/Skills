@@ -39,6 +39,7 @@ export const DEFAULTS = {
     price: 0, // per charge, tax included
     everyMonths: 1, // 1 = charged monthly, 12 = charged yearly
     attachRate: 0, // share of buyers who subscribe
+    refundRate: 0, // share of charges refunded
     unitCost: 0, // goods sent for each charge
     months: 0, // average lifetime, in months
   },
@@ -113,6 +114,11 @@ function merge(base, extra, where) {
     );
   if (out.business.horizonMonths < 1)
     throw new Error(`${where}.business.horizonMonths must be at least 1`);
+  return out;
+}
+
+// Checked per scenario: a scenario may complete the shared inputs.
+function complete(out, where) {
   // An amount per month over 0 months would vanish from the result.
   for (const [group, amounts] of [
     ["subscription", ["price", "unitCost"]],
@@ -121,6 +127,11 @@ function merge(base, extra, where) {
   ])
     if (out[group].months === 0 && amounts.some((key) => out[group][key] > 0))
       throw new Error(`${where}.${group}.months must be above 0`);
+  for (const group of ["sale", "subscription"])
+    if (out[group].refundRate > 0 && out[group].price === 0)
+      throw new Error(
+        `${where}.${group}.refundRate has no price to apply to: use the refundRate of what is sold`,
+      );
   const { conversionRate, ...freePhase } = out.free;
   if (conversionRate === 0 && Object.values(freePhase).some((v) => v > 0))
     throw new Error(
@@ -151,7 +162,7 @@ export function compute(input) {
   const charges = (months) => Math.ceil(months / subscription.everyMonths);
   const perCharge =
     subscription.attachRate *
-    (withoutTax(subscription.price) -
+    (withoutTax(subscription.price) * (1 - subscription.refundRate) -
       chargeFees(subscription.price) -
       subscription.unitCost);
   const monthlyService = service.adRevenueMonthly - service.costMonthly;
@@ -251,7 +262,7 @@ export function run(input) {
     results: Object.fromEntries(
       Object.entries(scenarios).map(([name, changes]) => [
         name,
-        compute(merge(base, changes, name)),
+        compute(complete(merge(base, changes, name), name)),
       ]),
     ),
   };

@@ -138,6 +138,37 @@ describe("business-case", () => {
     assert.match(base({ sale: { price: 9 } }).warnings[0], /customersPerMonth/);
   });
 
+  it("lets the scenarios complete the shared inputs", () => {
+    const { results } = run({
+      free: { costPerSignup: 2 },
+      subscription: { price: 5, attachRate: 1 },
+      scenarios: {
+        low: { free: { conversionRate: 0.01 }, subscription: { months: 3 } },
+        base: { free: { conversionRate: 0.04 }, subscription: { months: 9 } },
+      },
+    });
+    near(results.low.acquisitionCost, 200);
+    near(results.base.lifetimeMargin, 45);
+  });
+
+  it("takes refunds out of a subscription", () => {
+    const subscription = {
+      price: 40,
+      everyMonths: 12,
+      attachRate: 1,
+      months: 12,
+    };
+    near(
+      base({ subscription: { ...subscription, refundRate: 0.3 } })
+        .lifetimeMargin,
+      28,
+    );
+    assert.throws(
+      () => run({ sale: { refundRate: 0.3 }, subscription }),
+      /sale.refundRate/,
+    );
+  });
+
   it("applies each scenario over the shared inputs", () => {
     const { results } = run({
       sale: { price: 100 },

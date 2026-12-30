@@ -129,14 +129,14 @@ in the study.
 
 The agent sets four, with evidence; the script computes the other two.
 
-| Gate       | Fails when                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Legal      | The product as described is forbidden in the launch area, now or by the planned launch date                                    |
-| Harm       | A foreseeable failure seriously hurts a user and no credible safeguard exists at this budget                                   |
-| Feasible   | The core promise cannot be built today at the target price                                                                     |
-| Dependence | One company can stop the product tomorrow and there is no alternative                                                          |
-| Money      | Computed: even in `high`, a customer earns nothing or the cash is not recovered in the horizon. Unknown when only `high` works |
-| Means      | Computed: the founder has under a third of the cash needed in `low`. Set `pass` only for a named source                        |
+| Gate       | Fails when                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Legal      | The product as described is forbidden in the launch area, now or by the planned launch date                                            |
+| Harm       | A foreseeable failure seriously hurts a user and no credible safeguard exists at this budget                                           |
+| Feasible   | The core promise cannot be built today at the target price                                                                             |
+| Dependence | One company can stop the product tomorrow and there is no alternative                                                                  |
+| Money      | Computed: even in `high`, a customer earns nothing or the cash is not recovered in the horizon. Unknown when only `high` works         |
+| Means      | Computed: the founder has under a third of the cash needed in `low` or `base`, whichever is higher. Set `pass` only for a named source |
 
 ## Verdict
 
@@ -145,8 +145,8 @@ Printed by the script, in this order:
 1. **Stop**: under 50 even if every unknown turns out well; or demand, problem and
    differentiation are all known to be weak (3 or less).
 2. **Pivot**: a gate fails, or two of those three are known to be weak.
-3. **Go**: 75 or more on known facts, strangers paid or left deposits, every gate
-   passed. Then sell to the first ten by hand before building more.
+3. **Go**: 75 or more, strangers paid or left deposits, every gate passed, and at least
+   half of the weight on known facts, demand included: `[A]` facts cannot carry a Go. Then sell to the first ten by hand before building more.
 4. **Test first**: 50 or more, or able to reach 75. Build nothing yet; test what
    "Learn first" names.
 5. **Pivot** otherwise.

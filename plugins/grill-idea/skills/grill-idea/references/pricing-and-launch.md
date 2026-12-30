@@ -97,7 +97,7 @@ Used by `scripts/business-case.mjs`; all rates are fractions.
 - Fees = price without tax × platform rate + price × card rate + fixed card fee
 - Sale margin = price without tax × (1 − refund rate) − fees − unit cost
 - Lifetime margin = sale margin + subscribers' share × number of charges ×
-  (price without tax − fees − goods sent) + months served × (ads revenue − service cost)
+  (price without tax × (1 − its refund rate) − fees − goods sent) + months served × (ads revenue − service cost)
 - Cost to win a paying customer = given; or, with a free phase, (cost per signup +
   months × (monthly cost − ads revenue)) ÷ conversion
 - Profit per customer = lifetime margin − cost to win them
