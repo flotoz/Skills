@@ -152,6 +152,23 @@
         "doi",
         "research"
       ]
+    },
+    {
+      "name": "find-viral-ideas",
+      "source": "./plugins/find-viral-ideas",
+      "description": "Analyses your video or idea, compares it with what sets viral videos of its niche apart, finds the trends, memes and music of the moment that fit, and checks whether it can earn money.",
+      "category": "productivity",
+      "tags": [
+        "trends",
+        "viral",
+        "memes",
+        "social-media",
+        "tiktok",
+        "reels",
+        "youtube-shorts",
+        "content-ideas",
+        "monetization"
+      ]
     }
   ]
 }

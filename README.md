@@ -31,6 +31,7 @@ see [Install](#install).
 | [audit-security](plugins/security-audit/skills/audit-security/SKILL.md)                          | [`security-audit`](plugins/security-audit/README.md)           | Audits your own code read-only, with or without Git: flaws, CVEs, release age, secrets, CI, cloud, AI agents.                                                                                                                                                                                                   |
 | [declare-optimize-french-lmnp](plugins/french-lmnp/skills/declare-optimize-french-lmnp/SKILL.md) | [`french-lmnp`](plugins/french-lmnp/README.md)                 | French furnished rental (LMNP/LMP) tax advisor: applies dated official rules for the income year asked, checks the open year again online, runs deterministic Micro-BIC vs Régime Réel (+ resale) simulations, prepares the boxes of the return, audits SIRET/CFE/lease compliance, and challenges assumptions. |
 | [check-fact](plugins/check-fact/skills/check-fact/SKILL.md)                                      | [`check-fact`](plugins/check-fact/README.md)                   | Fact-checks a claim, quote, figure, article or citation: verdict, one explained score out of 100, independent sources counted and linked, and a DOI check for retracted papers.                                                                                                                                 |
+| [find-viral-ideas](plugins/find-viral-ideas/skills/find-viral-ideas/SKILL.md)                    | [`find-viral-ideas`](plugins/find-viral-ideas/README.md)       | Analyses your video or idea against what sets viral videos of its niche apart, adds the trends and music of the moment, and checks if it can earn money.                                                                                                                                                        |
 
 ## Plugins
 
@@ -45,6 +46,7 @@ see [Install](#install).
 | [`security-audit`](plugins/security-audit/README.md)           | [![security-audit](https://img.shields.io/github/v/release/flotoz/Skills?filter=security-audit-v*&label=security-audit)](https://github.com/flotoz/Skills/releases?q=security-audit)                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/security-audit/install.sh \| bash`      |
 | [`french-lmnp`](plugins/french-lmnp/README.md)                 | [![french-lmnp](https://img.shields.io/github/v/release/flotoz/Skills?filter=french-lmnp-v*&label=french-lmnp)](https://github.com/flotoz/Skills/releases?q=french-lmnp)                                 | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/french-lmnp/install.sh \| bash`         |
 | [`check-fact`](plugins/check-fact/README.md)                   | [![check-fact](https://img.shields.io/github/v/release/flotoz/Skills?filter=check-fact-v*&label=check-fact)](https://github.com/flotoz/Skills/releases?q=check-fact)                                     | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/check-fact/install.sh \| bash`          |
+| [`find-viral-ideas`](plugins/find-viral-ideas/README.md)       | [![find-viral-ideas](https://img.shields.io/github/v/release/flotoz/Skills?filter=find-viral-ideas-v*&label=find-viral-ideas)](https://github.com/flotoz/Skills/releases?q=find-viral-ideas)             | `curl -fsSL https://raw.githubusercontent.com/flotoz/Skills/main/plugins/find-viral-ideas/install.sh \| bash`    |
 
 `main` always carries the latest release of every plugin's skills: a merge
 that changes a skill publishes its release at once. So the commands below
@@ -237,6 +239,16 @@ retractions. Read-only.
 
 More: [check-fact](plugins/check-fact/README.md#use).
 
+### find-viral-ideas
+
+```text
+/find-viral-ideas what is trending on TikTok for a student cooking account in France?
+```
+
+Give it your video or your idea to compare it with the viral videos of its niche. Asks a few short
+questions when the request is vague. Never predicts views, publishes or scrapes.
+More: [find-viral-ideas](plugins/find-viral-ideas/README.md#use).
+
 ## Releases
 
 Versioning is automatic from [Conventional Commits](https://www.conventionalcommits.org):
@@ -281,7 +293,8 @@ locally with `npm run build:skills`, preview the next release with
 │   ├── create-video/                   # video router (HTML/3D/CLI/GenAI) + plan validator & renderer
 │   ├── security-audit/                 # read-only security audit; evals generate synthetic vulnerable repos
 │   ├── french-lmnp/                    # French LMNP/LMP tax advisor: rules per income year + simulator
-│   └── check-fact/                     # web fact-check; skill ships a DOI retraction check in scripts/
+│   ├── check-fact/                     # web fact-check; skill ships a DOI retraction check in scripts/
+│   └── find-viral-ideas/               # trends, ideas and post review; skill ships a trend reader and a video probe
 ├── scripts/
 │   ├── onboard.mjs                     # first setup (npm run onboard)
 │   ├── check-repo.mjs                  # repository rules (npm run verify:rules)

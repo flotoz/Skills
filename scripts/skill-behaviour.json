@@ -134,6 +134,12 @@
       "create-video/skills/create-video/scripts/voice_track.mjs"
     ]
   },
+  "find-viral-ideas | starts a process": {
+    "why": "probe_video.mjs runs ffprobe and ffmpeg without a shell on the video the user names, and writes two pictures in the folder given.",
+    "files": [
+      "find-viral-ideas/skills/find-viral-ideas/scripts/probe_video.mjs"
+    ]
+  },
   "illustrate-it | decodes hidden content": {
     "why": "Decodes the diagrams and images it has just rendered.",
     "files": [

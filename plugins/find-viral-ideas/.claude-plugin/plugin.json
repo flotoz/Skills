@@ -1,0 +1,21 @@
+{
+  "name": "find-viral-ideas",
+  "displayName": "Find Viral Ideas",
+  "version": "0.1.0",
+  "description": "Analyses your video or idea, compares it with what sets viral videos of its niche apart, finds the trends, memes and music of the moment that fit, and checks whether it can earn money.",
+  "author": { "name": "Florian METOZ", "url": "https://github.com/flotoz" },
+  "homepage": "https://github.com/flotoz/Skills",
+  "repository": "https://github.com/flotoz/Skills",
+  "license": "MIT",
+  "keywords": [
+    "trends",
+    "viral",
+    "memes",
+    "social-media",
+    "tiktok",
+    "reels",
+    "youtube-shorts",
+    "content-ideas",
+    "monetization"
+  ]
+}
