@@ -33,7 +33,7 @@ below for illustrated and photorealistic visuals.
 
 ## 1. HTML + Playwright + FFmpeg (Default Free & Local Engine)
 
-- **Free-first priority**: prefer free, open-source, local libraries (`HTML/CSS/SVG`, `Canvas 2D`, `GSAP`, `Three.js`, `Lottie`, `Playwright`, `FFmpeg`, `faster-whisper`, `Piper TTS` / `Kokoro`, `Freesound` CC0) before paid cloud APIs.
+- **Free-first priority**: prefer free, open-source, local libraries (`HTML/CSS/SVG`, `Canvas 2D`, `GSAP`, `Three.js`, `Lottie`, `Playwright`, `FFmpeg`, `faster-whisper`, `Kokoro` (`scripts/speak.py`), `Freesound` CC0) before paid cloud APIs.
 - **First run**: install the pinned Playwright and FFmpeg once, next to the scripts (network needed, Chromium is a large download: tell the user first):
 
   ```bash

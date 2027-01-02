@@ -260,6 +260,24 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
 - **Voice**: a person's recording is best, by far. Prepare it with `voice_track.mjs`
   ([`creator-video.md`](./creator-video.md), section 5) and put `voice.js` in `voice`: the pictures move
   to the spoken words. Until then the times are estimated and the file is a draft: say so.
+- **No recording, or a voice that the user does not want to give**: a synthetic one, local and free. It writes the
+  times of the words with the spelling of the script, so no transcription:
+
+  ```bash
+  uv run "<skill-dir>/scripts/speak.py" film.json take.wav words.json --language fr --pronounce "SaaS=sasse"
+  node "<skill-dir>/scripts/voice_track.mjs" take.wav words.json voice
+  ```
+
+  Needs [`uv`](https://docs.astral.sh/uv/). Languages: `en en-gb fr es it pt-br hi`. The first run stops and asks for
+  `--download` (354 MB, once): get the user's yes. French has a single voice, of middling quality; its `CREDIT` line goes in the description, with a word that the voice is synthetic.
+  Make one chapter first (`--chapter 1`) and have the user listen: names, acronyms and figures are what it says wrong, and `--pronounce`
+  corrects them without changing the captions (`CHECK` lists a name that it did not find). Never the voice of a real person.
+
+- **Newer voices**: when a synthetic voice is chosen, open once the
+  [list of Kokoro voices](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) and look for one in the language
+  of the film that the skill does not hold (French on 2027-01-02: `ff_siwis` alone; `--voice list` prints what the model holds, once it is there). Found: name it, with its grade and licence, and
+  let the user choose; `--voice` takes it if the model of the skill holds it, otherwise say that the skill must be updated
+  first, and never download another model on your own. Nothing new, or no network: go on with the default, without a word.
 - **Music**: `render` lowers it under the voice and masters to -14 LUFS. A licensed track is best
   ([`media-sources.md`](./media-sources.md)). For a draft, or a sober bed, the skill makes simple free ones:
 
@@ -275,8 +293,8 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
 
 ## 9. Publish and Learn
 
-`publish` writes the chapters, sources and credits for the description, and an `.srt`. Add three titles of
-different ideas and one thumbnail idea that says what the title does not. For YouTube, chapters start at
+`publish` writes the chapters, sources and credits for the description, and an `.srt`. For YouTube, add three titles and
+their thumbnails, and compare with the earlier episodes: [`youtube-channel.md`](./youtube-channel.md). For YouTube, chapters start at
 00:00, with at least three of 10 s or more ([YouTube Help](https://support.google.com/youtube/answer/9884579), read
 2026-12-24). Publishing itself is the user's act.
 

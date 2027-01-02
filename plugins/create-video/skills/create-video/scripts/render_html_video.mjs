@@ -15,7 +15,7 @@ import { installSeekHook, rememberAnimations } from "./seek_bridge.mjs";
 
 const require = createRequire(import.meta.url);
 
-async function loadPlaywright() {
+export async function loadPlaywright() {
   try {
     return await import("playwright");
   } catch {

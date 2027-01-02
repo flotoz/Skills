@@ -2,11 +2,11 @@
 name: create-video
 description: >-
   Creates or edits a video end to end: product launch films, motion graphics,
-  explainers, 3D animation, montage of raw footage, subtitles, free clips with
-  their licence. Use when the user asks to make, edit, cut, animate or subtitle a
+  explainers, 3D animation, montage of raw footage, subtitles, voice-over, YouTube
+  thumbnails, free clips with their licence. Use when the user asks to make, edit, cut, animate or subtitle a
   video, reel, short, TikTok, promo, trailer or storyboard, asks which style or
   format to choose or which videos work (outliers), or shares rushes (vidéo,
-  montage, motion design, lancement produit, sous-titres, vulgarisation, avatar,
+  montage, motion design, lancement produit, sous-titres, voix off, miniature, chaîne sans visage, avatar,
   planche personnage). Not for a screen capture of a bug (use illustrate-it), nor
   for the animation of a website that stays on the site.
 version: "1.1.1"
@@ -40,6 +40,7 @@ Go down this tree before anything else. What the brief, the project or an approv
   Character or sprite sheet ............ 3d-animation-and-sheets.md  the sheet is the delivery
   Retention curve to read .............. explainer-video.md section 9, no pipeline
   Figures of other videos to compare ... outlier-study.md section 6, no pipeline
+  Monetisation, title, thumbnail ....... youtube-channel.md          no pipeline; also read it for a channel or a series
   A song or a recording leads .......... 2: it sets the length and the cuts (find_beats.mjs), no presenter question
   Idea, text, figures, captures ........ 2
 2 GOAL: what must the viewer do after it?
@@ -98,6 +99,7 @@ local/offline work. Without a native tool, use the table; see
 | Creator video: avatar or face + inserts     | **Creator template** (`templates/creator-explainer.html`)                | Cuts, captions and visuals locked to the spoken words.                 |
 | Studio 3D animation & 8-dir sprite sheets   | **Blender CLI (`bpy`)** (+ **Hunyuan3D-2** / **MapAnything**)            | PBR, 3-point+HDRI lighting, 12 principles, zero-drift turnarounds.     |
 | Explainer with data and sources, any length | **`scripts/explainer_film.mjs`** (`film.json`)                           | Script, evidence and sources in one checked file, rendered by chapter. |
+| Voice-over without a recording              | **`scripts/speak.py`** (local), the user's own voice first               | Free, offline, gives the time of each word.                            |
 | Math, algorithms, 3Blue1Brown explainers    | **Manim CE**                                                             | Symbolic equations, geometric transforms, vectors.                     |
 | Animation made in After Effects             | **Lottie** export, moved by the HTML page                                | Keeps the original curves.                                             |
 | Rushes → story, transitions, figures        | **`scripts/assemble_edit.mjs`** (`edit.json`)                            | One readable edit file for every length and format.                    |

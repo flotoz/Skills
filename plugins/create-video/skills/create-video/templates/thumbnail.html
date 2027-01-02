@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Thumbnail</title>
+    <style>
+      /* Filled by scripts/make_thumbnails.mjs through window.THUMB. Sizes are in
+         "u", 1 % of the width of a horizontal thumbnail. */
+      :root {
+        --u: 1vw;
+        --bg: #11131a;
+        --ink: #ffffff;
+        --accent: #ffd23f;
+        --font: "Inter", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font: 900 12vw/1.02 var(--font);
+        letter-spacing: -0.02em;
+      }
+      .picture {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+      }
+      .box {
+        position: absolute;
+        top: 7%;
+        bottom: 7%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow-wrap: normal;
+      }
+      .left {
+        left: 5%;
+        width: 52%;
+      }
+      .right {
+        right: 5%;
+        width: 52%;
+        text-align: right;
+      }
+      .shade.left-shade {
+        background: linear-gradient(
+          90deg,
+          var(--bg) 20%,
+          color-mix(in srgb, var(--bg) 78%, transparent) 48%,
+          transparent 72%
+        );
+      }
+      .shade.right-shade {
+        background: linear-gradient(
+          270deg,
+          var(--bg) 20%,
+          color-mix(in srgb, var(--bg) 78%, transparent) 48%,
+          transparent 72%
+        );
+      }
+      b,
+      .value {
+        color: var(--accent);
+        font-weight: 900;
+      }
+      .figure {
+        left: 5%;
+        right: 5%;
+        gap: 2vw;
+      }
+      .figure .value {
+        line-height: 0.9;
+        white-space: nowrap;
+      }
+      .side {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        overflow: hidden;
+      }
+      .side + .side {
+        left: 50%;
+        border-left: 0.8vw solid var(--ink);
+      }
+      .side .label {
+        position: absolute;
+        left: 5%;
+        right: 5%;
+        top: 8%;
+        text-align: center;
+      }
+      .side .tint {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(var(--bg) 12%, transparent 60%);
+      }
+      .side .value {
+        position: absolute;
+        inset: 26% 5% 24%;
+        display: grid;
+        place-items: center;
+        white-space: nowrap;
+      }
+      .side:first-of-type .value {
+        color: var(--ink);
+        opacity: 0.75;
+      }
+      body.tall .left,
+      body.tall .right {
+        left: 7%;
+        right: 7%;
+        width: auto;
+        top: 8%;
+        bottom: 50%;
+        justify-content: flex-start;
+        text-align: left;
+      }
+      body.tall .shade {
+        background: linear-gradient(var(--bg) 18%, transparent 62%);
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const thumb = window.THUMB ?? {
+        layout: "picture",
+        text: "Your *words*",
+      };
+      const root = document.documentElement;
+      for (const [name, value] of Object.entries(thumb.theme ?? {}))
+        root.style.setProperty(`--${name}`, value);
+      document.body.classList.toggle("tall", innerHeight > innerWidth);
+
+      const add = (parent, tag, className) => {
+        const node = parent.appendChild(document.createElement(tag));
+        node.className = className;
+        return node;
+      };
+      const write = (parent, tag, className, text, size) => {
+        const node = add(parent, tag, `${className} fit`);
+        node.dataset.size = size;
+        String(text)
+          .split(/(\*[^*]+\*)/)
+          .filter(Boolean)
+          .forEach((part) =>
+            /^\*.+\*$/.test(part)
+              ? (add(node, "b", "").textContent = part.slice(1, -1))
+              : node.append(part),
+          );
+        return node;
+      };
+      const picture = (parent, src, focus) => {
+        const image = add(parent, "img", "picture");
+        image.src = src;
+        if (focus) image.style.objectPosition = focus;
+      };
+      const tall = innerHeight > innerWidth;
+
+      if (thumb.layout === "compare") {
+        for (const side of thumb.sides) {
+          const half = add(document.body, "div", "side");
+          if (side.src) {
+            picture(half, side.src, side.focus);
+            add(half, "div", "tint");
+          }
+          write(half, "div", "label", side.label, tall ? 11 : 6.5);
+          if (side.value)
+            write(half, "div", "value", side.value, tall ? 22 : 17);
+        }
+      } else {
+        const side = thumb.side === "right" ? "right" : "left";
+        if (thumb.src) {
+          picture(document.body, thumb.src, thumb.focus);
+          add(document.body, "div", `shade ${side}-shade`);
+        }
+        const figure = thumb.layout === "figure";
+        const box = add(
+          document.body,
+          "div",
+          `box ${figure ? "figure" : side}`,
+        );
+        if (figure) write(box, "div", "value", thumb.value, tall ? 40 : 30);
+        write(box, "div", "text", thumb.text, figure ? 8 : tall ? 17 : 15);
+      }
+
+      // Make the words smaller until they fit their box. The script refuses
+      // what becomes too small to read on a phone.
+      const fits = (node) => {
+        const box = node.closest(".box, .side").getBoundingClientRect();
+        const edge = node.closest(".side") ? box.width * 0.06 : -1;
+        // Letters reach above and below their line: allow it at the edges.
+        const slack = parseFloat(getComputedStyle(node).fontSize) * 0.25;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const words = range.getBoundingClientRect();
+        return (
+          words.left >= box.left + edge &&
+          words.right <= box.right - edge &&
+          words.top >= box.top - slack &&
+          words.bottom <= box.bottom + slack
+        );
+      };
+      window.__ready = document.fonts.ready.then(() => {
+        for (const node of document.querySelectorAll(".fit")) {
+          let size = Number(node.dataset.size);
+          node.style.fontSize = `${size}vw`;
+          while (!fits(node) && size > 2) {
+            size -= 0.25;
+            node.style.fontSize = `${size}vw`;
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
