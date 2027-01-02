@@ -176,6 +176,23 @@ describe("whisper_to_ass", () => {
     assert.throws(() => parseTranscript("not\njson"), SyntaxError);
   });
 
+  it("joins the pieces of a word that whisper.cpp puts on several lines", () => {
+    const lines = [" la", " vulgar", "isation", " de", " l", "'", "IA", " ?"];
+    const transcription = lines.map((text, i) => ({
+      offsets: { from: i * 100, to: i * 100 + 100 },
+      text,
+    }));
+    const expected = ["la", "vulgarisation", "de", "l'IA ?"];
+    const spoken = (data) => read(data).map(({ word }) => word);
+    assert.deepEqual(spoken({ transcription }), expected);
+    const withTokens = transcription.map((line) => ({
+      ...line,
+      tokens: [{ text: line.text, offsets: line.offsets }],
+    }));
+    assert.deepEqual(spoken({ transcription: withTokens }), expected);
+    assert.equal(read({ transcription })[1].end, 0.3);
+  });
+
   it("joins the two halves of a French elision, and leaves whole words alone", () => {
     const word = (text, start, end) => ({ word: text, start, end });
     const segments = (words) => read({ segments: [{ words }] });
