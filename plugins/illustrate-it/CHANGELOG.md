@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3 (2027-01-02)
+
+- fix(illustrate-it): update three, Playwright and the flawed ws package (#47) (c663d03)
+
 ## 1.2.2 (2026-12-25)
 
 - fix(illustrate-it): run commands from any install folder (cdf979a)
