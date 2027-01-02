@@ -26,7 +26,7 @@ The paper edit and `edit.json` replace `video-plan.json`, its boards and its HTM
 attached: ask for their folder and the questions of step 2 in the same message.
 
 1. **Log.** `ffprobe` every file. One contact sheet per clip, word-level transcript of
-   every voice. Write a list: file, time, what happens, quality, usable or not. Look at
+   every voice (`scripts/transcribe.py`, [`editing-and-audio.md`](./editing-and-audio.md) section 7). Write a list: file, time, what happens, quality, usable or not. Look at
    the pictures before judging a clip by its name. No transcription tool: ask before installing one, and
    mark every time of the plan as provisional.
 2. **Ask**, from what you saw, in the form of [`choose-direction.md`](./choose-direction.md), section 3 (four questions at most, lettered options).

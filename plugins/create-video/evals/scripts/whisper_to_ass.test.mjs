@@ -1,5 +1,11 @@
 import { strict as assert } from "node:assert";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -8,6 +14,7 @@ import {
   extractWords,
   groupWordPhrases,
   parseCliArgs,
+  parseTranscript,
   runCli,
 } from "../../skills/create-video/scripts/whisper_to_ass.mjs";
 
@@ -97,6 +104,122 @@ describe("whisper_to_ass", () => {
       const content = readFileSync(assPath, "utf8");
       assert.match(content, /PlayResX: 1920/);
       assert.match(content, /Clean/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Shapes copied from real outputs of each tool.
+  const read = (data) =>
+    extractWords(
+      parseTranscript(typeof data === "string" ? data : JSON.stringify(data)),
+    );
+
+  it("reads whisper.cpp: tokens become words, marks go, milliseconds become seconds", () => {
+    const token = (text, from, to) => ({ text, offsets: { from, to } });
+    const words = read({
+      transcription: [
+        {
+          offsets: { from: 0, to: 1400 },
+          text: " que l'IA code ?",
+          tokens: [
+            token("[_BEG_]", 0, 0),
+            token(" que", 490, 700),
+            token(" l", 700, 770),
+            token("'", 770, 840),
+            token("IA", 840, 910),
+            token(" code", 1070, 1220),
+            token(" ?", 1300, 1300),
+            token("[_TT_125]", 1400, 1400),
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(words, [
+      { word: "que", start: 0.49, end: 0.7 },
+      { word: "l'IA", start: 0.7, end: 0.91 },
+      { word: "code ?", start: 1.07, end: 1.3 },
+    ]);
+    const chinese = read({
+      transcription: [
+        {
+          offsets: { from: 0, to: 400 },
+          text: "你好",
+          tokens: [token("你", 0, 200), token("好", 200, 400)],
+        },
+      ],
+    });
+    assert.equal(chinese.length, 2);
+  });
+
+  it("reads one word per line of whisper.cpp, Auto-Editor and a bare word list", () => {
+    const expected = [
+      { word: "On", start: 0.09, end: 0.15 },
+      { word: "te", start: 0.15, end: 0.3 },
+    ];
+    assert.deepEqual(
+      read({
+        transcription: [
+          { offsets: { from: 0, to: 90 }, text: "" },
+          { offsets: { from: 90, to: 150 }, text: " On" },
+          { offsets: { from: 150, to: 300 }, text: " te" },
+        ],
+      }),
+      expected,
+    );
+    const lines =
+      '{"start":90,"end":150,"text":"On"}\n{"start":150,"end":300,"text":"te"}\n';
+    assert.deepEqual(read(lines), expected);
+    assert.deepEqual(read(lines.split("\n")[0]), expected.slice(0, 1));
+    assert.deepEqual(read({ text: "On te", words: expected }), expected);
+    assert.throws(() => parseTranscript("not json"), SyntaxError);
+    assert.throws(() => parseTranscript("not\njson"), SyntaxError);
+  });
+
+  it("joins the pieces of a word that whisper.cpp puts on several lines", () => {
+    const lines = [" la", " vulgar", "isation", " de", " l", "'", "IA", " ?"];
+    const transcription = lines.map((text, i) => ({
+      offsets: { from: i * 100, to: i * 100 + 100 },
+      text,
+    }));
+    const expected = ["la", "vulgarisation", "de", "l'IA ?"];
+    const spoken = (data) => read(data).map(({ word }) => word);
+    assert.deepEqual(spoken({ transcription }), expected);
+    const withTokens = transcription.map((line) => ({
+      ...line,
+      tokens: [{ text: line.text, offsets: line.offsets }],
+    }));
+    assert.deepEqual(spoken({ transcription: withTokens }), expected);
+    assert.equal(read({ transcription })[1].end, 0.3);
+  });
+
+  it("joins the two halves of a French elision, and leaves whole words alone", () => {
+    const word = (text, start, end) => ({ word: text, start, end });
+    const segments = (words) => read({ segments: [{ words }] });
+    assert.deepEqual(
+      segments([
+        word(" que", 0, 0.2),
+        word(" l", 0.2, 0.3),
+        word("'IA", 0.3, 0.5),
+        word(" code", 0.5, 0.8),
+        word(" ?", 0.8, 0.8),
+      ]),
+      [word("que", 0, 0.2), word("l'IA", 0.2, 0.5), word("code ?", 0.5, 0.8)],
+    );
+    assert.equal(
+      segments([word("whole", 0, 1), word("words", 1, 2)]).length,
+      2,
+    );
+  });
+
+  it("fails and writes nothing when the transcript holds no word", () => {
+    const dir = mkdtempSync(join(tmpdir(), "whisper-ass-empty-"));
+    try {
+      const input = join(dir, "unknown.json");
+      const output = join(dir, "captions.ass");
+      writeFileSync(input, JSON.stringify({ results: [{ said: "hello" }] }));
+      assert.equal(runCli([input, output]), 1);
+      assert.equal(existsSync(output), false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

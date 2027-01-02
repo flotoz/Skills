@@ -116,8 +116,8 @@ node "<skill-dir>/scripts/render_html_video.mjs" film.html --lint --contact-shee
 Animate a drawing with `DRAW`, from the words of the voice. If no source can be opened at
 this stage, name the claims still to check: they block the render, not the preview.
 
-1. Get the voice and its **word times**: transcribe the final recording with Whisper
-   and word timestamps. Do not trust the word events of a speech engine without
+1. Get the voice and its **word times**: transcribe the final recording with
+   `scripts/transcribe.py` ([`editing-and-audio.md`](./editing-and-audio.md), section 7). Do not trust the word events of a speech engine without
    checking them against the audio; they can drift. Without Whisper, ask before
    installing it, or place the words between the pauses that `silencedetect` finds and
    check three of them by frame.
