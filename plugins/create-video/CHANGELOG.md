@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2027-01-02)
+
+- feat(create-video): add a local voice, YouTube thumbnails and a series check (#48) (8a46c95)
+
 ## 1.1.1 (2027-01-02)
 
 - fix(create-video): read every transcript format and keep French words whole (#46) (bdea8e1)
