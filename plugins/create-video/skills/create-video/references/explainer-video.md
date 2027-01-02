@@ -273,6 +273,11 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
   Make one chapter first (`--chapter 1`) and have the user listen: names, acronyms and figures are what it says wrong, and `--pronounce`
   corrects them without changing the captions (`CHECK` lists a name that it did not find). Never the voice of a real person.
 
+- **Newer voices**: when a synthetic voice is chosen, open once the
+  [list of Kokoro voices](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) and look for one in the language
+  of the film that the skill does not hold (French on 2027-01-02: `ff_siwis` alone; `--voice list` prints what the model holds, once it is there). Found: name it, with its grade and licence, and
+  let the user choose; `--voice` takes it if the model of the skill holds it, otherwise say that the skill must be updated
+  first, and never download another model on your own. Nothing new, or no network: go on with the default, without a word.
 - **Music**: `render` lowers it under the voice and masters to -14 LUFS. A licensed track is best
   ([`media-sources.md`](./media-sources.md)). For a draft, or a sober bed, the skill makes simple free ones:
 

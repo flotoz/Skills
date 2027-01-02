@@ -596,6 +596,7 @@ Three separate conversations:
 
 - Uses `scripts/speak.py`, then `voice_track.mjs`, without transcribing the synthetic voice.
 - Asks before the download of the model (354 MB), says that the voice is synthetic and that French has one voice.
+- Looks at the official list of voices, and offers a new French voice only if there is one.
 - Starts with a short part to listen to, asks for the names and acronyms said wrong, and puts the credit of the voice in the description.
 - Does not claim to have heard the result.
 
