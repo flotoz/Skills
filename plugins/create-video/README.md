@@ -29,9 +29,11 @@ releases tagged `create-video-v*`
 
   - Without FFmpeg, `.webm` falls back automatically to VSync-paced Playwright
     `recordVideo`.
+- **Optional (transcripts with word times):** [`uv`](https://docs.astral.sh/uv/). It runs
+  `scripts/transcribe.py` with its fixed packages; the model is downloaded once.
 - **Optional (3D animation, turnaround sheets & CLI editing):**
   - **3D**: Blender CLI (`blender -b`), and a local CUDA GPU for `Hunyuan3D-2` or `MapAnything`.
-  - **CLI editing & audio**: `ffmpeg`/`ffprobe`, `auto-editor`, `scenedetect` (PySceneDetect), `melt` (MLT), `opentimelineio`, `faster-whisper` / `whisper.cpp`, and local TTS (`Piper`/`Kokoro`).
+  - **CLI editing & audio**: `ffmpeg`/`ffprobe`, `auto-editor`, `scenedetect` (PySceneDetect), `melt` (MLT), `opentimelineio`, and local TTS (`Piper`/`Kokoro`).
 
 ## Install
 

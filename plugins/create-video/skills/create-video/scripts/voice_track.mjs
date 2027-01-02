@@ -10,7 +10,7 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolveFfmpegBinary } from "./render_html_video.mjs";
-import { extractWords } from "./whisper_to_ass.mjs";
+import { extractWords, parseTranscript } from "./whisper_to_ass.mjs";
 
 export const RATE = 48000;
 const VIDEO_FPS = 30;
@@ -285,9 +285,7 @@ export function runCli(argv) {
       console.log(`FRAMES ${count} at ${VIDEO_FPS} fps -> ${frames}`);
       return 0;
     }
-    const transcript = JSON.parse(
-      readFileSync(transcriptPath, "utf8").replace(/^\uFEFF/, ""),
-    );
+    const transcript = parseTranscript(readFileSync(transcriptPath, "utf8"));
     assertWordTimes(transcript);
     const words = extractWords(transcript);
     if (words.length === 0) {

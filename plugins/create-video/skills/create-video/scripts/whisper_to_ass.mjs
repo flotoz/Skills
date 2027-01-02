@@ -44,6 +44,9 @@ const EXIT_FAILURE = 1;
 const CLI_ARGS_START = 2;
 const ARGV_SCRIPT_INDEX = 1;
 const UTF8_BOM_PATTERN = /^\uFEFF/;
+const NO_SPACE_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+const CLOSING_MARK = /^\s*[.,;:!?…%»”)\]]+\s*$/; // French puts a space before some
 
 function formatAssTime(seconds) {
   const clamped = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
@@ -64,20 +67,108 @@ function escapeAssText(text) {
     .trim();
 }
 
-export function extractWords(whisperJson) {
+// Whisper writes a space before each word. A piece without one goes on with the
+// word before it: "l" then "'IA" is one word. Files without any such space
+// (WhisperX) already hold whole words.
+function joinPieces(pieces) {
+  const textOf = (piece) => String(piece.word ?? piece.text ?? "");
+  const spaced = pieces.some((piece) => /^\s/.test(textOf(piece)));
   const words = [];
-  if (!whisperJson || typeof whisperJson !== "object") {
+  for (const piece of pieces) {
+    const text = textOf(piece);
+    if (!text.trim()) {
+      continue;
+    }
+    const goesOn = spaced && !/^\s/.test(text) && !NO_SPACE_SCRIPT.test(text);
+    const last = words.at(-1);
+    if (last && (goesOn || CLOSING_MARK.test(text))) {
+      last.word += text;
+      last.end = piece.end ?? last.end;
+    } else {
+      words.push({ word: text, start: piece.start, end: piece.end });
+    }
+  }
+  return words;
+}
+
+// "[_BEG_]" and the like are marks of whisper.cpp, not speech.
+const tokensToPieces = (tokens) =>
+  tokens
+    .filter(
+      ({ text = "", offsets }) => offsets && !/^\[_.*\]$/.test(text.trim()),
+    )
+    .map(({ text, offsets }) => ({
+      word: text,
+      start: offsets.from / 1000,
+      end: offsets.to / 1000,
+    }));
+
+// A line in milliseconds. One word alone has its own times.
+function timedLine(text, from, to) {
+  const word = String(text ?? "").trim();
+  const line = { text: word, start: from / 1000, end: to / 1000 };
+  return word && !/\s/.test(word)
+    ? { ...line, words: [{ word, start: line.start, end: line.end }] }
+    : line;
+}
+
+// One shape, in seconds, for the files of the usual tools: Whisper,
+// faster-whisper, WhisperX, whisper.cpp, and the line by line JSON of
+// Auto-Editor and of the whisper filter of FFmpeg.
+export function parseTranscript(raw) {
+  const text = raw.replace(UTF8_BOM_PATTERN, "").trim();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    const lines = text.split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2) {
+      throw error;
+    }
+    try {
+      data = { lines: lines.map((line) => JSON.parse(line)) };
+    } catch {
+      throw error;
+    }
+  }
+  if (data && "text" in data && "start" in data && "end" in data) {
+    data = { lines: [data] }; // a single line is valid JSON by itself
+  }
+  if (Array.isArray(data?.lines)) {
+    return {
+      segments: data.lines.map((l) => timedLine(l.text, l.start, l.end)),
+    };
+  }
+  if (Array.isArray(data?.transcription)) {
+    return {
+      segments: data.transcription.map(({ text: said, offsets, tokens }) => {
+        const line = timedLine(said, offsets?.from, offsets?.to);
+        return Array.isArray(tokens)
+          ? { ...line, words: tokensToPieces(tokens) }
+          : line;
+      }),
+    };
+  }
+  if (!data?.segments && Array.isArray(data?.words)) {
+    return { segments: [{ words: data.words }] };
+  }
+  return data;
+}
+
+export function extractWords(transcript) {
+  const words = [];
+  if (!transcript || typeof transcript !== "object") {
     return words;
   }
-  const segments = Array.isArray(whisperJson.segments)
-    ? whisperJson.segments
-    : Array.isArray(whisperJson)
-      ? whisperJson
+  const segments = Array.isArray(transcript.segments)
+    ? transcript.segments
+    : Array.isArray(transcript)
+      ? transcript
       : [];
   for (const segment of segments) {
     if (Array.isArray(segment?.words) && segment.words.length > 0) {
-      for (const w of segment.words) {
-        const token = escapeAssText(w.word ?? w.text);
+      for (const w of joinPieces(segment.words)) {
+        const token = escapeAssText(w.word);
         if (!token) {
           continue;
         }
@@ -292,21 +383,24 @@ export function runCli(argv) {
   }
   let data;
   try {
-    const raw = readFileSync(parsed.inputPath, "utf8").replace(
-      UTF8_BOM_PATTERN,
-      "",
-    );
-    data = JSON.parse(raw);
+    data = parseTranscript(readFileSync(parsed.inputPath, "utf8"));
   } catch (error) {
     console.error(
       `Failed to read JSON from ${parsed.inputPath}: ${error.message}`,
     );
     return EXIT_FAILURE;
   }
+  const count = extractWords(data).length;
+  if (count === 0) {
+    console.error(
+      `No word found in ${parsed.inputPath}: nothing written. Make the transcript with scripts/transcribe.py`,
+    );
+    return EXIT_FAILURE;
+  }
   const ass = buildAssSubtitles(data, parsed);
   writeFileSync(parsed.outputPath, ass, "utf8");
   console.log(
-    `ASS   wrote ${parsed.outputPath} (${parsed.preset}, font: ${parsed.font})`,
+    `ASS   wrote ${parsed.outputPath} (${count} words, ${parsed.preset}, font: ${parsed.font})`,
   );
   return EXIT_SUCCESS;
 }

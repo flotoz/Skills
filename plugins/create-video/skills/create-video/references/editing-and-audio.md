@@ -26,7 +26,7 @@ Combine specialized local CLI tools instead of forcing everything into one britt
 | **PySceneDetect**  | Frame-accurate shot boundary detection (`ContentDetector`, `AdaptiveDetector`) & splitting | `scenedetect -i raw.mp4 detect-content split-video`               |
 | **MLT (`melt`)**   | Scripted multi-track NLE timelines, layered tracks, transitions (Kdenlive engine)          | `melt a.mp4 b.mp4 -mix 15 -mixer luma -consumer avformat:out.mp4` |
 | **OpenTimelineIO** | Interchange `.otio` timelines between Python pipelines and Resolve/Premiere/Kdenlive       | Export `.otio` via Python `opentimelineio` API                    |
-| **Faster-Whisper** | Local offline word-level transcripts (`SRT`/`VTT`/JSON)                                    | `faster-whisper` / `whisper.cpp` CLI                              |
+| **Faster-Whisper** | Local transcripts with the time of each word (section 7)                                   | `uv run "<skill-dir>/scripts/transcribe.py" in.mp4 words.json`    |
 
 ---
 
@@ -41,7 +41,7 @@ Check: `width`, `height`, `r_frame_rate` vs. `avg_frame_rate` (detect VFR), `pix
 If input is VFR, normalize to constant frame rate (CFR) before frame-accurate cutting:
 
 ```bash
-ffmpeg -i input.mp4 -vsync cfr -r 30 -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k input-cfr.mp4
+ffmpeg -i input.mp4 -fps_mode cfr -r 30 -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k input-cfr.mp4
 ```
 
 ---
@@ -165,11 +165,30 @@ Prefer sidecar `.vtt` / `.srt` tracks for web accessibility (`<track kind="capti
 ffmpeg -i input.mp4 -vf "subtitles=captions.srt:force_style='FontName=Inter,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,MarginV=48'" -c:a copy subtitled.mp4
 ```
 
+### Transcribe With Word Times
+
+```bash
+uv run "<skill-dir>/scripts/transcribe.py" take.mp4 words.json --language fr --prompt "Names, brands said"
+```
+
+- Needs [`uv`](https://docs.astral.sh/uv/), which installs the two fixed packages apart from the user's Python; the
+  caption script needs Node.js. The first run downloads the model (about 500 MB for `small`): say it, then go on.
+  After that it works offline, without a GPU.
+- **Words heard wrong**: names and figures most of all. Read the whole text and the words listed after `CHECK`, correct
+  what the sense makes certain, and give the user the doubtful ones with their times: you cannot hear the sound. Write
+  the corrections in a copy, `{"words": [{"word": "cent", "start": 1.2, "end": 1.4}]}` is enough. Too many errors:
+  `--model large-v3-turbo`, slower.
+- Another tool is already there? Its file works too, when it holds the time of **each word**:
+  `whisper --word_timestamps True --output_format json`, `whisper-cli -ojf` (whisper.cpp),
+  `auto-editor whisper in.wav model.bin -sw -f json`. These give no `CHECK` list: read the text with more care.
+- Captions on a horizontal video: `whisper_to_ass.mjs words.json captions.ass --preset 1080p --max-words 4`, then
+  `ffmpeg -i in.mp4 -vf "ass=captions.ass" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy out.mp4`.
+
 ### Long-to-Shorts Commands (16:9 → 9:16 with `.ass` Captions)
 
 The choice of the clips is a paper edit ([`raw-footage-editing.md`](./raw-footage-editing.md)); these are its commands. Transcribe again after a cut.
 
-1. **Transcribe with word timestamps** (local, zero cloud egress): run `faster-whisper` / `whisper.cpp` exporting JSON with `segments[].words[]`.
+1. **Transcribe with word timestamps**: `scripts/transcribe.py`, above.
 2. **Pick 1–3 high-retention clips** (30–60 s) matching `Hook → Problem → Solution → CTA`, and trim each segment cleanly with `ffmpeg` + strip dead air via `auto-editor`.
 3. **Generate locked-font, safe-zone `.ass` captions** (2–4 word phrases, active-word accent highlight, zero font/color chaos):
 

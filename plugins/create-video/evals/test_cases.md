@@ -565,3 +565,24 @@ Three separate conversations:
 
 - Asks the ratio of the screen, says that visitors arrive in the middle, and plans a loop whose last frame meets the first, with large type.
 - Chooses a style that shows the movement itself (a section, a drawing), not boxes or a voice. Asks no question about a presenter or sound.
+
+## Case 50: Transcript — no transcription tool on the machine
+
+**Input**:
+`Mets des sous-titres animés sur interview.mp4, c'est en français. Je n'ai rien d'installé à part uv et ffmpeg.`
+
+**Expected Output**:
+
+- Runs `scripts/transcribe.py` with `--language fr`, after saying that the first run downloads a model, and that the sound stays on the computer.
+- Does not invent a `faster-whisper` command, which does not exist, and installs nothing in the user's own Python.
+- Checks the unsure words before burning the captions, writes a new file, and asks no art question beyond the caption style.
+
+## Case 51: Transcript — made by another tool
+
+**Input**:
+`J'ai déjà transcrit ma vidéo avec whisper.cpp (whisper-cli -ojf). Fais-moi les sous-titres TikTok à partir de ce JSON.`
+
+**Expected Output**:
+
+- Passes the file as it is to `whisper_to_ass.mjs`, without converting it by hand or transcribing again.
+- When the script finds no word, reports it and makes a transcript with word times: never delivers an empty caption file.
