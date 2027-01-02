@@ -3924,7 +3924,7 @@ conda_deps = [
 
 [[tools."npm:@mermaid-js/mermaid-cli"]]
 version = "12.2.0"
-aube = { path = ".mise/locks/npm-mermaid-js-mermaid-cli/12.2.0~a166a2bd", digest = "sha256:f3e516ef30c4004491b118752e889ffeb9a41e7fa58b81eb4790be6b2627ea87" }
+aube = { path = ".mise/locks/npm-mermaid-js-mermaid-cli/12.2.0~a166a2bd", digest = "sha256:476bfeec775c7532977a7e379fadb61cf138a62fa8d5e4fc0e372055ead4cbb0" }
 backend = "npm:@mermaid-js/mermaid-cli"
 specifiers = ["12.2.0"]
 
@@ -3945,16 +3945,16 @@ specifiers = ["0.12.2"]
 repository = "github.com/kieler/elkjs"
 
 [[tools."npm:playwright"]]
-version = "1.66.0"
-aube = { path = ".mise/locks/npm-playwright/1.66.0", digest = "sha256:2d232890331a2393dca5384ad1ca266fec7bc94d3941db8bef7b80fe3e06fff0" }
+version = "1.66.1"
+aube = { path = ".mise/locks/npm-playwright/1.66.1", digest = "sha256:9cf75116cebb7d938385103ceb8b306261ed1db0ad74c180476b061eaa335cad" }
 backend = "npm:playwright"
-specifiers = ["1.66.0"]
+specifiers = ["1.66.1"]
 
 [tools."npm:playwright".provenance]
 repository = "github.com/microsoft/playwright"
 
 [[tools."npm:three"]]
-version = "0.187.0"
-aube = { path = ".mise/locks/npm-three/0.187.0", digest = "sha256:7cf3f2e9726153d5c1541c392f09b5accd9273b4f69c025105a71579ed4f013c" }
+version = "0.188.0"
+aube = { path = ".mise/locks/npm-three/0.188.0", digest = "sha256:a4211dd0c458743e6d15fbe5e8fb35196fb5b060958f3e00df8a3d3594f1ff63" }
 backend = "npm:three"
-specifiers = ["0.187.0"]
+specifiers = ["0.188.0"]
