@@ -96,10 +96,30 @@ def split_words(sentence):
     return words
 
 
-def spoken(word, sounds):
-    """The word as it must be said: only the letters change, the marks around them stay."""
-    core = re.sub(r"^\W+|\W+$", "", word)
-    return word.replace(core, sounds[core.lower()]) if core.lower() in sounds else word
+def spoken(words, sounds):
+    """The words as they must be said, one text for each, and the names of `sounds` met.
+
+    Finds a name after an elision ("l'IA") and over several words ("New York").
+    """
+    text, used = "\0".join(words), set()
+    for name in sorted(sounds, key=len, reverse=True):
+        # A single letter is not the elision of another word: "C" leaves "C'est" alone.
+        end = r"(?![\w'’])" if len(name) == 1 else r"(?!\w)"
+        pattern = r"(?<!\w)" + r"[\0 ]".join(map(re.escape, name.split())) + end
+
+        def say(match, name=name):
+            used.add(name)
+            parts = sounds[name].split(" ", match[0].count("\0"))
+            return "\0".join(parts + [""] * (match[0].count("\0") + 1 - len(parts)))
+
+        text = re.sub(pattern, say, text, flags=re.IGNORECASE)
+    return text.split("\0"), used
+
+
+def phonemes_of(engine, text, language):
+    """The sounds of a text. Around a foreign word espeak writes "(en)" and "(fr)",
+    which the voice would say."""
+    return re.sub(r"\([a-z]{2,3}(?:-[a-z0-9]+)*\)", "", engine.tokenizer.phonemize(text, language))
 
 
 def place_words(words, lengths, marks):
@@ -121,7 +141,7 @@ def place_words(words, lengths, marks):
 def say_all(engine, scenes, voice, language, speed, sounds):
     import numpy as np
 
-    parts, segments, offset = [], [], 0.0
+    parts, segments, offset, used = [], [], 0.0, set()
     sentences = [
         (s, pause if i == len(split) - 1 else SENTENCE_PAUSE)
         for text, pause in scenes
@@ -130,17 +150,19 @@ def say_all(engine, scenes, voice, language, speed, sounds):
     ]
     for sentence, pause in sentences:
         words = split_words(sentence)
-        said = [spoken(w, sounds) for w in words]
-        audio, rate, timings = engine.create_timed(" ".join(said), voice, speed=speed, lang=language)
+        said, met = spoken(words, sounds)
+        used |= met
+        phonemes = phonemes_of(engine, " ".join(filter(None, said)), language)
+        audio, rate, timings = engine.create_timed(phonemes, voice, speed=speed, is_phonemes=True)
         is_sound = re.compile(r"\w").search
         marks = [(t.start + offset, t.end + offset) for t in timings if is_sound(t.phoneme)]
-        lengths = [max(1, len(re.findall(r"\w", engine.tokenizer.phonemize(w, language)))) for w in said]
+        lengths = [max(1, len(re.findall(r"\w", phonemes_of(engine, w, language)))) for w in said]
         timed = place_words(words, lengths, marks)
         segments.append({"text": sentence, "start": timed[0]["start"], "end": timed[-1]["end"], "words": timed})
         silence = np.zeros(round(pause * rate), dtype=np.float32)
         parts += [audio, silence]
         offset += (len(audio) + len(silence)) / rate
-    return np.concatenate(parts), rate, segments
+    return np.concatenate(parts), rate, segments, used
 
 
 def main(argv=None):
@@ -187,7 +209,7 @@ def main(argv=None):
         voice = args.voice or default_voice
         if voice not in engine.get_voices():
             raise ValueError(f"unknown voice {voice}: {', '.join(engine.get_voices())}")
-        audio, rate, segments = say_all(engine, scenes, voice, language, args.speed, sounds)
+        audio, rate, segments, used = say_all(engine, scenes, voice, language, args.speed, sounds)
         soundfile.write(str(args.sound), audio, rate)
         transcript = {"language": args.language, "synthetic": voice, "segments": segments}
         args.words.write_text(json.dumps(transcript, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -196,6 +218,8 @@ def main(argv=None):
         return 1
     count = sum(len(s["words"]) for s in segments)
     print(f"VOICE {len(audio) / rate:.2f}s, {count} words, {voice} -> {args.sound}, {args.words}")
+    for name in sounds.keys() - used:
+        print(f'CHECK --pronounce "{name}" is nowhere in this text: nothing changed')
     if voice in CREDITS:
         print(f"CREDIT {CREDITS[voice]}")
     return 0

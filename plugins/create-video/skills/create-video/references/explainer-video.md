@@ -271,7 +271,7 @@ node "<skill-dir>/scripts/explainer_film.mjs" publish film.json
   Needs [`uv`](https://docs.astral.sh/uv/). Languages: `en en-gb fr es it pt-br hi`. The first run stops and asks for
   `--download` (354 MB, once): get the user's yes. French has a single voice, of middling quality; its `CREDIT` line goes in the description, with a word that the voice is synthetic.
   Make one chapter first (`--chapter 1`) and have the user listen: names, acronyms and figures are what it says wrong, and `--pronounce`
-  corrects them without changing the captions. Never the voice of a real person.
+  corrects them without changing the captions (`CHECK` lists a name that it did not find). Never the voice of a real person.
 
 - **Music**: `render` lowers it under the voice and masters to -14 LUFS. A licensed track is best
   ([`media-sources.md`](./media-sources.md)). For a draft, or a sober bed, the skill makes simple free ones:

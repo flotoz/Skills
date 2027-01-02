@@ -1,8 +1,18 @@
 #!/usr/bin/env node
 // Compares a new episode with the earlier ones of the same channel, and says what
 // comes back: sentences, opening, outline, order and kind of pictures, files.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const USAGE =
@@ -17,6 +27,7 @@ const LIMITS = {
 };
 const MIN_SENTENCE_WORDS = 5;
 const MIN_SCENES = 5;
+const SAMPLE_BYTES = 1024 * 1024;
 
 const wordsOf = (text) =>
   text
@@ -59,13 +70,35 @@ export function sameOrder(a, b) {
   return 1 - row.at(-1) / Math.max(a.length, b.length, 1);
 }
 
+// What a file holds, not where it is: each episode has its own folder. The size and
+// the first megabyte are enough to know a video again. A folder of frames counts
+// by its first file.
+function contentOf(path) {
+  if (!existsSync(path)) {
+    return path;
+  }
+  const stats = statSync(path);
+  if (stats.isDirectory()) {
+    const [first] = readdirSync(path).sort();
+    return first ? contentOf(join(path, first)) : path;
+  }
+  const sample = Buffer.alloc(Math.min(stats.size, SAMPLE_BYTES));
+  const file = openSync(path, "r");
+  try {
+    readSync(file, sample, 0, sample.length, 0);
+  } finally {
+    closeSync(file);
+  }
+  return `${stats.size}:${createHash("sha256").update(sample).digest("hex")}`;
+}
+
 function filesIn(node, dir) {
   if (!node || typeof node !== "object") {
     return [];
   }
   return Object.entries(node).flatMap(([key, value]) =>
     ["src", "frames"].includes(key) && typeof value === "string"
-      ? [resolve(dir, value)]
+      ? [contentOf(resolve(dir, value))]
       : filesIn(value, dir),
   );
 }

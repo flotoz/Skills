@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -64,6 +64,17 @@ describe("check_series", () => {
     assert.ok(result.order < 0.8);
     assert.equal(result.text, 0);
     assert.equal(result.outline, 0);
+  });
+
+  it("knows a picture again in the folder of another episode", () => {
+    const episode = (name, picture) => {
+      mkdirSync(join(dir, name));
+      writeFileSync(join(dir, name, "a.jpg"), picture);
+      return readEpisode(write(`${name}/film`, film("Sky", SKY)));
+    };
+    const one = episode("one", "the sky");
+    assert.equal(compareEpisodes(episode("copy", "the sky"), one).files, 1);
+    assert.equal(compareEpisodes(episode("other", "a cloud"), one).files, 0);
   });
 
   it("compares orders, and refuses a wrong file", () => {
