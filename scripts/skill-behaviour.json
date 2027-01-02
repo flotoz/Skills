@@ -120,8 +120,11 @@
     ]
   },
   "create-video | sends or receives over the network": {
-    "why": "Searches free media libraries, as the skill explains.",
-    "files": ["create-video/skills/create-video/scripts/find_media.mjs"]
+    "why": "Searches free media libraries, and downloads the voice model with a checksum after the user's yes, as the skill explains.",
+    "files": [
+      "create-video/skills/create-video/scripts/find_media.mjs",
+      "create-video/skills/create-video/scripts/speak.py"
+    ]
   },
   "create-video | starts a process": {
     "why": "Runs FFmpeg, FFprobe and the skill's own scripts.",

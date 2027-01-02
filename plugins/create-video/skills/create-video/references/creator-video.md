@@ -34,7 +34,7 @@ an avatar, recommend their voice with a drawn avatar and mention the filmed opti
 | **The user's voice, no face**      | Works when pictures change often     | An audio recording and twice as many visuals                                                                           |
 | **Animal or object avatar**        | Light, memorable, easy to recognise  | The same voices; redraw the `#presenter` SVG of the template (keep the ids of head, eyes and mouth), or a native image |
 | **Realistic talking avatar**       | Believable for seconds, then uncanny | An external service: cost, upload of a face and voice, explicit approval                                               |
-| **Synthetic voice**                | Draft quality with system voices     | Fine to set the timing; say that it is a placeholder. A system or local engine is free                                 |
+| **Synthetic voice**                | Clear, less alive than a person      | `scripts/speak.py`, free and local ([`explainer-video.md`](./explainer-video.md), section 8). Say that it is synthetic |
 
 Never imitate the face or voice of a real person. Only exception: the user themself,
 after their explicit yes. An agent without a talking-video tool says so instead of promising a
@@ -118,7 +118,7 @@ this stage, name the claims still to check: they block the render, not the previ
 
 1. Get the voice and its **word times**: transcribe the final recording with
    `scripts/transcribe.py` ([`editing-and-audio.md`](./editing-and-audio.md), section 7). Do not trust the word events of a speech engine without
-   checking them against the audio; they can drift. Without Whisper, ask before
+   checking them against the audio; they can drift. Voice made by `scripts/speak.py`: it gives its own word times, checked, skip this. Without Whisper, ask before
    installing it, or place the words between the pauses that `silencedetect` finds and
    check three of them by frame.
 2. Prepare it. This cuts the pauses, moves the word times with them, and measures the

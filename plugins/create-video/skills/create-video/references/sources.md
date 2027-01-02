@@ -61,3 +61,8 @@ Direction, launch and outlier practice behind [`choose-direction.md`](./choose-d
 - `https://www.tiktok.com/legal/page/us/terms-of-service/en` (2026-07-15), `https://www.youtube.com/t/terms` — no automated collection without permission
 - `https://ads.tiktok.com/help/article/creative-center` — Top Ads, open without an account
 - `https://support.google.com/youtube/answer/10059070` — Shorts views counted at every start or replay since 2025-03-31
+
+Voice and YouTube practice behind [`youtube-channel.md`](./youtube-channel.md) and `scripts/speak.py` (read 2027-01-02, no code copied):
+
+- `https://support.google.com/youtube/answer/1311392`, `/14328491`, `/13861714`, `/72431`, `/56100` — monetisation, AI label, title and thumbnail tests, thumbnail size, download of one's own videos
+- `https://github.com/thewh1teagle/kokoro-onnx` (MIT) and `https://huggingface.co/hexgrad/Kokoro-82M` (Apache-2.0; French voice from the SIWIS corpus, CC BY) — local voice and the time of each phoneme

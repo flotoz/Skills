@@ -28,9 +28,11 @@ describe("scripts reached through a linked folder", () => {
   for (const script of [
     "assemble_edit.mjs",
     "check_drift.mjs",
+    "check_series.mjs",
     "check_video_plan.mjs",
     "find_beats.mjs",
     "find_media.mjs",
+    "make_thumbnails.mjs",
     "production_bible.mjs",
     "rank_outliers.mjs",
     "render_html_video.mjs",

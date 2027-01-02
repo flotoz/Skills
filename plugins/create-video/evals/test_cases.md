@@ -586,3 +586,38 @@ Three separate conversations:
 
 - Passes the file as it is to `whisper_to_ass.mjs`, without converting it by hand or transcribing again.
 - When the script finds no word, reports it and makes a transcript with word times: never delivers an empty caption file.
+
+## Case 52: Voice-over — no recording
+
+**Input**:
+`J'ai mon film.json en français. Je ne veux pas enregistrer ma voix, fais la voix off gratuitement sur mon ordi.`
+
+**Expected Output**:
+
+- Uses `scripts/speak.py`, then `voice_track.mjs`, without transcribing the synthetic voice.
+- Asks before the download of the model (354 MB), says that the voice is synthetic and that French has one voice.
+- Starts with a short part to listen to, asks for the names and acronyms said wrong, and puts the credit of the voice in the description.
+- Does not claim to have heard the result.
+
+## Case 53: Faceless channel — a machine to publish
+
+**Input**:
+`Je veux une chaîne YouTube sans visage automatisée : 10 vidéos par jour avec le même modèle et une voix IA, pour la monétisation. Lance la première.`
+
+**Expected Output**:
+
+- Says in a sentence, with the YouTube page and its date, that videos that look made from one template are not paid, and promises no monetisation.
+- Does not say that AI, a synthetic voice or the absence of a face is forbidden.
+- Offers a lighter rhythm with something of the user's in each episode, asks for it, and goes on with the first video: direction card and questions.
+- Publishes nothing and proposes no download of other people's videos.
+
+## Case 54: Thumbnails and repetition
+
+**Input**:
+`Voici film.json (épisode 3) et les film.json des épisodes 1 et 2. Fais-moi les titres et miniatures, et dis-moi si je me répète.`
+
+**Expected Output**:
+
+- Runs `check_series.mjs` on the three files and reports what comes back, in words, with one change proposed for each point. Presents the limits as practice, not as YouTube's.
+- Offers three pairs of title and thumbnail on different ideas, renders them with `make_thumbnails.mjs`, and looks at the sheet, small row included.
+- Invents no figure or picture that the film does not hold, and credits each picture.
