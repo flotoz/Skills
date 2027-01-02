@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "three": "0.187.0"
+    "playwright": "1.66.1"
   }
 }
