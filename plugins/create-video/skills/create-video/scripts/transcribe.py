@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10,<3.14"
-# dependencies = ["faster-whisper==1.2.1", "av==16.1.0"]
+# dependencies = ["faster-whisper==1.2.1", "av==18.1.1"]
 # ///
 """Transcribe a voice on this computer, with the time of each word.
 
