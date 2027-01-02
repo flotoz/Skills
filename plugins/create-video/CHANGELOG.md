@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2027-01-02)
+
+- fix(create-video): read every transcript format and keep French words whole (#46) (bdea8e1)
+
 ## 1.1.0 (2026-12-26)
 
 - feat(create-video): choose the direction, study outliers and film launches (#41) (a33a2d4)
