@@ -103,13 +103,31 @@ const tokensToPieces = (tokens) =>
       end: offsets.to / 1000,
     }));
 
-// A line in milliseconds. One word alone has its own times.
-function timedLine(text, from, to) {
-  const word = String(text ?? "").trim();
-  const line = { text: word, start: from / 1000, end: to / 1000 };
-  return word && !/\s/.test(word)
-    ? { ...line, words: [{ word, start: line.start, end: line.end }] }
-    : line;
+// Lines in milliseconds. Lines of one word, or of one piece of a word, follow each
+// other in one segment, so that joinPieces sees the neighbours: " vulgar", "isation".
+function linesToSegments(lines) {
+  const segments = [];
+  let pieces;
+  for (const { text, from, to, tokens } of lines) {
+    const said = String(text ?? "");
+    const line = { text: said.trim(), start: from / 1000, end: to / 1000 };
+    if (!line.text) {
+      continue;
+    }
+    const words = Array.isArray(tokens)
+      ? tokensToPieces(tokens)
+      : [{ word: said, start: line.start, end: line.end }];
+    if (/\s/.test(line.text)) {
+      pieces = undefined;
+      segments.push(Array.isArray(tokens) ? { ...line, words } : line);
+    } else if (pieces) {
+      pieces.push(...words);
+    } else {
+      pieces = words;
+      segments.push({ words: pieces });
+    }
+  }
+  return segments;
 }
 
 // One shape, in seconds, for the files of the usual tools: Whisper,
@@ -136,17 +154,25 @@ export function parseTranscript(raw) {
   }
   if (Array.isArray(data?.lines)) {
     return {
-      segments: data.lines.map((l) => timedLine(l.text, l.start, l.end)),
+      segments: linesToSegments(
+        data.lines.map(({ text: said, start, end }) => ({
+          text: said,
+          from: start,
+          to: end,
+        })),
+      ),
     };
   }
   if (Array.isArray(data?.transcription)) {
     return {
-      segments: data.transcription.map(({ text: said, offsets, tokens }) => {
-        const line = timedLine(said, offsets?.from, offsets?.to);
-        return Array.isArray(tokens)
-          ? { ...line, words: tokensToPieces(tokens) }
-          : line;
-      }),
+      segments: linesToSegments(
+        data.transcription.map(({ text: said, offsets, tokens }) => ({
+          text: said,
+          from: offsets?.from,
+          to: offsets?.to,
+          tokens,
+        })),
+      ),
     };
   }
   if (!data?.segments && Array.isArray(data?.words)) {

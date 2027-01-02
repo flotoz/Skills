@@ -180,7 +180,8 @@ uv run "<skill-dir>/scripts/transcribe.py" take.mp4 words.json --language fr --p
   `--model large-v3-turbo`, slower.
 - Another tool is already there? Its file works too, when it holds the time of **each word**:
   `whisper --word_timestamps True --output_format json`, `whisper-cli -ojf` (whisper.cpp),
-  `auto-editor whisper in.wav model.bin -sw -f json`. These give no `CHECK` list: read the text with more care.
+  `auto-editor whisper in.wav model.bin -sw -f json`. These give no `CHECK` list: read the text with more care. Where
+  their words start with a space, a correction keeps it: without it, the word sticks to the one before.
 - Captions on a horizontal video: `whisper_to_ass.mjs words.json captions.ass --preset 1080p --max-words 4`, then
   `ffmpeg -i in.mp4 -vf "ass=captions.ass" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy out.mp4`.
 
